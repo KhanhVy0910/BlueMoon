@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bluemoon-postgres
+    environment:
+      POSTGRES_DB: bluemoon
+      POSTGRES_USER: bluemoon
+      POSTGRES_PASSWORD: bluemoon
+    ports:
+      - "5432:5432"
+    volumes:
+      - bluemoon_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bluemoon -d bluemoon"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build: ./backend
+    container_name: bluemoon-api
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://postgres:5432/bluemoon
+      DB_USER: bluemoon
+      DB_PASSWORD: bluemoon
+      JWT_SECRET: BlueMoonApartmentManagementDockerSecret2026ChangeMe!
+      CORS_ORIGINS: http://localhost:5173,http://localhost
+      SEED_DATA: "true"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: bluemoon-web
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  bluemoon_pgdata:
