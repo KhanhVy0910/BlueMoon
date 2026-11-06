@@ -142,7 +142,7 @@ public class ViewService {
                 "id", u.id, "username", u.username, "email", u.email, "fullName", u.fullName,
                 "phone", u.phone, "role", u.role, "department", u.department,
                 "status", u.status, "residentId", u.residentId, "createdAt", u.createdAt,
-                "lastLoginAt", u.lastLoginAt);
+                "lastLoginAt", u.lastLoginAt, "hasCompletedOnboarding", u.hasCompletedOnboarding);
     }
 
     public Map<String, Object> requestView(MaintenanceRequest r) {

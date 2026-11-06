@@ -342,8 +342,123 @@ a {
   gap: 8px;
 }
 
+.bm-header-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .bm-header-filter {
   min-width: 142px;
+}
+
+.bm-help-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 800;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 0;
+  background: linear-gradient(145deg, #0f5964, #147886);
+  color: #fff;
+  font-size: 21px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(15, 89, 100, 0.32);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.bm-help-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(15, 89, 100, 0.38);
+}
+
+.bm-help-menu-item {
+  padding: 2px 0;
+}
+
+.bm-help-menu-title {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #202631;
+  line-height: 1.35;
+}
+
+.bm-help-menu-desc {
+  font-size: 10.5px;
+  color: #7c8492;
+  line-height: 1.4;
+}
+
+.bm-tour-progress {
+  font-size: 11px;
+  font-weight: 650;
+  color: #e85d2a;
+  letter-spacing: 0.2px;
+}
+
+.bm-tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.bm-onboarding-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.bm-onboarding-welcome {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #5d6573;
+}
+
+.bm-onboarding-welcome p {
+  margin: 0 0 8px;
+}
+
+.bm-onboarding-welcome ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+
+.bm-onboarding-welcome li {
+  margin-bottom: 5px;
+}
+
+.bm-onboarding-lead {
+  font-size: 14.5px;
+  font-weight: 650;
+  color: #202631;
+}
+
+.bm-onboarding-doc {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #5d6573;
+}
+
+.bm-onboarding-doc ul {
+  margin: 8px 0 14px;
+  padding-left: 20px;
+}
+
+.bm-onboarding-doc li {
+  margin-bottom: 5px;
+}
+
+.bm-onboarding-doc-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: #202631;
+  margin-top: 12px;
 }
 
 .bm-header-user {
@@ -1258,6 +1373,13 @@ a {
   .bm-mobile-only {
     display: inline-flex !important;
   }
+  .bm-help-fab {
+    right: 16px;
+    bottom: 16px;
+    width: 44px;
+    height: 44px;
+    font-size: 19px;
+  }
   .bm-sider {
     transform: translateX(-100%);
     box-shadow: 8px 0 30px rgba(32, 38, 49, 0.12);
@@ -1343,6 +1465,7 @@ a {
   .bm-sider,
   .bm-header,
   .bm-page-actions,
+  .bm-help-fab,
   .no-print {
     display: none !important;
   }

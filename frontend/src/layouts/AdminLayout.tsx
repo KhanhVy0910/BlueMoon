@@ -37,6 +37,7 @@ import {
   WalletOutlined,
 } from '@ant-design/icons'
 import { useAuth } from '../context/AuthContext'
+import { useOnboarding } from '../context/OnboardingContext'
 import { useUi } from '../context/UiContext'
 import { navigation, routeTitles, systemNavigation } from '../lib/access'
 import { api, errorMessage } from '../lib/api'
@@ -68,6 +69,7 @@ const isItemActive = (itemPath: string, currentPath: string, currentSearch: stri
 
 export function AdminLayout() {
   const { user, logout } = useAuth()
+  const { startTour } = useOnboarding()
   const { buildings, periods, buildingId, setBuildingId, periodId, setPeriodId } = useUi()
   const navigate = useNavigate()
   const location = useLocation()
@@ -76,7 +78,6 @@ export function AdminLayout() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('bm_sidebar') === 'collapsed')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
-  const [helpOpen, setHelpOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [passwordLoading, setPasswordLoading] = useState(false)
   const [passwordForm] = Form.useForm()
@@ -278,7 +279,7 @@ export function AdminLayout() {
         </div>
       </div>
 
-      <nav className="bm-nav">
+      <nav className="bm-nav" id="tour-sidebar-nav">
         <div className="bm-nav-section">Main menu</div>
         {navigation.map((group) => {
           const visibleChildren = group.children?.filter((child) => user && child.roles.includes(user.role))
@@ -385,46 +386,48 @@ export function AdminLayout() {
           </div>
 
           <div className="bm-header-actions">
-            <div className="bm-header-filter">
-              <Select
-                size="small"
-                value={buildingId ?? 'ALL'}
-                onChange={(value) => setBuildingId(value === 'ALL' ? null : Number(value))}
-                style={{ width: 150 }}
-                options={[{ label: 'Tất cả tòa nhà', value: 'ALL' }, ...buildings.map((b) => ({ label: `Tòa ${b.code}`, value: b.id }))]}
-              />
-            </div>
-            {canSeePeriod && periods.length ? (
+            <div className="bm-header-filters" id="tour-header-filters">
               <div className="bm-header-filter">
                 <Select
                   size="small"
-                  value={periodId ?? undefined}
-                  onChange={(value) => setPeriodId(Number(value))}
-                  style={{ width: 140 }}
-                  options={periods.map((p) => ({ label: p.name, value: p.id }))}
-                  placeholder="Kỳ báo cáo"
+                  value={buildingId ?? 'ALL'}
+                  onChange={(value) => setBuildingId(value === 'ALL' ? null : Number(value))}
+                  style={{ width: 150 }}
+                  options={[{ label: 'Tất cả tòa nhà', value: 'ALL' }, ...buildings.map((b) => ({ label: `Tòa ${b.code}`, value: b.id }))]}
                 />
               </div>
-            ) : null}
+              {canSeePeriod && periods.length ? (
+                <div className="bm-header-filter">
+                  <Select
+                    size="small"
+                    value={periodId ?? undefined}
+                    onChange={(value) => setPeriodId(Number(value))}
+                    style={{ width: 140 }}
+                    options={periods.map((p) => ({ label: p.name, value: p.id }))}
+                    placeholder="Kỳ báo cáo"
+                  />
+                </div>
+              ) : null}
+            </div>
             <Dropdown
               open={notificationsOpen}
               onOpenChange={setNotificationsOpen}
               trigger={['click']}
               popupRender={() => notificationMenu}
             >
-              <button type="button" className="bm-icon-btn" aria-label="Thông báo">
+              <button type="button" className="bm-icon-btn" id="tour-notifications" aria-label="Thông báo">
                 <Badge dot color="#F46B35" offset={[-2, 2]}>
                   <BellOutlined />
                 </Badge>
               </button>
             </Dropdown>
-            <Tooltip title="Trợ giúp">
-              <button type="button" className="bm-icon-btn" onClick={() => setHelpOpen(true)} aria-label="Trợ giúp">
+            <Tooltip title="Hướng dẫn sử dụng">
+              <button type="button" className="bm-icon-btn" onClick={startTour} aria-label="Hướng dẫn sử dụng">
                 <QuestionCircleOutlined />
               </button>
             </Tooltip>
             <Dropdown menu={{ items: userMenu, onClick: handleUserMenu }} trigger={['click']}>
-              <div className="bm-header-user">
+              <div className="bm-header-user" id="tour-user-menu">
                 <Avatar
                   size={34}
                   style={{ background: 'linear-gradient(145deg,#0F5964,#147886)', fontSize: 12, fontWeight: 700 }}
@@ -441,27 +444,10 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <main className="bm-content">
+        <main className="bm-content" id="tour-content">
           <Outlet />
         </main>
       </div>
-
-      <Modal
-        open={helpOpen}
-        title="Trung tâm hỗ trợ Blue Moon"
-        onCancel={() => setHelpOpen(false)}
-        footer={<Button onClick={() => setHelpOpen(false)}>Đóng</Button>}
-      >
-        <div className="bm-stack">
-          <div className="bm-note">
-            Đội ngũ ban quản lý hỗ trợ cư dân và nhân viên trong giờ hành chính. Hotline <strong>1900 6868</strong> · Email{' '}
-            <strong>support@bluemoon.vn</strong>.
-          </div>
-          <div className="bm-note">
-            Tài liệu API đang chạy tại <a href="/swagger-ui/index.html" target="_blank" rel="noreferrer">/swagger-ui</a>.
-          </div>
-        </div>
-      </Modal>
 
       <Modal
         open={passwordOpen}

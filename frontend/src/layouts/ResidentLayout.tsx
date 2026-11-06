@@ -125,7 +125,7 @@ export function ResidentLayout() {
             </div>
           </div>
 
-          <nav className="bm-resident-nav">
+          <nav className="bm-resident-nav" id="tour-resident-nav">
             {items.map((item) => (
               <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? 'active' : '')}>
                 {item.label}
@@ -159,7 +159,7 @@ export function ResidentLayout() {
               trigger={['click']}
               popupRender={() => notificationMenu}
             >
-              <button type="button" className="bm-icon-btn" aria-label="Thông báo">
+              <button type="button" className="bm-icon-btn" id="tour-notifications" aria-label="Thông báo">
                 <Badge count={data?.unreadAnnouncements ?? 0} size="small" offset={[-2, 2]}>
                   <BellOutlined />
                 </Badge>
@@ -175,7 +175,7 @@ export function ResidentLayout() {
               }}
               trigger={['click']}
             >
-              <div className="bm-header-user">
+              <div className="bm-header-user" id="tour-user-menu">
                 <Avatar
                   size={34}
                   style={{ background: 'linear-gradient(145deg,#0F5964,#147886)', fontSize: 12, fontWeight: 700 }}
@@ -195,7 +195,7 @@ export function ResidentLayout() {
         </div>
       </header>
 
-      <main className="bm-resident-content">
+      <main className="bm-resident-content" id="tour-content">
         <Outlet />
       </main>
 

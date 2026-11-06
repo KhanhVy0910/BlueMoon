@@ -12,6 +12,7 @@ export interface User {
   residentId?: number | null
   createdAt?: string
   lastLoginAt?: string
+  hasCompletedOnboarding?: boolean
 }
 
 export interface Building {

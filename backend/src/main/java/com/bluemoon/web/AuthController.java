@@ -41,6 +41,9 @@ public class AuthController {
     public record ProfileRequest(String fullName, String phone, String email) {
     }
 
+    public record OnboardingRequest(Boolean completed) {
+    }
+
     @PostMapping("/login")
     public Map<String, Object> login(@RequestBody LoginRequest request) {
         if (request.username() == null || request.password() == null) {
@@ -158,6 +161,20 @@ public class AuthController {
         userRepository.save(user);
         auditService.log(user.username, "Cập nhật hồ sơ cá nhân", "USER", user.id, "Cập nhật thông tin liên hệ");
         return Common.map("message", "Cập nhật hồ sơ thành công", "user", viewService.userView(user));
+    }
+
+    @PatchMapping("/onboarding")
+    public Map<String, Object> updateOnboarding(@AuthenticationPrincipal AuthUser authUser,
+                                                @RequestBody(required = false) OnboardingRequest request) {
+        UserAccount user = userRepository.findById(authUser.id())
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy tài khoản"));
+        boolean completed = request == null || request.completed() == null || request.completed();
+        user.hasCompletedOnboarding = completed;
+        userRepository.save(user);
+        auditService.log(user.username, completed ? "Hoàn thành hướng dẫn sử dụng" : "Mở lại hướng dẫn sử dụng",
+                "USER", user.id, completed ? "Đã xem hướng dẫn onboarding" : "Đặt lại trạng thái hướng dẫn");
+        return Common.map("message", "Đã cập nhật trạng thái hướng dẫn",
+                "user", viewService.userView(user));
     }
 
     private String redirectForRole(String role) {
