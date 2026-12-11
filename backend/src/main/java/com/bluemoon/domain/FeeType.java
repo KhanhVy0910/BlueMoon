@@ -1,11 +1,8 @@
 package com.bluemoon.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-
+import jakarta.persistence.*;
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "fee_types")
@@ -15,17 +12,23 @@ public class FeeType extends BaseEntity {
     @Column(nullable = false)
     public String name;
     @Column(nullable = false)
-    public String category;
-    @Column(nullable = false)
+    public String category = "MANDATORY";
+    @Column(name = "calculation_method", nullable = false)
+    public String calculationMethod;
+    @Column(name = "data_source", nullable = false)
+    public String dataSource;
+    @Column(name = "meter_type")
+    public String meterType;
+    @Column(name = "vehicle_type")
+    public String vehicleType;
     public String unit;
-    @Column(nullable = false)
-    public String formula;
-    @Column(name = "unit_price", nullable = false)
-    public BigDecimal unitPrice;
-    @Column(name = "start_date")
-    public LocalDate startDate;
-    @Column(name = "end_date")
-    public LocalDate endDate;
-    @Column(nullable = false)
-    public String status = "ACTIVE";
+    @Column(name = "default_unit_price")
+    public BigDecimal defaultUnitPrice;
+    @Column(name = "is_active", nullable = false)
+    public boolean isActive = true;
+    public String description;
+    @Column(name = "created_at", nullable = false)
+    public LocalDateTime createdAt = LocalDateTime.now();
+    @Column(name = "updated_at", nullable = false)
+    public LocalDateTime updatedAt = LocalDateTime.now();
 }

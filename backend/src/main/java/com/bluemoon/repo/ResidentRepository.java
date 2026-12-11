@@ -7,10 +7,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ResidentRepository extends JpaRepository<Resident, Long> {
-    Optional<Resident> findByCode(String code);
-    boolean existsByCodeIgnoreCase(String code);
-    List<Resident> findByApartmentId(Long apartmentId);
-    Optional<Resident> findByEmailIgnoreCase(String email);
-    long countByStatus(String status);
-    long countByApartmentIdAndStatus(Long apartmentId, String status);
+    Optional<Resident> findByResidentCode(String residentCode);
+    Optional<Resident> findByUserId(Long userId);
+    List<Resident> findByHouseholdId(Long householdId);
+    List<Resident> findAllByOrderByFullNameAsc();
+    boolean existsByIdNumber(String idNumber);
 }

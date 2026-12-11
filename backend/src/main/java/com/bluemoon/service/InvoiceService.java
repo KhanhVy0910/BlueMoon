@@ -10,29 +10,36 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
 public class InvoiceService {
     private final ApartmentRepository apartmentRepository;
     private final FeeTypeRepository feeTypeRepository;
+    private final MeterRepository meterRepository;
     private final MeterReadingRepository meterReadingRepository;
     private final VehicleRepository vehicleRepository;
+    private final VehicleRegistrationRepository vehicleRegistrationRepository;
     private final InvoiceRepository invoiceRepository;
     private final InvoiceItemRepository invoiceItemRepository;
+    private final PaymentAllocationRepository allocationRepository;
     private final AuditService auditService;
 
     public InvoiceService(ApartmentRepository apartmentRepository, FeeTypeRepository feeTypeRepository,
-                          MeterReadingRepository meterReadingRepository, VehicleRepository vehicleRepository,
+                          MeterRepository meterRepository, MeterReadingRepository meterReadingRepository,
+                          VehicleRepository vehicleRepository,
+                          VehicleRegistrationRepository vehicleRegistrationRepository,
                           InvoiceRepository invoiceRepository, InvoiceItemRepository invoiceItemRepository,
-                          AuditService auditService) {
+                          PaymentAllocationRepository allocationRepository, AuditService auditService) {
         this.apartmentRepository = apartmentRepository;
         this.feeTypeRepository = feeTypeRepository;
+        this.meterRepository = meterRepository;
         this.meterReadingRepository = meterReadingRepository;
         this.vehicleRepository = vehicleRepository;
+        this.vehicleRegistrationRepository = vehicleRegistrationRepository;
         this.invoiceRepository = invoiceRepository;
         this.invoiceItemRepository = invoiceItemRepository;
+        this.allocationRepository = allocationRepository;
         this.auditService = auditService;
     }
 
@@ -41,9 +48,9 @@ public class InvoiceService {
         for (Apartment a : apartments) {
             List<InvoiceItem> items = buildItems(a, period);
             BigDecimal total = items.stream().map(i -> i.amount).reduce(BigDecimal.ZERO, BigDecimal::add);
-            boolean exists = invoiceRepository.findByApartmentIdAndPeriodId(a.id, period.id).isPresent();
+            boolean exists = invoiceRepository.existsByApartmentIdAndBillingPeriodId(a.id, period.id);
             result.add(Common.map(
-                    "apartmentId", a.id, "apartmentCode", a.code, "area", a.area,
+                    "apartmentId", a.id, "apartmentCode", a.apartmentCode, "area", a.area,
                     "items", items.stream().map(this::itemMap).toList(),
                     "total", total, "exists", exists));
         }
@@ -52,16 +59,17 @@ public class InvoiceService {
 
     private Map<String, Object> itemMap(InvoiceItem item) {
         return Common.map("feeTypeId", item.feeTypeId, "description", item.description,
-                "quantity", item.quantity, "unitPrice", item.unitPrice, "amount", item.amount);
+                "quantity", item.quantity, "unit", item.unit,
+                "unitPrice", item.unitPrice, "amount", item.amount);
     }
 
     @Transactional
-    public Map<String, Object> generate(BillingPeriod period, List<Apartment> apartments, String username) {
+    public Map<String, Object> generate(BillingPeriod period, List<Apartment> apartments, Long actorId) {
         int created = 0;
         int skipped = 0;
         BigDecimal total = BigDecimal.ZERO;
         for (Apartment a : apartments) {
-            if (invoiceRepository.findByApartmentIdAndPeriodId(a.id, period.id).isPresent()) {
+            if (invoiceRepository.existsByApartmentIdAndBillingPeriodId(a.id, period.id)) {
                 skipped++;
                 continue;
             }
@@ -71,14 +79,13 @@ public class InvoiceService {
                 continue;
             }
             Invoice invoice = new Invoice();
-            invoice.code = "INV-" + period.code + "-" + a.code;
+            invoice.invoiceNumber = "INV-" + period.code + "-" + a.apartmentCode;
             invoice.apartmentId = a.id;
-            invoice.periodId = period.id;
-            invoice.issuedAt = LocalDateTime.now();
-            invoice.dueDate = period.endDate.plusDays(15);
-            invoice.status = "ISSUED";
+            invoice.billingPeriodId = period.id;
+            invoice.dueDate = period.dueDate;
+            invoice.status = "DRAFT";
             invoice.totalAmount = items.stream().map(i -> i.amount).reduce(BigDecimal.ZERO, BigDecimal::add);
-            invoice.paidAmount = BigDecimal.ZERO;
+            invoice.createdBy = actorId;
             invoiceRepository.save(invoice);
             for (InvoiceItem item : items) {
                 item.invoiceId = invoice.id;
@@ -89,72 +96,109 @@ public class InvoiceService {
         }
         Map<String, Object> result = Common.map("created", created, "skipped", skipped, "total", total,
                 "periodId", period.id, "periodName", period.name);
-        auditService.log(username, "Phát hành hóa đơn", "INVOICE", period.id,
+        auditService.log(actorId, "Phát hành hóa đơn", "INVOICE", period.id,
                 "Phát hành " + created + " hóa đơn kỳ " + period.name + ", bỏ qua " + skipped);
         return result;
     }
 
     private List<InvoiceItem> buildItems(Apartment a, BillingPeriod period) {
-        Map<String, FeeType> fees = new HashMap<>();
-        feeTypeRepository.findByStatus("ACTIVE").forEach(f -> fees.put(f.code, f));
         List<InvoiceItem> items = new ArrayList<>();
         String suffix = period.name.toLowerCase();
-        FeeType management = fees.get("FEE-MGMT");
-        if (management != null) {
-            items.add(item(management, "Phí quản lý " + suffix + " (" + a.area + " m²)", a.area, management.unitPrice));
-        }
-        FeeType electric = fees.get("FEE-ELECTRIC");
-        MeterReading electricReading = meterReadingRepository
-                .findByApartmentIdAndPeriodIdAndMeterType(a.id, period.id, "ELECTRIC").orElse(null);
-        if (electric != null && electricReading != null) {
-            BigDecimal usage = electricReading.currentValue.subtract(electricReading.previousValue).max(BigDecimal.ZERO);
-            items.add(item(electric, "Tiền điện " + suffix + " (" + usage + " kWh)", usage, electric.unitPrice));
-        }
-        FeeType water = fees.get("FEE-WATER");
-        MeterReading waterReading = meterReadingRepository
-                .findByApartmentIdAndPeriodIdAndMeterType(a.id, period.id, "WATER").orElse(null);
-        if (water != null && waterReading != null) {
-            BigDecimal usage = waterReading.currentValue.subtract(waterReading.previousValue).max(BigDecimal.ZERO);
-            items.add(item(water, "Tiền nước " + suffix + " (" + usage + " m³)", usage, water.unitPrice));
-        }
-        FeeType moto = fees.get("FEE-MOTO");
-        long motoCount = vehicleRepository.countByApartmentIdAndVehicleTypeAndStatus(a.id, "MOTORBIKE", "ACTIVE");
-        if (moto != null && motoCount > 0) {
-            items.add(item(moto, "Phí gửi xe máy " + suffix + " (" + motoCount + " xe)",
-                    BigDecimal.valueOf(motoCount), moto.unitPrice));
-        }
-        FeeType car = fees.get("FEE-CAR");
-        long carCount = vehicleRepository.countByApartmentIdAndVehicleTypeAndStatus(a.id, "CAR", "ACTIVE");
-        if (car != null && carCount > 0) {
-            items.add(item(car, "Phí gửi ô tô " + suffix + " (" + carCount + " xe)",
-                    BigDecimal.valueOf(carCount), car.unitPrice));
-        }
-        FeeType service = fees.get("FEE-SERVICE");
-        if (service != null) {
-            items.add(item(service, "Phí dịch vụ chung " + suffix, BigDecimal.ONE, service.unitPrice));
+        for (FeeType fee : feeTypeRepository.findByIsActiveTrue()) {
+            BigDecimal quantity;
+            String description;
+            Long meterReadingId = null;
+            switch (fee.dataSource) {
+                case "APARTMENT" -> {
+                    if ("PER_AREA".equals(fee.calculationMethod)) {
+                        quantity = a.area;
+                        description = fee.name + " " + suffix + " (" + a.area + " m²)";
+                    } else {
+                        quantity = BigDecimal.ONE;
+                        description = fee.name + " " + suffix;
+                    }
+                }
+                case "METER" -> {
+                    Meter meter = meterRepository
+                            .findFirstByApartmentIdAndMeterTypeAndStatus(a.id, fee.meterType, "ACTIVE").orElse(null);
+                    if (meter == null) {
+                        continue;
+                    }
+                    MeterReading reading = meterReadingRepository
+                            .findByMeterIdAndBillingPeriodId(meter.id, period.id).orElse(null);
+                    if (reading == null || !"VERIFIED".equals(reading.status)) {
+                        continue;
+                    }
+                    BigDecimal consumption = reading.consumption != null ? reading.consumption
+                            : Common.nz(reading.endReading).subtract(Common.nz(reading.startReading));
+                    if (consumption.signum() <= 0) {
+                        continue;
+                    }
+                    quantity = consumption;
+                    meterReadingId = reading.id;
+                    description = fee.name + " " + suffix + " (" + consumption + " " + safeUnit(fee) + ")";
+                }
+                case "VEHICLE" -> {
+                    long count = activeVehicleCount(a.id, fee.vehicleType);
+                    if (count <= 0) {
+                        continue;
+                    }
+                    quantity = BigDecimal.valueOf(count);
+                    description = fee.name + " " + suffix + " (" + count + " xe)";
+                }
+                default -> {
+                    if ("FREE_AMOUNT".equals(fee.calculationMethod)) {
+                        continue;
+                    }
+                    quantity = BigDecimal.ONE;
+                    description = fee.name + " " + suffix;
+                }
+            }
+            BigDecimal unitPrice = Common.nz(fee.defaultUnitPrice);
+            InvoiceItem item = new InvoiceItem();
+            item.feeTypeId = fee.id;
+            item.description = description;
+            item.quantity = quantity;
+            item.unit = safeUnit(fee);
+            item.unitPrice = unitPrice;
+            item.amount = quantity.multiply(unitPrice).setScale(2, RoundingMode.HALF_UP);
+            item.meterReadingId = meterReadingId;
+            items.add(item);
         }
         return items;
     }
 
-    private InvoiceItem item(FeeType fee, String description, BigDecimal quantity, BigDecimal unitPrice) {
-        InvoiceItem item = new InvoiceItem();
-        item.feeTypeId = fee.id;
-        item.description = description;
-        item.quantity = quantity;
-        item.unitPrice = unitPrice;
-        item.amount = quantity.multiply(unitPrice).setScale(0, RoundingMode.HALF_UP);
-        return item;
+    private long activeVehicleCount(Long apartmentId, String vehicleType) {
+        long count = 0;
+        for (VehicleRegistration reg : vehicleRegistrationRepository.findByApartmentIdAndStatus(apartmentId, "ACTIVE")) {
+            Vehicle v = vehicleRepository.findById(reg.vehicleId).orElse(null);
+            if (v != null && Objects.equals(v.vehicleType, vehicleType)) {
+                count++;
+            }
+        }
+        return count;
     }
 
-    public List<Apartment> apartmentsFor(Long buildingId) {
-        if (buildingId == null) {
-            return apartmentRepository.findAll();
+    private String safeUnit(FeeType fee) {
+        if (fee.unit != null && !fee.unit.isBlank()) {
+            return fee.unit;
         }
-        return apartmentRepository.findByBuildingId(buildingId);
+        return switch (left(fee.dataSource)) {
+            case "METER" -> "ELECTRICITY".equals(fee.meterType) ? "kWh" : "m³";
+            case "VEHICLE" -> "xe";
+            case "APARTMENT" -> "tháng";
+            default -> "lượt";
+        };
+    }
+
+    private String left(String value) {
+        return value == null ? "" : value;
     }
 
     public BigDecimal invoiceDebt(Invoice invoice) {
-        return Common.nz(invoice.totalAmount).subtract(Common.nz(invoice.paidAmount)).max(BigDecimal.ZERO);
+        BigDecimal paid = allocationRepository.findByIdInvoiceId(invoice.id).stream()
+                .map(al -> Common.nz(al.amount)).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return Common.nz(invoice.totalAmount).subtract(paid).max(BigDecimal.ZERO);
     }
 
     public void validatePeriod(BillingPeriod period) {
@@ -166,4 +210,5 @@ public class InvoiceService {
             throw ApiException.badRequest("Không thể lập hóa đơn cho kỳ quá xa trong tương lai");
         }
     }
+
 }

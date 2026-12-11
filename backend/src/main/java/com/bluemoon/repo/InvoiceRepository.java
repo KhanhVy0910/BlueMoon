@@ -7,9 +7,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
-    Optional<Invoice> findByCode(String code);
-    boolean existsByCode(String code);
-    Optional<Invoice> findByApartmentIdAndPeriodId(Long apartmentId, Long periodId);
-    List<Invoice> findByApartmentIdOrderByIssuedAtDesc(Long apartmentId);
-    List<Invoice> findByPeriodId(Long periodId);
+    Optional<Invoice> findByInvoiceNumber(String invoiceNumber);
+    Optional<Invoice> findByApartmentIdAndBillingPeriodId(Long apartmentId, Long billingPeriodId);
+    boolean existsByApartmentIdAndBillingPeriodId(Long apartmentId, Long billingPeriodId);
+    List<Invoice> findByBillingPeriodId(Long billingPeriodId);
+    List<Invoice> findByApartmentIdOrderByCreatedAtDesc(Long apartmentId);
+    List<Invoice> findAllByOrderByCreatedAtDesc();
+    List<Invoice> findByStatus(String status);
 }

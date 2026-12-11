@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { api } from '../lib/api'
 import type { BillingPeriod, Building } from '../types'
 import { useAuth } from './AuthContext'
+import { STAFF_ROLES } from '../lib/access'
 
 interface UiContextValue {
   buildings: Building[]
@@ -40,7 +41,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
         if (alive) setBuildings(response.data)
       })
       .catch(() => undefined)
-    if (['ADMIN', 'MANAGER', 'ACCOUNTANT'].includes(user.role)) {
+    if (STAFF_ROLES.includes(user.role)) {
       api
         .get<BillingPeriod[]>('/billing-periods')
         .then((response) => {

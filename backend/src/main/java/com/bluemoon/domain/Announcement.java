@@ -1,9 +1,6 @@
 package com.bluemoon.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,30 +8,22 @@ import java.time.LocalDateTime;
 public class Announcement extends BaseEntity {
     @Column(nullable = false)
     public String title;
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "text")
     public String content;
-    @Column(nullable = false)
-    public String category;
-    @Column(nullable = false)
-    public String priority = "NORMAL";
-    @Column(name = "target_type", nullable = false)
-    public String targetType = "ALL";
-    @Column(name = "target_value")
-    public String targetValue;
+    @Column(name = "is_important", nullable = false)
+    public boolean isImportant = false;
     @Column(nullable = false)
     public String status = "DRAFT";
+    @Column(nullable = false)
+    public String audience = "ALL";
+    @Column(name = "target_value")
+    public String targetValue;
     @Column(name = "published_at")
     public LocalDateTime publishedAt;
-    @Column(name = "ends_at")
-    public LocalDateTime endsAt;
     @Column(name = "created_by")
-    public String createdBy;
-    @Column(name = "total_recipients", nullable = false)
-    public int totalRecipients;
-    @Column(name = "read_count", nullable = false)
-    public int readCount;
-    @Column(name = "attachment_name")
-    public String attachmentName;
+    public Long createdBy;
     @Column(name = "created_at", nullable = false)
     public LocalDateTime createdAt = LocalDateTime.now();
+    @Column(name = "updated_at", nullable = false)
+    public LocalDateTime updatedAt = LocalDateTime.now();
 }

@@ -9,46 +9,39 @@ import { ResidentLayout } from './layouts/ResidentLayout'
 import { LoginPage } from './pages/LoginPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
+import { ProfilePage } from './pages/ProfilePage'
 import { DashboardPage } from './pages/admin/DashboardPage'
 import { BuildingsPage } from './pages/admin/BuildingsPage'
 import { FloorsPage } from './pages/admin/FloorsPage'
 import { ApartmentsPage } from './pages/admin/ApartmentsPage'
-import { ApartmentDetailPage } from './pages/admin/ApartmentDetailPage'
-import { ContractsPage } from './pages/admin/ContractsPage'
+import { HouseholdsPage } from './pages/admin/HouseholdsPage'
 import { ResidentsPage } from './pages/admin/ResidentsPage'
-import { ResidentDetailPage } from './pages/admin/ResidentDetailPage'
-import { FinanceOverviewPage } from './pages/admin/FinanceOverviewPage'
+import { ResidentRecordsPage } from './pages/admin/ResidentRecordsPage'
 import { FeeTypesPage } from './pages/admin/FeeTypesPage'
+import { BillingPeriodsPage } from './pages/admin/BillingPeriodsPage'
+import { MetersPage } from './pages/admin/MetersPage'
 import { MeterReadingsPage } from './pages/admin/MeterReadingsPage'
 import { InvoicesPage } from './pages/admin/InvoicesPage'
-import { InvoiceDetailPage } from './pages/admin/InvoiceDetailPage'
 import { PaymentsPage } from './pages/admin/PaymentsPage'
 import { DebtsPage } from './pages/admin/DebtsPage'
-import { RequestsPage } from './pages/admin/RequestsPage'
-import { RequestDetailPage } from './pages/admin/RequestDetailPage'
-import { AnnouncementsPage } from './pages/admin/AnnouncementsPage'
-import { FeedbackPage } from './pages/admin/FeedbackPage'
 import { VehiclesPage } from './pages/admin/VehiclesPage'
-import { VisitorsPage } from './pages/admin/VisitorsPage'
-import { FacilitiesPage } from './pages/admin/FacilitiesPage'
+import { VehicleRegistrationsPage } from './pages/admin/VehicleRegistrationsPage'
+import { AccessCardsPage } from './pages/admin/AccessCardsPage'
+import { CardAssignmentsPage } from './pages/admin/CardAssignmentsPage'
 import { MaintenancePage } from './pages/admin/MaintenancePage'
+import { AnnouncementsPage } from './pages/admin/AnnouncementsPage'
 import { ReportsPage } from './pages/admin/ReportsPage'
 import { UsersPage } from './pages/admin/UsersPage'
-import { RolesPage } from './pages/admin/RolesPage'
 import { AuditLogsPage } from './pages/admin/AuditLogsPage'
-import { SettingsPage } from './pages/admin/SettingsPage'
-import { ProfilePage } from './pages/ProfilePage'
 import { ResidentHomePage } from './pages/resident/ResidentHomePage'
 import { ResidentApartmentsPage } from './pages/resident/ResidentApartmentsPage'
 import { ResidentInvoicesPage } from './pages/resident/ResidentInvoicesPage'
 import { ResidentInvoiceDetailPage } from './pages/resident/ResidentInvoiceDetailPage'
 import { ResidentPaymentsPage } from './pages/resident/ResidentPaymentsPage'
-import { ResidentRequestsPage } from './pages/resident/ResidentRequestsPage'
-import { ResidentRequestDetailPage } from './pages/resident/ResidentRequestDetailPage'
+import { ResidentMaintenancePage } from './pages/resident/ResidentMaintenancePage'
 import { ResidentAnnouncementsPage } from './pages/resident/ResidentAnnouncementsPage'
-import { ResidentFeedbackPage } from './pages/resident/ResidentFeedbackPage'
-import { ResidentVisitorsPage } from './pages/resident/ResidentVisitorsPage'
 import { ResidentVehiclesPage } from './pages/resident/ResidentVehiclesPage'
+import { ResidentCardsPage } from './pages/resident/ResidentCardsPage'
 import { ResidentProfilePage } from './pages/resident/ResidentProfilePage'
 
 function FullScreenLoading() {
@@ -65,8 +58,7 @@ function RequireAuth({ roles, children }: { roles?: Role[]; children: ReactNode 
   if (loading) return <FullScreenLoading />
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   if (roles && !roles.includes(user.role)) {
-    if (user.role === 'RESIDENT') return <Navigate to="/resident/home" replace />
-    return <Navigate to="/admin/dashboard" replace />
+    return <Navigate to={HOME_BY_ROLE[user.role]} replace />
   }
   return <>{children}</>
 }
@@ -88,7 +80,7 @@ function AccessGate() {
         <Result
           status="403"
           title="Không có quyền truy cập"
-          subTitle="Tài khoản của bạn không được phân quyền cho phân hệ này. Vui lòng liên hệ quản trị viên nếu cần hỗ trợ."
+          subTitle="Tài khoản của bạn không được phân quyền cho phân hệ này."
           extra={
             <Button type="primary" onClick={() => navigate(HOME_BY_ROLE[user.role])}>
               Về trang chủ
@@ -118,10 +110,7 @@ function NotFound() {
         title="Không tìm thấy trang"
         subTitle="Đường dẫn không tồn tại hoặc đã được thay đổi."
         extra={
-          <Button
-            type="primary"
-            onClick={() => navigate(user ? HOME_BY_ROLE[user.role] : '/login')}
-          >
+          <Button type="primary" onClick={() => navigate(user ? HOME_BY_ROLE[user.role] : '/login')}>
             Về trang chủ
           </Button>
         }
@@ -138,14 +127,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<RootRedirect />} />
-      <Route
-        path="/login"
-        element={
-          <GuestOnly>
-            <LoginPage />
-          </GuestOnly>
-        }
-      />
+      <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
@@ -163,32 +145,25 @@ export default function App() {
           <Route path="buildings" element={<BuildingsPage />} />
           <Route path="floors" element={<FloorsPage />} />
           <Route path="apartments" element={<ApartmentsPage />} />
-          <Route path="apartments/:id" element={<ApartmentDetailPage />} />
-          <Route path="contracts" element={<ContractsPage />} />
+          <Route path="households" element={<HouseholdsPage />} />
           <Route path="residents" element={<ResidentsPage />} />
-          <Route path="residents/:id" element={<ResidentDetailPage />} />
-          <Route path="finance" element={<FinanceOverviewPage />} />
+          <Route path="resident-records" element={<ResidentRecordsPage />} />
           <Route path="finance/fee-types" element={<FeeTypesPage />} />
-          <Route path="fee-types" element={<Navigate to="/admin/finance/fee-types" replace />} />
-          <Route path="finance/meter-readings" element={<MeterReadingsPage />} />
-          <Route path="meter-readings" element={<Navigate to="/admin/finance/meter-readings" replace />} />
+          <Route path="finance/billing-periods" element={<BillingPeriodsPage />} />
+          <Route path="finance/invoices" element={<InvoicesPage />} />
+          <Route path="finance/payments" element={<PaymentsPage />} />
           <Route path="finance/debts" element={<DebtsPage />} />
-          <Route path="invoices" element={<InvoicesPage />} />
-          <Route path="invoices/:id" element={<InvoiceDetailPage />} />
-          <Route path="payments" element={<PaymentsPage />} />
-          <Route path="requests" element={<RequestsPage />} />
-          <Route path="requests/:id" element={<RequestDetailPage />} />
-          <Route path="announcements" element={<AnnouncementsPage />} />
-          <Route path="feedback" element={<FeedbackPage />} />
+          <Route path="meters" element={<MetersPage />} />
+          <Route path="meter-readings" element={<MeterReadingsPage />} />
           <Route path="vehicles" element={<VehiclesPage />} />
-          <Route path="visitors" element={<VisitorsPage />} />
-          <Route path="facilities" element={<FacilitiesPage />} />
+          <Route path="vehicle-registrations" element={<VehicleRegistrationsPage />} />
+          <Route path="access-cards" element={<AccessCardsPage />} />
+          <Route path="card-assignments" element={<CardAssignmentsPage />} />
           <Route path="maintenance" element={<MaintenancePage />} />
+          <Route path="announcements" element={<AnnouncementsPage />} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="users" element={<UsersPage />} />
-          <Route path="roles" element={<RolesPage />} />
           <Route path="audit-logs" element={<AuditLogsPage />} />
-          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
 
@@ -217,12 +192,10 @@ export default function App() {
         <Route path="invoices" element={<ResidentInvoicesPage />} />
         <Route path="invoices/:id" element={<ResidentInvoiceDetailPage />} />
         <Route path="payments" element={<ResidentPaymentsPage />} />
-        <Route path="requests" element={<ResidentRequestsPage />} />
-        <Route path="requests/:id" element={<ResidentRequestDetailPage />} />
-        <Route path="feedback" element={<ResidentFeedbackPage />} />
+        <Route path="maintenance" element={<ResidentMaintenancePage />} />
         <Route path="announcements" element={<ResidentAnnouncementsPage />} />
-        <Route path="visitors" element={<ResidentVisitorsPage />} />
         <Route path="vehicles" element={<ResidentVehiclesPage />} />
+        <Route path="cards" element={<ResidentCardsPage />} />
         <Route path="profile" element={<ResidentProfilePage />} />
       </Route>
 

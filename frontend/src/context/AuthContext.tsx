@@ -12,6 +12,7 @@ interface AuthContextValue {
   user: User | null
   token: string | null
   loading: boolean
+  residentId: number | null
   login: (username: string, password: string) => Promise<LoginResult>
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
@@ -33,6 +34,7 @@ const storedUser = (): User | null => {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(storedUser)
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY))
+  const [residentId, setResidentId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
 
   const persist = useCallback((nextToken: string | null, nextUser: User | null) => {
@@ -45,8 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const refreshUser = useCallback(async () => {
-    const response = await api.get<{ user: User }>('/auth/me')
+    const response = await api.get<{ user: User; residentId?: number | null }>('/auth/me')
     setUserState(response.data.user)
+    setResidentId(response.data.residentId ?? null)
     localStorage.setItem(USER_KEY, JSON.stringify(response.data.user))
   }, [])
 
@@ -57,9 +60,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     api
-      .get<{ user: User }>('/auth/me')
+      .get<{ user: User; residentId?: number | null }>('/auth/me')
       .then((response) => {
         setUserState(response.data.user)
+        setResidentId(response.data.residentId ?? null)
         localStorage.setItem(USER_KEY, JSON.stringify(response.data.user))
       })
       .catch(() => {
@@ -82,8 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.post('/auth/logout')
     } catch {
-      // Phiên có thể đã hết hạn, vẫn cần xóa dữ liệu cục bộ.
+      // ignore
     }
+    setResidentId(null)
     persist(null, null)
   }, [persist])
 
@@ -95,8 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const hasRole = useCallback((...roles: Role[]) => (user ? roles.includes(user.role) : false), [user])
 
   const value = useMemo(
-    () => ({ user, token, loading, login, logout, refreshUser, setUser, hasRole }),
-    [user, token, loading, login, logout, refreshUser, setUser, hasRole],
+    () => ({ user, token, loading, residentId, login, logout, refreshUser, setUser, hasRole }),
+    [user, token, loading, residentId, login, logout, refreshUser, setUser, hasRole],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

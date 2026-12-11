@@ -1,4 +1,4 @@
-export type Role = 'ADMIN' | 'MANAGER' | 'ACCOUNTANT' | 'TECHNICIAN' | 'SECURITY' | 'RESIDENT'
+export type Role = 'ADMIN' | 'ACCOUNTANT' | 'RESIDENT'
 
 export interface User {
   id: number
@@ -7,27 +7,30 @@ export interface User {
   fullName: string
   phone?: string
   role: Role
-  department?: string
-  status: string
-  residentId?: number | null
+  roleId?: number
+  isLocked?: boolean
   createdAt?: string
   lastLoginAt?: string
-  hasCompletedOnboarding?: boolean
+}
+
+export interface RoleInfo {
+  id: number
+  code: string
+  name: string
+  description?: string
+  isActive: boolean
 }
 
 export interface Building {
   id: number
   code: string
   name: string
-  address?: string
   status: string
-  created_at?: string
-  floors?: number
+  note?: string
   floorCount?: number
   apartmentCount?: number
   occupied?: number
   vacant?: number
-  maintenance?: number
   debt?: number
   createdAt?: string
 }
@@ -38,7 +41,6 @@ export interface Floor {
   buildingCode?: string
   buildingName?: string
   floorNumber: number
-  name: string
   status: string
   apartmentCount?: number
   occupied?: number
@@ -46,36 +48,98 @@ export interface Floor {
 
 export interface Apartment {
   id: number
-  code: string
-  buildingId: number
-  buildingCode?: string
-  buildingName?: string
+  apartmentCode: string
+  code?: string
   floorId: number
   floorNumber?: number
+  buildingId?: number
+  buildingCode?: string
+  buildingName?: string
   area: number
-  type: string
+  apartmentType: string
+  type?: string
   status: string
-  ownerId?: number | null
-  ownerName?: string
+  note?: string
+  householdId?: number | null
+  householdCode?: string
+  headName?: string
   residentCount?: number
   debt?: number
   createdAt?: string
 }
 
+export interface Household {
+  id: number
+  householdCode: string
+  apartmentId: number
+  apartmentCode: string
+  status: string
+  headName?: string
+  memberCount?: number
+  createdAt?: string
+}
+
 export interface Resident {
   id: number
-  code: string
-  fullName: string
-  phone?: string
-  email?: string
+  residentCode: string
+  code?: string
+  userId?: number | null
+  householdId?: number | null
+  householdCode?: string
   apartmentId?: number | null
   apartmentCode?: string
-  buildingCode?: string
-  buildingName?: string
+  fullName: string
+  dob?: string
+  gender?: string
+  idNumber?: string
+  phone?: string
+  email?: string
+  relationshipToHead: string
   relationship?: string
-  startDate?: string
+  residenceType: string
+  status: string
+  relatedApartments?: string
+  createdAt?: string
+}
+
+export interface ResidentRelation {
+  id: number
+  residentId: number
+  residentName: string
+  residentCode: string
+  apartmentId: number
+  apartmentCode: string
+  relationshipType: string
+  startDate: string
   endDate?: string
   status: string
+}
+
+export interface ResidentChange {
+  id: number
+  residentId: number
+  residentName: string
+  changeDate: string
+  changeType: string
+  fromHouseholdId?: number | null
+  fromHouseholdCode?: string
+  toHouseholdId?: number | null
+  toHouseholdCode?: string
+  note?: string
+  recordedBy?: number
+  createdAt?: string
+}
+
+export interface ResidenceRegistration {
+  id: number
+  residentId: number
+  residentName: string
+  registrationType: string
+  startDate: string
+  endDate?: string
+  otherAddress: string
+  reason?: string
+  recordedBy?: number
   createdAt?: string
 }
 
@@ -84,12 +148,15 @@ export interface FeeType {
   code: string
   name: string
   category: string
-  unit: string
-  formula: string
-  unitPrice: number
-  startDate?: string
-  endDate?: string
-  status: string
+  calculationMethod: string
+  dataSource: string
+  meterType?: string | null
+  vehicleType?: string | null
+  unit?: string
+  defaultUnitPrice?: number | null
+  isActive: boolean
+  description?: string
+  createdAt?: string
 }
 
 export interface BillingPeriod {
@@ -98,354 +165,248 @@ export interface BillingPeriod {
   name: string
   startDate: string
   endDate: string
+  dueDate: string
   status: string
+  note?: string
+  invoiceCount?: number
+  totalAmount?: number
+  paidAmount?: number
+  createdAt?: string
+}
+
+export interface Meter {
+  id: number
+  meterCode: string
+  apartmentId: number
+  apartmentCode: string
+  meterType: string
+  initialReading: number
+  installedDate?: string
+  status: string
+  note?: string
+  createdAt?: string
 }
 
 export interface MeterReading {
   id: number
-  apartmentId: number
-  apartmentCode?: string
-  buildingId?: number
-  buildingCode?: string
-  periodId: number
-  periodName?: string
+  meterId: number
+  meterCode: string
   meterType: string
-  previousValue: number
-  currentValue: number
+  apartmentId?: number
+  apartmentCode: string
+  billingPeriodId: number
+  periodName: string
+  startReading: number
+  endReading: number
   consumption: number
-  recordedBy?: string
-  recordedAt?: string
+  readingDate: string
   status: string
+  rejectionReason?: string
+  note?: string
+  verifiedAt?: string
 }
 
 export interface Invoice {
   id: number
-  code: string
+  invoiceNumber: string
+  code?: string
   apartmentId: number
-  apartmentCode?: string
-  buildingId?: number
-  periodId: number
-  periodName?: string
-  issuedAt: string
+  apartmentCode: string
+  billingPeriodId: number
+  periodId?: number
+  periodName: string
   dueDate: string
   status: string
   totalAmount: number
   paidAmount: number
   debt: number
   overdueDays: number
+  issuedAt?: string
+  cancelledAt?: string
+  cancelReason?: string
   note?: string
+  createdAt?: string
   items?: InvoiceItem[]
-  paymentList?: Payment[]
-  history?: AuditLog[]
-  periodStart?: string
-  periodEnd?: string
 }
 
 export interface InvoiceItem {
-  id?: number
-  feeTypeId?: number
-  feeTypeCode?: string
+  id: number
+  invoiceId: number
+  feeTypeId: number
   feeTypeName?: string
   description: string
   quantity: number
+  unit: string
   unitPrice: number
+  amount: number
+  meterReadingId?: number | null
+}
+
+export interface PaymentAllocation {
+  invoiceId: number
+  invoiceNumber: string
   amount: number
 }
 
 export interface Payment {
   id: number
-  code: string
-  invoiceId: number
-  invoiceCode?: string
-  apartmentId: number
-  apartmentCode?: string
-  buildingId?: number
+  paymentNumber: string
+  code?: string
+  paymentMethod: string
+  method?: string
   amount: number
-  method: string
-  paidAt: string
-  recordedBy?: string
   status: string
+  transactionRef?: string
+  paidAt?: string
+  confirmedAt?: string
   note?: string
+  allocations?: PaymentAllocation[]
+  createdAt?: string
 }
 
-export interface MaintenanceRequest {
+export interface Vehicle {
   id: number
-  code: string
-  title: string
-  description?: string
-  apartmentId?: number
-  apartmentCode?: string
-  buildingCode?: string
-  createdBy?: number
-  residentName?: string
-  category: string
-  priority: string
-  status: string
-  assignedTo?: string
-  location?: string
-  dueDate?: string
-  createdAt: string
-  completedAt?: string
-  rating?: number
-  ratingComment?: string
-  overdue?: boolean
-  comments?: RequestComment[]
-  attachments?: RequestAttachment[]
-  apartmentResidents?: Resident[]
+  licensePlate: string
+  vehicleType: string
+  brand?: string
+  color?: string
+  createdAt?: string
 }
 
-export interface RentalContract {
+export interface VehicleRegistration {
   id: number
-  apartmentId: number
-  apartmentCode?: string
-  buildingId?: number
-  buildingCode?: string
-  buildingName?: string
+  vehicleId: number
+  licensePlate: string
+  vehicleType: string
+  brand?: string
+  color?: string
   residentId: number
-  residentCode?: string
-  residentName?: string
-  phone?: string
+  residentName: string
+  apartmentId: number
+  apartmentCode: string
   startDate: string
   endDate?: string
-  rentAmount: number
-  deposit: number
   status: string
+  approvedAt?: string
   note?: string
   createdAt?: string
 }
 
-export interface RequestAttachment {
+export interface AccessCard {
   id: number
-  requestId: number
-  fileName: string
-  filePath: string
-  uploadedBy?: string
-  createdAt: string
+  cardCode: string
+  status: string
+  note?: string
+  currentResidentId?: number | null
+  currentResidentName?: string
+  currentAssignmentId?: number | null
+  createdAt?: string
 }
 
-export interface RequestComment {
+export interface CardAssignment {
   id: number
-  requestId?: number
-  userName: string
-  content: string
-  internalNote?: boolean
-  createdAt: string
+  cardId: number
+  cardCode: string
+  residentId: number
+  residentName: string
+  apartmentId: number
+  apartmentCode: string
+  usageType: string
+  vehicleRegistrationId?: number | null
+  licensePlate?: string
+  issuedAt?: string
+  endedAt?: string
+  endReason?: string
+  note?: string
 }
 
 export interface Announcement {
   id: number
   title: string
   content: string
-  category: string
-  priority: string
-  targetType: string
+  isImportant: boolean
+  status: string
+  audience: string
   targetValue?: string
-  status: string
   publishedAt?: string
-  endsAt?: string
-  createdBy?: string
-  totalRecipients: number
-  readCount: number
-  attachmentName?: string
-  createdAt?: string
-  read?: boolean
-}
-
-export interface Vehicle {
-  id: number
-  plateNumber: string
-  vehicleType: string
-  apartmentId: number
-  apartmentCode?: string
-  buildingCode?: string
-  ownerName?: string
-  cardCode?: string
-  slot?: string
-  registeredAt: string
-  status: string
-}
-
-export interface Visitor {
-  id: number
-  confirmationCode?: string
-  visitorName: string
-  apartmentId: number
-  apartmentCode?: string
-  buildingCode?: string
-  registrantName?: string
-  expectedAt: string
-  checkedInAt?: string
-  checkedOutAt?: string
-  confirmedBy?: string
-  status: string
-  note?: string
+  createdBy?: number
+  recipientCount?: number
+  readCount?: number
+  readAt?: string
+  isRead?: boolean
   createdAt?: string
 }
 
-export interface Facility {
+export interface MaintenanceRequest {
   id: number
-  code: string
-  name: string
-  buildingId: number
-  buildingCode?: string
-  location?: string
-  installedAt?: string
-  lastCheckAt?: string
-  nextMaintenanceAt?: string
-  status: string
-  manufacturer?: string
-  scheduleList?: MaintenanceSchedule[]
-  costTotal?: number
-}
-
-export interface MaintenanceSchedule {
-  id: number
-  facilityId: number
-  facilityName?: string
-  facilityCode?: string
-  buildingCode?: string
   title: string
-  scheduledAt: string
-  assignedTo?: string
-  status: string
-  priority: string
-  result?: string
-  cost: number
-  materials?: string
-  completedAt?: string
-}
-
-export interface Feedback {
-  id: number
-  residentId?: number
-  residentName: string
+  description?: string
+  category: string
+  apartmentId?: number | null
   apartmentCode?: string
-  service: string
-  rating: number
-  content?: string
-  reply?: string
-  replyStatus: string
-  createdAt: string
+  locationText: string
+  location?: string
+  status: string
+  reportedBy?: number
+  handledBy?: number
+  resolutionNote?: string
+  createdAt?: string
+  completedAt?: string
 }
 
 export interface AuditLog {
   id: number
+  userId?: number
   username: string
+  fullName: string
   action: string
   entityType: string
-  entityId?: string
-  result: string
+  entityId?: number
+  status: string
   details?: string
-  createdAt: string
+  ipAddress?: string
+  createdAt?: string
 }
 
-export interface Setting {
-  id: number
-  settingKey: string
-  settingValue?: string
-  description?: string
-}
-
-export interface RoleInfo {
-  id: number
-  code: string
-  name: string
-  description?: string
-}
-
-export interface Permission {
-  module: string
-  view: boolean
-  create: boolean
-  edit: boolean
-  delete: boolean
-  approve: boolean
-}
-
-export interface DashboardData {
-  totalApartments: number
-  occupiedApartments: number
-  vacantApartments: number
+export interface DashboardSummary {
+  apartments: number
+  occupied: number
+  vacant: number
   maintenanceApartments: number
-  occupancyRate: number
-  totalResidents: number
-  collectedThisMonth: number
-  previousCollected: number
-  totalDebt: number
-  openRequests: number
-  urgentRequests: number
-  newRequests: number
-  overdueMaintenance: number
-  dueSoonMaintenance: number
-  monthly: { label: string; revenue: number; cost: number }[]
-  labels: string[]
-  revenueSeries: number[]
-  costSeries: number[]
-  debtByBuilding: { id: number; code: string; name: string; debt: number; apartments: number; percent: number }[]
-  recentRequests: MaintenanceRequest[]
-  announcements: Announcement[]
-  tasks: { priority: string; title: string; subject: string; due: string; link: string }[]
-  apartmentStatus: { occupied: number; vacant: number; maintenance: number }
-  currentPeriod?: BillingPeriod
+  residents: number
+  invoiceTotal: number
+  invoicePaid: number
+  debt: number
+  unpaidInvoices: number
+  overdueInvoices: number
+  pendingPayments: number
+  pendingMaintenance: number
+  inProgressMaintenance: number
+  pendingReadings: number
+  debtApartmentCount: number
+  recentInvoices: Invoice[]
 }
 
 export interface FinanceOverview {
-  totalInvoiced: number
-  totalPaid: number
-  totalDebt: number
-  overdueCount: number
-  invoiceCount: number
-  monthly: { periodId: number; label: string; required: number; collected: number }[]
-  statusBreakdown: { status: string; count: number; amount: number }[]
-  upcoming: Invoice[]
-}
-
-export interface DebtData {
-  totalDebt: number
   apartmentCount: number
-  overdueDebt: number
-  overdue30Count: number
-  rows: {
-    apartmentId: number
-    apartmentCode: string
-    buildingCode: string
-    buildingName: string
-    total: number
-    paid: number
-    debt: number
-    overdueDays: number
-    overdueDebt: number
-    oldestInvoice: string
-    invoiceCount: number
-  }[]
-}
-
-export interface ReportColumn {
-  key: string
-  label: string
-  type: 'text' | 'number' | 'currency' | 'percent' | 'date' | 'datetime'
-}
-
-export interface ReportData {
-  title: string
-  kpis: { label: string; value: number; type: string }[]
-  chart: { labels: string[]; series: { name: string; data: number[] }[] }
-  columns: ReportColumn[]
-  rows: Record<string, unknown>[]
+  occupied: number
+  vacant: number
+  invoiceCount: number
+  totalAmount: number
+  paidAmount: number
+  debt: number
+  unpaidInvoices: number
+  overdueInvoices: number
+  pendingPayments: number
+  pendingReadings: number
 }
 
 export interface ResidentHome {
   resident: Resident
-  apartment?: Apartment
-  totalDue: number
-  unpaidInvoices: number
-  processingRequests: number
+  apartments: Apartment[]
+  debt: number
+  openInvoices: number
+  openRequests: number
   unreadAnnouncements: number
-  latestInvoice?: Invoice | null
-  invoiceList: Invoice[]
-  paymentList: Payment[]
-  requestList: MaintenanceRequest[]
-  announcementList: Announcement[]
-  visitorList: Visitor[]
-  vehicleList: Vehicle[]
+  vehicles: number
 }

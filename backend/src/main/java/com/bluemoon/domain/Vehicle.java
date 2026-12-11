@@ -1,27 +1,19 @@
 package com.bluemoon.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-
-import java.time.LocalDate;
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "vehicles")
 public class Vehicle extends BaseEntity {
-    @Column(name = "plate_number", nullable = false)
-    public String plateNumber;
+    @Column(name = "license_plate", nullable = false, unique = true)
+    public String licensePlate;
     @Column(name = "vehicle_type", nullable = false)
     public String vehicleType;
-    @Column(name = "apartment_id", nullable = false)
-    public Long apartmentId;
-    @Column(name = "owner_name")
-    public String ownerName;
-    @Column(name = "card_code")
-    public String cardCode;
-    public String slot;
-    @Column(name = "registered_at", nullable = false)
-    public LocalDate registeredAt;
-    @Column(nullable = false)
-    public String status = "ACTIVE";
+    public String brand;
+    public String color;
+    @Column(name = "created_at", nullable = false)
+    public LocalDateTime createdAt = LocalDateTime.now();
+    @Column(name = "updated_at", nullable = false)
+    public LocalDateTime updatedAt = LocalDateTime.now();
 }

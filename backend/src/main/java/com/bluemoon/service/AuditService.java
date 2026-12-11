@@ -4,6 +4,8 @@ import com.bluemoon.domain.AuditLog;
 import com.bluemoon.repo.AuditLogRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 @Service
 public class AuditService {
     private final AuditLogRepository repository;
@@ -12,15 +14,15 @@ public class AuditService {
         this.repository = repository;
     }
 
-    public void log(String username, String action, String entityType, Object entityId, String details) {
+    public void log(Long userId, String action, String entityType, Long entityId, String details) {
         AuditLog log = new AuditLog();
-        log.username = username == null ? "system" : username;
+        log.userId = userId;
         log.action = action;
         log.entityType = entityType;
-        log.entityId = entityId == null ? null : String.valueOf(entityId);
-        log.result = "SUCCESS";
+        log.entityId = entityId;
+        log.status = "SUCCESS";
         log.details = details;
-        log.createdAt = java.time.LocalDateTime.now();
+        log.createdAt = LocalDateTime.now();
         repository.save(log);
     }
 }

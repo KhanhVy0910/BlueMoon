@@ -1,30 +1,33 @@
 package com.bluemoon.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "payments")
 public class Payment extends BaseEntity {
-    @Column(nullable = false, unique = true)
-    public String code;
-    @Column(name = "invoice_id", nullable = false)
-    public Long invoiceId;
-    @Column(name = "apartment_id", nullable = false)
-    public Long apartmentId;
+    @Column(name = "payment_number", nullable = false, unique = true)
+    public String paymentNumber;
+    @Column(name = "payment_method", nullable = false)
+    public String paymentMethod;
     @Column(nullable = false)
     public BigDecimal amount;
     @Column(nullable = false)
-    public String method;
-    @Column(name = "paid_at", nullable = false)
-    public LocalDateTime paidAt = LocalDateTime.now();
-    @Column(name = "recorded_by")
-    public String recordedBy;
-    @Column(nullable = false)
-    public String status = "CONFIRMED";
+    public String status = "PENDING";
+    @Column(name = "transaction_ref", unique = true)
+    public String transactionRef;
+    @Column(name = "paid_at")
+    public LocalDateTime paidAt;
+    @Column(name = "created_by")
+    public Long createdBy;
+    @Column(name = "confirmed_by")
+    public Long confirmedBy;
+    @Column(name = "confirmed_at")
+    public LocalDateTime confirmedAt;
     public String note;
+    @Column(name = "created_at", nullable = false)
+    public LocalDateTime createdAt = LocalDateTime.now();
+    @Column(name = "updated_at", nullable = false)
+    public LocalDateTime updatedAt = LocalDateTime.now();
 }

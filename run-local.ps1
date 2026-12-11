@@ -35,7 +35,7 @@ $backend = Start-Process -FilePath (Join-Path $root "backend\mvnw.cmd") `
     -PassThru -WindowStyle Hidden
 
 $frontend = Start-Process -FilePath "npm.cmd" `
-    -ArgumentList "run", "dev", "--", "--host", "127.0.0.1" `
+    -ArgumentList "run", "dev" `
     -WorkingDirectory (Join-Path $root "frontend") `
     -RedirectStandardOutput $frontendLog `
     -RedirectStandardError $frontendErr `
@@ -64,10 +64,10 @@ if ($ready) {
     Write-Host "Backend is not responding. See log: $backendLog" -ForegroundColor Red
 }
 
-Write-Host "Frontend: http://localhost:5173" -ForegroundColor Green
+Write-Host "Frontend: http://127.0.0.1:5173" -ForegroundColor Green
 Write-Host "Swagger:  http://localhost:8080/swagger-ui.html" -ForegroundColor Green
-Write-Host "Demo accounts: admin | manager | ketoan | kythuat | baove | resident  -  password 123456" -ForegroundColor Cyan
+Write-Host "Demo accounts: admin (ADMIN) | ketoan (ACCOUNTANT) | resident (RESIDENT)  -  password 123456" -ForegroundColor Cyan
 
 if (-not $NoBrowser) {
-    Start-Process "http://localhost:5173"
+    Start-Process "http://127.0.0.1:5173"
 }

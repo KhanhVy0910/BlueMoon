@@ -9,468 +9,424 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
+@PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
 public class OperationsController {
     private final VehicleRepository vehicleRepository;
-    private final VisitorRepository visitorRepository;
-    private final FacilityRepository facilityRepository;
-    private final MaintenanceScheduleRepository scheduleRepository;
+    private final VehicleRegistrationRepository registrationRepository;
+    private final AccessCardRepository cardRepository;
+    private final CardAssignmentRepository assignmentRepository;
+    private final MaintenanceRequestRepository maintenanceRepository;
+    private final ResidentRepository residentRepository;
     private final ApartmentRepository apartmentRepository;
-    private final BuildingRepository buildingRepository;
-    private final UserAccountRepository userAccountRepository;
+    private final UserAccountRepository userRepository;
+    private final RoleRepository roleRepository;
     private final ViewService viewService;
     private final AuditService auditService;
 
-    public OperationsController(VehicleRepository vehicleRepository, VisitorRepository visitorRepository,
-                                FacilityRepository facilityRepository, MaintenanceScheduleRepository scheduleRepository,
-                                ApartmentRepository apartmentRepository, BuildingRepository buildingRepository,
-                                UserAccountRepository userAccountRepository, ViewService viewService, AuditService auditService) {
+    public OperationsController(VehicleRepository vehicleRepository,
+                                VehicleRegistrationRepository registrationRepository,
+                                AccessCardRepository cardRepository,
+                                CardAssignmentRepository assignmentRepository,
+                                MaintenanceRequestRepository maintenanceRepository,
+                                ResidentRepository residentRepository,
+                                ApartmentRepository apartmentRepository,
+                                UserAccountRepository userRepository,
+                                RoleRepository roleRepository,
+                                ViewService viewService, AuditService auditService) {
+        this.roleRepository = roleRepository;
         this.vehicleRepository = vehicleRepository;
-        this.visitorRepository = visitorRepository;
-        this.facilityRepository = facilityRepository;
-        this.scheduleRepository = scheduleRepository;
+        this.registrationRepository = registrationRepository;
+        this.cardRepository = cardRepository;
+        this.assignmentRepository = assignmentRepository;
+        this.maintenanceRepository = maintenanceRepository;
+        this.residentRepository = residentRepository;
         this.apartmentRepository = apartmentRepository;
-        this.buildingRepository = buildingRepository;
-        this.userAccountRepository = userAccountRepository;
+        this.userRepository = userRepository;
         this.viewService = viewService;
         this.auditService = auditService;
     }
 
-    public record VehicleRequest(String plateNumber, String vehicleType, Long apartmentId, String ownerName,
-                                 String cardCode, String slot, String registeredAt, String status) {
+    public record VehicleRequest(String licensePlate, String vehicleType, String brand, String color) {
     }
 
-    public record VisitorRequest(String visitorName, Long apartmentId, String registrantName, String expectedAt,
-                                 String note) {
+    public record RegistrationRequest(Long vehicleId, Long residentId, Long apartmentId,
+                                      LocalDate startDate, String note) {
     }
 
-    public record FacilityRequest(String code, String name, Long buildingId, String location, String installedAt,
-                                  String lastCheckAt, String nextMaintenanceAt, String status, String manufacturer) {
+    public record CardRequest(String cardCode, String status, String note) {
     }
 
-    public record ScheduleRequest(Long facilityId, String title, String scheduledAt, String assignedTo,
-                                  String priority, String status) {
+    public record AssignmentRequest(Long cardId, Long residentId, Long apartmentId, String usageType,
+                                    Long vehicleRegistrationId, String note) {
     }
 
-    public record CompleteRequest(String result, BigDecimal cost, String materials) {
+    public record EndRequest(String endReason) {
     }
 
+    public record MaintenanceRequestDto(String title, String description, String category,
+                                        Long apartmentId, String locationText) {
+    }
+
+    public record AssignRequest(Long handledBy) {
+    }
+
+    public record StatusRequest(String status, String resolutionNote) {
+    }
+
+    // ---------- Vehicles ----------
     @GetMapping("/vehicles")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','ACCOUNTANT','SECURITY','TECHNICIAN')")
-    public List<Map<String, Object>> vehicles(@RequestParam(required = false) Long buildingId,
-                                              @RequestParam(required = false) String type,
-                                              @RequestParam(required = false) String status,
-                                              @RequestParam(required = false) String search) {
-        return vehicleRepository.findAll().stream()
-                .filter(v -> buildingId == null || apartmentRepository.findById(v.apartmentId)
-                        .map(a -> buildingId.equals(a.buildingId)).orElse(false))
-                .filter(v -> type == null || type.isBlank() || type.equals(v.vehicleType))
-                .filter(v -> status == null || status.isBlank() || status.equals(v.status))
+    public List<Map<String, Object>> vehicles(@RequestParam(required = false) String search) {
+        return vehicleRepository.findAllByOrderByLicensePlateAsc().stream()
                 .filter(v -> search == null || search.isBlank()
-                        || v.plateNumber.toLowerCase().contains(search.toLowerCase())
-                        || (v.ownerName != null && v.ownerName.toLowerCase().contains(search.toLowerCase())))
-                .sorted(Comparator.comparing((Vehicle v) -> v.registeredAt).reversed())
+                        || v.licensePlate.toLowerCase().contains(search.toLowerCase()))
                 .map(viewService::vehicleView).toList();
     }
 
     @PostMapping("/vehicles")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','SECURITY')")
-    public Map<String, Object> createVehicle(@RequestBody VehicleRequest body, @AuthenticationPrincipal AuthUser user) {
-        validateVehicle(body, null);
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> createVehicle(@AuthenticationPrincipal AuthUser user, @RequestBody VehicleRequest req) {
+        if (req.licensePlate() == null || req.licensePlate().isBlank() || req.vehicleType() == null) {
+            throw ApiException.badRequest("Vui lòng nhập biển số và loại xe");
+        }
+        String plate = req.licensePlate().trim().toUpperCase();
+        if (vehicleRepository.existsByLicensePlateIgnoreCase(plate)) {
+            throw ApiException.conflict("Biển số xe đã tồn tại");
+        }
         Vehicle v = new Vehicle();
-        applyVehicle(v, body);
+        v.licensePlate = plate;
+        v.vehicleType = req.vehicleType();
+        v.brand = req.brand();
+        v.color = req.color();
         vehicleRepository.save(v);
-        auditService.log(user.username(), "Đăng ký phương tiện", "VEHICLE", v.id, v.plateNumber);
+        auditService.log(user.id(), "Thêm phương tiện", "VEHICLE", v.id, "Thêm xe " + v.licensePlate);
         return viewService.vehicleView(v);
     }
 
     @PutMapping("/vehicles/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','SECURITY')")
-    public Map<String, Object> updateVehicle(@PathVariable Long id, @RequestBody VehicleRequest body,
-                                             @AuthenticationPrincipal AuthUser user) {
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> updateVehicle(@AuthenticationPrincipal AuthUser user,
+                                             @PathVariable Long id, @RequestBody VehicleRequest req) {
         Vehicle v = vehicleRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy phương tiện"));
-        validateVehicle(body, id);
-        applyVehicle(v, body);
+        if (req.licensePlate() != null && !req.licensePlate().isBlank()) {
+            String plate = req.licensePlate().trim().toUpperCase();
+            if (!plate.equalsIgnoreCase(v.licensePlate) && vehicleRepository.existsByLicensePlateIgnoreCase(plate)) {
+                throw ApiException.conflict("Biển số xe đã tồn tại");
+            }
+            v.licensePlate = plate;
+        }
+        if (req.vehicleType() != null) v.vehicleType = req.vehicleType();
+        if (req.brand() != null) v.brand = req.brand();
+        if (req.color() != null) v.color = req.color();
+        v.updatedAt = LocalDateTime.now();
         vehicleRepository.save(v);
-        auditService.log(user.username(), "Cập nhật phương tiện", "VEHICLE", v.id, v.plateNumber);
+        auditService.log(user.id(), "Cập nhật phương tiện", "VEHICLE", v.id, "Cập nhật xe " + v.licensePlate);
         return viewService.vehicleView(v);
     }
 
-    @PatchMapping("/vehicles/{id}/end")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','SECURITY')")
-    public Map<String, Object> endVehicle(@PathVariable Long id, @AuthenticationPrincipal AuthUser user) {
-        Vehicle v = vehicleRepository.findById(id)
+    // ---------- Vehicle registrations ----------
+    @GetMapping("/vehicle-registrations")
+    public List<Map<String, Object>> registrations(@RequestParam(required = false) String status,
+                                                   @RequestParam(required = false) Long apartmentId) {
+        return registrationRepository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(r -> status == null || status.isBlank() || status.equals(r.status))
+                .filter(r -> apartmentId == null || apartmentId.equals(r.apartmentId))
+                .map(viewService::vehicleRegistrationView).toList();
+    }
+
+    @PostMapping("/vehicle-registrations")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> createRegistration(@AuthenticationPrincipal AuthUser user,
+                                                  @RequestBody RegistrationRequest req) {
+        if (req.vehicleId() == null || req.residentId() == null || req.apartmentId() == null) {
+            throw ApiException.badRequest("Vui lòng chọn xe, cư dân và căn hộ");
+        }
+        vehicleRepository.findById(req.vehicleId())
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy phương tiện"));
-        v.status = "INACTIVE";
-        vehicleRepository.save(v);
-        auditService.log(user.username(), "Kết thúc đăng ký phương tiện", "VEHICLE", v.id, v.plateNumber);
-        return viewService.vehicleView(v);
+        residentRepository.findById(req.residentId())
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy cư dân"));
+        apartmentRepository.findById(req.apartmentId())
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy căn hộ"));
+        registrationRepository.findByVehicleIdAndStatus(req.vehicleId(), "ACTIVE").ifPresent(r -> {
+            throw ApiException.conflict("Xe đang có đăng ký hoạt động");
+        });
+        VehicleRegistration r = new VehicleRegistration();
+        r.vehicleId = req.vehicleId();
+        r.residentId = req.residentId();
+        r.apartmentId = req.apartmentId();
+        r.startDate = req.startDate() == null ? LocalDate.now() : req.startDate();
+        r.status = "PENDING";
+        r.createdBy = user.id();
+        r.note = req.note();
+        registrationRepository.save(r);
+        auditService.log(user.id(), "Đăng ký phương tiện", "VEHICLE_REGISTRATION", r.id, "Đăng ký xe");
+        return viewService.vehicleRegistrationView(r);
     }
 
-    private void validateVehicle(VehicleRequest body, Long excludeId) {
-        if (body.plateNumber() == null || body.plateNumber().isBlank() || body.apartmentId() == null) {
-            throw ApiException.badRequest("Biển số và căn hộ là bắt buộc");
+    @PatchMapping("/vehicle-registrations/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> approveRegistration(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
+        VehicleRegistration r = registrationRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy đăng ký"));
+        if (!"PENDING".equals(r.status)) {
+            throw ApiException.badRequest("Chỉ có thể duyệt đăng ký đang chờ");
         }
-        apartmentRepository.findById(body.apartmentId())
-                .orElseThrow(() -> ApiException.badRequest("Căn hộ không tồn tại"));
-        vehicleRepository.findAll().stream()
-                .filter(v -> !v.id.equals(excludeId))
-                .filter(v -> v.plateNumber.equalsIgnoreCase(body.plateNumber().trim()))
-                .filter(v -> "ACTIVE".equals(v.status))
-                .findFirst().ifPresent(v -> {
-                    throw ApiException.conflict("Biển số đã được đăng ký và đang hoạt động");
-                });
+        r.status = "ACTIVE";
+        r.approvedBy = user.id();
+        r.approvedAt = LocalDateTime.now();
+        r.updatedAt = LocalDateTime.now();
+        registrationRepository.save(r);
+        auditService.log(user.id(), "Duyệt đăng ký phương tiện", "VEHICLE_REGISTRATION", r.id, "Đã duyệt");
+        return viewService.vehicleRegistrationView(r);
     }
 
-    private void applyVehicle(Vehicle v, VehicleRequest body) {
-        v.plateNumber = body.plateNumber().trim().toUpperCase();
-        v.vehicleType = body.vehicleType() == null ? "MOTORBIKE" : body.vehicleType();
-        v.apartmentId = body.apartmentId();
-        v.ownerName = body.ownerName();
-        v.cardCode = body.cardCode();
-        v.slot = body.slot();
-        v.registeredAt = body.registeredAt() == null || body.registeredAt().isBlank()
-                ? LocalDate.now() : LocalDate.parse(body.registeredAt());
-        v.status = body.status() == null ? "ACTIVE" : body.status();
-    }
-
-    @GetMapping("/visitors")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','SECURITY','TECHNICIAN')")
-    public List<Map<String, Object>> visitors(@RequestParam(required = false) Long buildingId,
-                                              @RequestParam(required = false) String status,
-                                              @RequestParam(required = false) String date,
-                                              @RequestParam(required = false) String search) {
-        LocalDate filterDate = Common.date(date);
-        return visitorRepository.findAllByOrderByExpectedAtDesc().stream()
-                .filter(v -> buildingId == null || apartmentRepository.findById(v.apartmentId)
-                        .map(a -> buildingId.equals(a.buildingId)).orElse(false))
-                .filter(v -> status == null || status.isBlank() || status.equals(v.status))
-                .filter(v -> filterDate == null || v.expectedAt.toLocalDate().equals(filterDate))
-                .filter(v -> search == null || search.isBlank()
-                        || v.visitorName.toLowerCase().contains(search.toLowerCase())
-                        || (v.registrantName != null && v.registrantName.toLowerCase().contains(search.toLowerCase())))
-                .map(this::visitorView).toList();
-    }
-
-    private Map<String, Object> visitorView(Visitor v) {
-        Apartment a = apartmentRepository.findById(v.apartmentId).orElse(null);
-        Building b = a == null ? null : buildingRepository.findById(a.buildingId).orElse(null);
-        return Common.map("id", v.id, "confirmationCode", "VIS-" + String.format("%05d", v.id),
-                "visitorName", v.visitorName,
-                "apartmentId", v.apartmentId, "apartmentCode", a == null ? "" : a.code,
-                "buildingCode", b == null ? "" : b.code, "registrantName", v.registrantName,
-                "expectedAt", v.expectedAt, "checkedInAt", v.checkedInAt, "checkedOutAt", v.checkedOutAt,
-                "confirmedBy", v.confirmedBy, "status", v.status, "note", v.note, "createdAt", v.createdAt);
-    }
-
-    @PostMapping("/visitors")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','SECURITY')")
-    public Map<String, Object> createVisitor(@RequestBody VisitorRequest body, @AuthenticationPrincipal AuthUser user) {
-        validateVisitor(body);
-        Visitor v = new Visitor();
-        applyVisitor(v, body);
-        visitorRepository.save(v);
-        auditService.log(user.username(), "Đăng ký khách", "VISITOR", v.id, v.visitorName);
-        return visitorView(v);
-    }
-
-    @PutMapping("/visitors/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','SECURITY')")
-    public Map<String, Object> updateVisitor(@PathVariable Long id, @RequestBody VisitorRequest body,
-                                             @AuthenticationPrincipal AuthUser user) {
-        Visitor v = visitorRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy lượt khách"));
-        validateVisitor(body);
-        applyVisitor(v, body);
-        visitorRepository.save(v);
-        auditService.log(user.username(), "Cập nhật khách", "VISITOR", v.id, v.visitorName);
-        return visitorView(v);
-    }
-
-    @PatchMapping("/visitors/{id}/check-in")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','SECURITY')")
-    public Map<String, Object> checkIn(@PathVariable Long id, @AuthenticationPrincipal AuthUser user) {
-        Visitor v = visitorRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy lượt khách"));
-        if ("CHECKED_OUT".equals(v.status)) {
-            throw ApiException.badRequest("Khách đã rời khỏi chung cư");
+    @PatchMapping("/vehicle-registrations/{id}/end")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> endRegistration(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
+        VehicleRegistration r = registrationRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy đăng ký"));
+        r.status = "ENDED";
+        r.endDate = LocalDate.now();
+        if (r.approvedBy == null) {
+            r.approvedBy = user.id();
+            r.approvedAt = LocalDateTime.now();
         }
-        v.status = "CHECKED_IN";
-        v.checkedInAt = LocalDateTime.now();
-        v.confirmedBy = user.fullName();
-        visitorRepository.save(v);
-        auditService.log(user.username(), "Xác nhận khách vào", "VISITOR", v.id, v.visitorName);
-        return visitorView(v);
+        r.updatedAt = LocalDateTime.now();
+        registrationRepository.save(r);
+        auditService.log(user.id(), "Kết thúc đăng ký phương tiện", "VEHICLE_REGISTRATION", r.id, "Đã kết thúc");
+        return viewService.vehicleRegistrationView(r);
     }
 
-    @PatchMapping("/visitors/{id}/check-out")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','SECURITY')")
-    public Map<String, Object> checkOut(@PathVariable Long id, @AuthenticationPrincipal AuthUser user) {
-        Visitor v = visitorRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy lượt khách"));
-        if (!"CHECKED_IN".equals(v.status)) {
-            throw ApiException.badRequest("Khách chưa được ghi nhận vào chung cư");
+    // ---------- Access cards ----------
+    @GetMapping("/access-cards")
+    public List<Map<String, Object>> cards() {
+        return cardRepository.findAllByOrderByCardCodeAsc().stream().map(viewService::cardView).toList();
+    }
+
+    @PostMapping("/access-cards")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> createCard(@AuthenticationPrincipal AuthUser user, @RequestBody CardRequest req) {
+        if (req.cardCode() == null || req.cardCode().isBlank()) {
+            throw ApiException.badRequest("Vui lòng nhập mã thẻ");
         }
-        v.status = "CHECKED_OUT";
-        v.checkedOutAt = LocalDateTime.now();
-        if (v.confirmedBy == null) v.confirmedBy = user.fullName();
-        visitorRepository.save(v);
-        auditService.log(user.username(), "Xác nhận khách ra", "VISITOR", v.id, v.visitorName);
-        return visitorView(v);
-    }
-
-    @PatchMapping("/visitors/{id}/expire")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','SECURITY')")
-    public Map<String, Object> expireVisitor(@PathVariable Long id, @AuthenticationPrincipal AuthUser user) {
-        Visitor v = visitorRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy lượt khách"));
-        v.status = "EXPIRED";
-        visitorRepository.save(v);
-        auditService.log(user.username(), "Hết hạn lượt khách", "VISITOR", v.id, v.visitorName);
-        return visitorView(v);
-    }
-
-    private void validateVisitor(VisitorRequest body) {
-        if (body.visitorName() == null || body.visitorName().isBlank() || body.apartmentId() == null
-                || body.expectedAt() == null || body.expectedAt().isBlank()) {
-            throw ApiException.badRequest("Vui lòng nhập tên khách, căn hộ và thời gian dự kiến");
+        if (cardRepository.existsByCardCodeIgnoreCase(req.cardCode())) {
+            throw ApiException.conflict("Mã thẻ đã tồn tại");
         }
-        apartmentRepository.findById(body.apartmentId())
-                .orElseThrow(() -> ApiException.badRequest("Căn hộ không tồn tại"));
+        AccessCard card = new AccessCard();
+        card.cardCode = req.cardCode().trim();
+        card.status = req.status() == null ? "AVAILABLE" : req.status();
+        card.note = req.note();
+        cardRepository.save(card);
+        auditService.log(user.id(), "Tạo thẻ", "ACCESS_CARD", card.id, "Tạo thẻ " + card.cardCode);
+        return viewService.cardView(card);
     }
 
-    private void applyVisitor(Visitor v, VisitorRequest body) {
-        v.visitorName = body.visitorName().trim();
-        v.apartmentId = body.apartmentId();
-        v.registrantName = body.registrantName();
-        v.expectedAt = LocalDateTime.parse(body.expectedAt());
-        v.note = body.note();
-        if (v.status == null) v.status = "REGISTERED";
-        if (v.createdAt == null) v.createdAt = LocalDateTime.now();
+    @PutMapping("/access-cards/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> updateCard(@AuthenticationPrincipal AuthUser user,
+                                          @PathVariable Long id, @RequestBody CardRequest req) {
+        AccessCard card = cardRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy thẻ"));
+        if (req.status() != null) card.status = req.status();
+        if (req.note() != null) card.note = req.note();
+        card.updatedAt = LocalDateTime.now();
+        cardRepository.save(card);
+        auditService.log(user.id(), "Cập nhật thẻ", "ACCESS_CARD", card.id, "Cập nhật thẻ " + card.cardCode);
+        return viewService.cardView(card);
     }
 
-    @GetMapping("/facilities")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','TECHNICIAN','ACCOUNTANT')")
-    public List<Map<String, Object>> facilities(@RequestParam(required = false) Long buildingId,
-                                                @RequestParam(required = false) String status,
-                                                @RequestParam(required = false) String search) {
-        return facilityRepository.findAll().stream()
-                .filter(f -> buildingId == null || buildingId.equals(f.buildingId))
-                .filter(f -> status == null || status.isBlank() || status.equals(f.status))
-                .filter(f -> search == null || search.isBlank()
-                        || f.name.toLowerCase().contains(search.toLowerCase())
-                        || f.code.toLowerCase().contains(search.toLowerCase()))
-                .sorted(Comparator.comparing(f -> f.code))
-                .map(viewService::facilityView).toList();
+    // ---------- Card assignments ----------
+    @GetMapping("/card-assignments")
+    public List<Map<String, Object>> assignments() {
+        return assignmentRepository.findAllByOrderByIssuedAtDesc().stream()
+                .map(viewService::cardAssignmentView).toList();
     }
 
-    @GetMapping("/facilities/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','TECHNICIAN','ACCOUNTANT')")
-    public Map<String, Object> facility(@PathVariable Long id) {
-        Facility f = facilityRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy tài sản"));
-        Map<String, Object> result = viewService.facilityView(f);
-        result.put("scheduleList", scheduleRepository.findByFacilityIdOrderByScheduledAtDesc(id).stream()
-                .map(viewService::scheduleView).toList());
-        result.put("costTotal", scheduleRepository.findByFacilityIdOrderByScheduledAtDesc(id).stream()
-                .map(s -> Common.nz(s.cost)).reduce(BigDecimal.ZERO, BigDecimal::add));
-        return result;
-    }
-
-    @PostMapping("/facilities")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
-    public Map<String, Object> createFacility(@RequestBody FacilityRequest body, @AuthenticationPrincipal AuthUser user) {
-        validateFacility(body, null);
-        Facility f = new Facility();
-        applyFacility(f, body);
-        facilityRepository.save(f);
-        auditService.log(user.username(), "Thêm tài sản", "FACILITY", f.id, f.name);
-        return viewService.facilityView(f);
-    }
-
-    @PutMapping("/facilities/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','TECHNICIAN')")
-    public Map<String, Object> updateFacility(@PathVariable Long id, @RequestBody FacilityRequest body,
-                                              @AuthenticationPrincipal AuthUser user) {
-        Facility f = facilityRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy tài sản"));
-        validateFacility(body, id);
-        applyFacility(f, body);
-        facilityRepository.save(f);
-        auditService.log(user.username(), "Cập nhật tài sản", "FACILITY", f.id, f.name);
-        return viewService.facilityView(f);
-    }
-
-    @PatchMapping("/facilities/{id}/status")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','TECHNICIAN')")
-    public Map<String, Object> facilityStatus(@PathVariable Long id, @RequestBody Map<String, String> body,
-                                              @AuthenticationPrincipal AuthUser user) {
-        Facility f = facilityRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy tài sản"));
-        f.status = body.getOrDefault("status", "ACTIVE");
-        facilityRepository.save(f);
-        auditService.log(user.username(), "Đổi trạng thái tài sản", "FACILITY", f.id, "Trạng thái: " + f.status);
-        return viewService.facilityView(f);
-    }
-
-    private void validateFacility(FacilityRequest body, Long excludeId) {
-        if (body.code() == null || body.code().isBlank() || body.name() == null || body.name().isBlank()
-                || body.buildingId() == null) {
-            throw ApiException.badRequest("Mã, tên và tòa nhà của tài sản là bắt buộc");
+    @PostMapping("/card-assignments")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> createAssignment(@AuthenticationPrincipal AuthUser user,
+                                                @RequestBody AssignmentRequest req) {
+        if (req.cardId() == null || req.residentId() == null || req.apartmentId() == null
+                || req.usageType() == null) {
+            throw ApiException.badRequest("Vui lòng chọn thẻ, cư dân, căn hộ và mục đích sử dụng");
         }
-        buildingRepository.findById(body.buildingId())
-                .orElseThrow(() -> ApiException.badRequest("Tòa nhà không tồn tại"));
-        facilityRepository.findAll().stream()
-                .filter(f -> !f.id.equals(excludeId))
-                .filter(f -> f.code.equalsIgnoreCase(body.code().trim()))
-                .findFirst().ifPresent(f -> {
-                    throw ApiException.conflict("Mã tài sản đã tồn tại");
-                });
+        AccessCard card = cardRepository.findById(req.cardId())
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy thẻ"));
+        if (!"AVAILABLE".equals(card.status)) {
+            throw ApiException.conflict("Thẻ không ở trạng thái sẵn sàng cấp");
+        }
+        if (assignmentRepository.findFirstByCardIdAndEndedAtIsNull(card.id).isPresent()) {
+            throw ApiException.conflict("Thẻ đang được cấp cho người khác");
+        }
+        residentRepository.findById(req.residentId())
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy cư dân"));
+        apartmentRepository.findById(req.apartmentId())
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy căn hộ"));
+        boolean requiresVehicle = "PARKING".equals(req.usageType()) || "MULTI_PURPOSE".equals(req.usageType());
+        if (requiresVehicle) {
+            if (req.vehicleRegistrationId() == null) {
+                throw ApiException.badRequest("Thẻ gửi xe cần gắn với đăng ký phương tiện");
+            }
+            VehicleRegistration vr = registrationRepository.findById(req.vehicleRegistrationId())
+                    .orElseThrow(() -> ApiException.notFound("Không tìm thấy đăng ký phương tiện"));
+            if (!"ACTIVE".equals(vr.status)) {
+                throw ApiException.badRequest("Đăng ký phương tiện chưa được duyệt");
+            }
+            if (assignmentRepository.findFirstByVehicleRegistrationIdAndEndedAtIsNull(vr.id).isPresent()) {
+                throw ApiException.conflict("Đăng ký xe đã được cấp thẻ gửi xe");
+            }
+        }
+        CardAssignment a = new CardAssignment();
+        a.cardId = card.id;
+        a.residentId = req.residentId();
+        a.apartmentId = req.apartmentId();
+        a.usageType = req.usageType();
+        a.vehicleRegistrationId = requiresVehicle ? req.vehicleRegistrationId() : null;
+        a.issuedBy = user.id();
+        a.note = req.note();
+        assignmentRepository.save(a);
+        card.status = "ACTIVE";
+        card.updatedAt = LocalDateTime.now();
+        cardRepository.save(card);
+        auditService.log(user.id(), "Cấp thẻ", "CARD_ASSIGNMENT", a.id, "Cấp thẻ " + card.cardCode);
+        return viewService.cardAssignmentView(a);
     }
 
-    private void applyFacility(Facility f, FacilityRequest body) {
-        f.code = body.code().trim().toUpperCase();
-        f.name = body.name().trim();
-        f.buildingId = body.buildingId();
-        f.location = body.location();
-        f.installedAt = Common.date(body.installedAt());
-        f.lastCheckAt = Common.date(body.lastCheckAt());
-        f.nextMaintenanceAt = Common.date(body.nextMaintenanceAt());
-        f.status = body.status() == null ? "ACTIVE" : body.status();
-        f.manufacturer = body.manufacturer();
+    @PatchMapping("/card-assignments/{id}/end")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> endAssignment(@AuthenticationPrincipal AuthUser user,
+                                             @PathVariable Long id, @RequestBody EndRequest req) {
+        CardAssignment a = assignmentRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy phân thẻ"));
+        if (a.endedAt != null) {
+            throw ApiException.badRequest("Phân thẻ đã kết thúc");
+        }
+        String reason = req.endReason() == null ? "RETURNED" : req.endReason();
+        if (!List.of("RETURNED", "LOST", "CANCELLED").contains(reason)) {
+            throw ApiException.badRequest("Lý do kết thúc không hợp lệ");
+        }
+        a.endedAt = LocalDateTime.now();
+        a.endReason = reason;
+        a.endedBy = user.id();
+        a.updatedAt = LocalDateTime.now();
+        assignmentRepository.save(a);
+        AccessCard card = cardRepository.findById(a.cardId).orElse(null);
+        if (card != null) {
+            card.status = "LOST".equals(reason) ? "LOST" : "AVAILABLE";
+            card.updatedAt = LocalDateTime.now();
+            cardRepository.save(card);
+        }
+        auditService.log(user.id(), "Kết thúc cấp thẻ", "CARD_ASSIGNMENT", a.id, reason);
+        return viewService.cardAssignmentView(a);
     }
 
+    // ---------- Maintenance ----------
     @GetMapping("/maintenance")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','TECHNICIAN')")
-    public List<Map<String, Object>> maintenance(@RequestParam(required = false) Long facilityId,
-                                                 @RequestParam(required = false) Long buildingId,
-                                                 @RequestParam(required = false) String status,
-                                                 @RequestParam(required = false) String assignedTo,
-                                                 @RequestParam(required = false) Boolean mine,
-                                                 @AuthenticationPrincipal AuthUser user) {
-        return scheduleRepository.findAll().stream()
-                .filter(s -> facilityId == null || facilityId.equals(s.facilityId))
-                .filter(s -> buildingId == null || facilityRepository.findById(s.facilityId)
-                        .map(f -> buildingId.equals(f.buildingId)).orElse(false))
-                .filter(s -> status == null || status.isBlank() || status.equals(s.status))
-                .filter(s -> assignedTo == null || assignedTo.isBlank() || assignedTo.equals(s.assignedTo))
-                .filter(s -> !"TECHNICIAN".equals(user.role()) || (s.assignedTo != null && s.assignedTo.equals(user.fullName())))
-                .filter(s -> !Boolean.TRUE.equals(mine) || (s.assignedTo != null && s.assignedTo.equals(user.fullName())))
-                .sorted(Comparator.comparing((MaintenanceSchedule s) -> s.scheduledAt))
-                .map(viewService::scheduleView).toList();
+    public List<Map<String, Object>> maintenance(@RequestParam(required = false) String status,
+                                                 @RequestParam(required = false) String search) {
+        return maintenanceRepository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(r -> status == null || status.isBlank() || status.equals(r.status))
+                .filter(r -> search == null || search.isBlank()
+                        || r.title.toLowerCase().contains(search.toLowerCase()))
+                .map(viewService::maintenanceView).toList();
     }
 
     @GetMapping("/maintenance/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','TECHNICIAN')")
-    public Map<String, Object> schedule(@PathVariable Long id) {
-        MaintenanceSchedule s = scheduleRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy lịch bảo trì"));
-        return viewService.scheduleView(s);
+    public Map<String, Object> maintenanceDetail(@PathVariable Long id) {
+        MaintenanceRequest r = maintenanceRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy yêu cầu"));
+        return viewService.maintenanceView(r);
     }
 
     @PostMapping("/maintenance")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','TECHNICIAN')")
-    public Map<String, Object> createSchedule(@RequestBody ScheduleRequest body, @AuthenticationPrincipal AuthUser user) {
-        validateSchedule(body);
-        MaintenanceSchedule s = new MaintenanceSchedule();
-        applySchedule(s, body);
-        scheduleRepository.save(s);
-        auditService.log(user.username(), "Tạo lịch bảo trì", "MAINTENANCE", s.id, s.title);
-        return viewService.scheduleView(s);
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> createMaintenance(@AuthenticationPrincipal AuthUser user,
+                                                 @RequestBody MaintenanceRequestDto req) {
+        if (req.title() == null || req.title().isBlank() || req.category() == null
+                || req.locationText() == null || req.locationText().isBlank()) {
+            throw ApiException.badRequest("Vui lòng nhập tiêu đề, loại sự cố và vị trí");
+        }
+        MaintenanceRequest r = new MaintenanceRequest();
+        r.title = req.title().trim();
+        r.description = req.description();
+        r.category = req.category();
+        r.apartmentId = req.apartmentId();
+        r.locationText = req.locationText().trim();
+        r.status = "PENDING";
+        r.reportedBy = user.id();
+        maintenanceRepository.save(r);
+        auditService.log(user.id(), "Tạo yêu cầu bảo trì", "MAINTENANCE", r.id, r.title);
+        return viewService.maintenanceView(r);
     }
 
-    @PutMapping("/maintenance/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','TECHNICIAN')")
-    public Map<String, Object> updateSchedule(@PathVariable Long id, @RequestBody ScheduleRequest body,
-                                              @AuthenticationPrincipal AuthUser user) {
-        MaintenanceSchedule s = scheduleRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy lịch bảo trì"));
-        if ("TECHNICIAN".equals(user.role()) && (s.assignedTo == null || !s.assignedTo.equals(user.fullName()))) {
-            throw ApiException.forbidden("Bạn chỉ có thể cập nhật công việc được giao cho mình");
+    @PatchMapping("/maintenance/{id}/assign")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> assignMaintenance(@AuthenticationPrincipal AuthUser user,
+                                                 @PathVariable Long id, @RequestBody AssignRequest req) {
+        MaintenanceRequest r = maintenanceRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy yêu cầu"));
+        if (req.handledBy() != null) {
+            userRepository.findById(req.handledBy())
+                    .orElseThrow(() -> ApiException.notFound("Không tìm thấy người phụ trách"));
         }
-        validateSchedule(body);
-        applySchedule(s, body);
-        scheduleRepository.save(s);
-        auditService.log(user.username(), "Cập nhật lịch bảo trì", "MAINTENANCE", s.id, s.title);
-        return viewService.scheduleView(s);
-    }
-
-    @PatchMapping("/maintenance/{id}/complete")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','TECHNICIAN')")
-    public Map<String, Object> complete(@PathVariable Long id, @RequestBody CompleteRequest body,
-                                        @AuthenticationPrincipal AuthUser user) {
-        MaintenanceSchedule s = scheduleRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy lịch bảo trì"));
-        if ("TECHNICIAN".equals(user.role()) && (s.assignedTo == null || !s.assignedTo.equals(user.fullName()))) {
-            throw ApiException.forbidden("Bạn chỉ có thể hoàn thành công việc được giao cho mình");
-        }
-        if (body.result() == null || body.result().isBlank()) {
-            throw ApiException.badRequest("Vui lòng nhập kết quả kiểm tra");
-        }
-        s.status = "COMPLETED";
-        s.result = body.result();
-        s.cost = Common.nz(body.cost());
-        s.materials = body.materials();
-        s.completedAt = LocalDateTime.now();
-        scheduleRepository.save(s);
-        facilityRepository.findById(s.facilityId).ifPresent(f -> {
-            f.lastCheckAt = LocalDate.now();
-            f.nextMaintenanceAt = LocalDate.now().plusMonths(1);
-            facilityRepository.save(f);
-        });
-        auditService.log(user.username(), "Hoàn thành bảo trì", "MAINTENANCE", s.id,
-                "Chi phí: " + s.cost);
-        return viewService.scheduleView(s);
+        r.handledBy = req.handledBy();
+        if ("PENDING".equals(r.status)) r.status = "IN_PROGRESS";
+        r.updatedAt = LocalDateTime.now();
+        maintenanceRepository.save(r);
+        auditService.log(user.id(), "Phân công bảo trì", "MAINTENANCE", r.id, "Phân công xử lý");
+        return viewService.maintenanceView(r);
     }
 
     @PatchMapping("/maintenance/{id}/status")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','TECHNICIAN')")
-    public Map<String, Object> scheduleStatus(@PathVariable Long id, @RequestBody Map<String, String> body,
-                                              @AuthenticationPrincipal AuthUser user) {
-        MaintenanceSchedule s = scheduleRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy lịch bảo trì"));
-        if ("TECHNICIAN".equals(user.role()) && (s.assignedTo == null || !s.assignedTo.equals(user.fullName()))) {
-            throw ApiException.forbidden("Bạn chỉ có thể cập nhật công việc được giao cho mình");
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> maintenanceStatus(@AuthenticationPrincipal AuthUser user,
+                                                 @PathVariable Long id, @RequestBody StatusRequest req) {
+        MaintenanceRequest r = maintenanceRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy yêu cầu"));
+        if (req.status() == null) {
+            throw ApiException.badRequest("Trạng thái không hợp lệ");
         }
-        s.status = body.getOrDefault("status", s.status);
-        scheduleRepository.save(s);
-        auditService.log(user.username(), "Đổi trạng thái bảo trì", "MAINTENANCE", s.id, "Trạng thái: " + s.status);
-        return viewService.scheduleView(s);
+        if ("COMPLETED".equals(req.status())) {
+            r.status = "COMPLETED";
+            r.completedAt = LocalDateTime.now();
+        } else {
+            r.status = req.status();
+            r.completedAt = null;
+        }
+        if (req.resolutionNote() != null) r.resolutionNote = req.resolutionNote();
+        r.updatedAt = LocalDateTime.now();
+        maintenanceRepository.save(r);
+        auditService.log(user.id(), "Cập nhật yêu cầu bảo trì", "MAINTENANCE", r.id, "Trạng thái: " + r.status);
+        return viewService.maintenanceView(r);
     }
 
-    private void validateSchedule(ScheduleRequest body) {
-        if (body.facilityId() == null || body.title() == null || body.title().isBlank()
-                || body.scheduledAt() == null || body.scheduledAt().isBlank()) {
-            throw ApiException.badRequest("Vui lòng chọn thiết bị, nhập tiêu đề và thời gian bảo trì");
-        }
-        facilityRepository.findById(body.facilityId())
-                .orElseThrow(() -> ApiException.badRequest("Tài sản không tồn tại"));
-    }
-
-    private void applySchedule(MaintenanceSchedule s, ScheduleRequest body) {
-        s.facilityId = body.facilityId();
-        s.title = body.title().trim();
-        s.scheduledAt = LocalDateTime.parse(body.scheduledAt());
-        s.assignedTo = body.assignedTo();
-        s.priority = body.priority() == null ? "NORMAL" : body.priority();
-        s.status = body.status() == null ? "SCHEDULED" : body.status();
+    @PatchMapping("/maintenance/{id}/complete")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> completeMaintenance(@AuthenticationPrincipal AuthUser user,
+                                                   @PathVariable Long id, @RequestBody StatusRequest req) {
+        MaintenanceRequest r = maintenanceRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy yêu cầu"));
+        r.status = "COMPLETED";
+        r.completedAt = LocalDateTime.now();
+        if (req.resolutionNote() != null) r.resolutionNote = req.resolutionNote();
+        r.updatedAt = LocalDateTime.now();
+        maintenanceRepository.save(r);
+        auditService.log(user.id(), "Hoàn thành bảo trì", "MAINTENANCE", r.id, "Đã hoàn thành");
+        return viewService.maintenanceView(r);
     }
 
     @GetMapping("/operations/technicians")
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','TECHNICIAN')")
     public List<Map<String, Object>> technicians() {
-        return userAccountRepository.findAll().stream()
-                .filter(u -> "TECHNICIAN".equals(u.role) && "ACTIVE".equals(u.status))
-                .map(u -> Common.map("id", u.id, "name", u.fullName, "username", u.username))
-                .toList();
+        Long adminRoleId = roleRepository.findByCode("ADMIN").map(r -> r.id).orElse(-1L);
+        return userRepository.findAllByOrderByIdAsc().stream()
+                .filter(u -> adminRoleId.equals(u.roleId))
+                .map(viewService::userView).toList();
     }
 }

@@ -2,16 +2,16 @@ import dayjs from 'dayjs'
 
 export const money = (value?: number | null) => {
   const number = Number(value ?? 0)
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(number))} ₫`
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(number))} đ`
 }
 
 export const number = (value?: number | null) => new Intl.NumberFormat('vi-VN').format(Number(value ?? 0))
 
 export const compactMoney = (value?: number | null) => {
   const n = Number(value ?? 0)
-  if (Math.abs(n) >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2).replace('.', ',')} tỷ ₫`
-  if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',')} triệu ₫`
-  if (Math.abs(n) >= 1_000) return `${Math.round(n / 1_000)} nghìn ₫`
+  if (Math.abs(n) >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2).replace('.', ',')} tỷ đ`
+  if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace('.', ',')} triệu đ`
+  if (Math.abs(n) >= 1_000) return `${Math.round(n / 1_000)} nghìn đ`
   return money(n)
 }
 
@@ -51,29 +51,23 @@ export const statusLabels: Record<string, string> = {
   PAID: 'Đã thanh toán',
   OVERDUE: 'Quá hạn',
   CANCELLED: 'Đã hủy',
-  NEW: 'Mới tạo',
-  RECEIVED: 'Đã tiếp nhận',
-  PROCESSING: 'Đang xử lý',
+  PENDING: 'Chờ xử lý',
+  IN_PROGRESS: 'Đang xử lý',
   COMPLETED: 'Đã hoàn thành',
-  PAUSED: 'Tạm hoãn',
-  REJECTED: 'Từ chối',
-  PENDING: 'Chờ phản hồi',
-  REPLIED: 'Đã phản hồi',
   PUBLISHED: 'Đã đăng',
-  SCHEDULED: 'Đã lên lịch',
   ENDED: 'Đã kết thúc',
-  REGISTERED: 'Đã đăng ký',
-  CHECKED_IN: 'Đang ở trong',
-  CHECKED_OUT: 'Đã rời đi',
-  EXPIRED: 'Hết hạn',
-  TERMINATED: 'Đã thanh lý',
   VERIFIED: 'Đã xác minh',
-  WARNING: 'Cần kiểm tra',
+  REJECTED: 'Từ chối',
   CLOSED: 'Đã đóng',
   OPEN: 'Đang mở',
   CONFIRMED: 'Đã xác nhận',
-  SUCCESS: 'Thành công',
   FAILED: 'Thất bại',
+  AVAILABLE: 'Sẵn sàng',
+  BLOCKED: 'Tạm khóa',
+  LOST: 'Báo mất',
+  RETIRED: 'Ngừng sử dụng',
+  CLOSED_HOUSEHOLD: 'Đã đóng',
+  SUCCESS: 'Thành công',
 }
 
 export const statusColors: Record<string, string> = {
@@ -88,105 +82,128 @@ export const statusColors: Record<string, string> = {
   PAID: 'success',
   OVERDUE: 'error',
   CANCELLED: 'default',
-  NEW: 'blue',
-  RECEIVED: 'cyan',
-  PROCESSING: 'orange',
-  COMPLETED: 'success',
-  PAUSED: 'default',
-  REJECTED: 'error',
   PENDING: 'warning',
-  REPLIED: 'success',
+  IN_PROGRESS: 'processing',
+  COMPLETED: 'success',
   PUBLISHED: 'success',
-  SCHEDULED: 'processing',
   ENDED: 'default',
-  REGISTERED: 'blue',
-  CHECKED_IN: 'orange',
-  CHECKED_OUT: 'success',
-  EXPIRED: 'default',
-  TERMINATED: 'default',
   VERIFIED: 'success',
-  WARNING: 'warning',
+  REJECTED: 'error',
   CLOSED: 'default',
   OPEN: 'processing',
   CONFIRMED: 'success',
+  FAILED: 'error',
+  AVAILABLE: 'blue',
+  BLOCKED: 'default',
+  LOST: 'error',
+  RETIRED: 'default',
+  SUCCESS: 'success',
 }
 
-export const priorityLabels: Record<string, string> = {
-  LOW: 'Thấp',
-  NORMAL: 'Bình thường',
-  HIGH: 'Cao',
-  URGENT: 'Khẩn cấp',
-}
-
-export const priorityColors: Record<string, string> = {
-  LOW: 'default',
-  NORMAL: 'blue',
-  HIGH: 'orange',
-  URGENT: 'red',
+export const roleLabels: Record<string, string> = {
+  ADMIN: 'Quản trị viên',
+  ACCOUNTANT: 'Kế toán',
+  RESIDENT: 'Cư dân',
 }
 
 export const relationshipLabels: Record<string, string> = {
   OWNER: 'Chủ sở hữu',
   TENANT: 'Người thuê',
-  MEMBER: 'Thành viên',
+  FAMILY_MEMBER: 'Thành viên gia đình',
+  HEAD: 'Chủ hộ',
+  SPOUSE: 'Vợ/Chồng',
+  CHILD: 'Con',
+  PARENT: 'Cha/Mẹ',
+  SIBLING: 'Anh/Chị/Em',
+  OTHER: 'Khác',
+}
+
+export const residenceTypeLabels: Record<string, string> = {
+  PERMANENT: 'Thường trú',
+  TEMPORARY: 'Tạm trú',
+}
+
+export const genderLabels: Record<string, string> = {
+  MALE: 'Nam',
+  FEMALE: 'Nữ',
+}
+
+export const changeTypeLabels: Record<string, string> = {
+  BIRTH: 'Sinh',
+  DEATH: 'Tử',
+  MOVE_IN: 'Chuyển đến',
+  MOVE_OUT: 'Chuyển đi',
+  HOUSEHOLD_TRANSFER: 'Chuyển hộ',
+}
+
+export const registrationTypeLabels: Record<string, string> = {
+  TEMP_RESIDENCE: 'Tạm trú',
+  TEMP_ABSENCE: 'Tạm vắng',
 }
 
 export const vehicleTypeLabels: Record<string, string> = {
   MOTORBIKE: 'Xe máy',
   CAR: 'Ô tô',
-  BICYCLE: 'Xe đạp',
-  OTHER: 'Khác',
+  ELECTRIC_BICYCLE: 'Xe đạp điện',
+  ELECTRIC_MOTORBIKE: 'Xe máy điện',
 }
 
-export const methodLabels: Record<string, string> = {
-  CASH: 'Tiền mặt',
-  BANK_TRANSFER: 'Chuyển khoản',
-  MOMO: 'Ví MoMo',
-  VNPAY: 'VNPAY',
+export const meterTypeLabels: Record<string, string> = {
+  ELECTRICITY: 'Điện',
+  WATER: 'Nước',
 }
 
-export const announcementCategoryLabels: Record<string, string> = {
-  MAINTENANCE: 'Bảo trì',
-  SECURITY: 'An ninh',
-  PAYMENT: 'Thanh toán',
-  EVENT: 'Sự kiện',
-  GENERAL: 'Chung',
+export const calculationMethodLabels: Record<string, string> = {
+  PER_AREA: 'Theo diện tích',
+  PER_USAGE: 'Theo chỉ số',
+  PER_QUANTITY: 'Theo số lượng',
+  FIXED: 'Cố định',
+  FREE_AMOUNT: 'Tự nguyện',
+}
+
+export const dataSourceLabels: Record<string, string> = {
+  APARTMENT: 'Căn hộ',
+  METER: 'Công tơ',
+  VEHICLE: 'Phương tiện',
+  MANUAL: 'Thủ công',
 }
 
 export const feeCategoryLabels: Record<string, string> = {
-  SERVICE: 'Phí dịch vụ',
-  UTILITY: 'Điện nước',
-  PARKING: 'Gửi xe',
+  MANDATORY: 'Bắt buộc',
+  VOLUNTARY: 'Tự nguyện',
+}
+
+export const paymentMethodLabels: Record<string, string> = {
+  CASH: 'Tiền mặt',
+  BANK_TRANSFER: 'Chuyển khoản',
+}
+
+export const maintenanceCategoryLabels: Record<string, string> = {
+  ELECTRICAL: 'Điện',
+  PLUMBING: 'Nước',
+  ELEVATOR: 'Thang máy',
+  AIR_CONDITIONING: 'Điều hòa',
+  STRUCTURE: 'Kết cấu',
   OTHER: 'Khác',
 }
 
-export const feeFormulaLabels: Record<string, string> = {
-  AREA: 'Theo diện tích',
-  METER: 'Theo chỉ số',
-  QUANTITY: 'Theo số lượng',
-  FIXED: 'Cố định',
+export const audienceLabels: Record<string, string> = {
+  ALL: 'Tất cả',
+  BUILDING: 'Theo tòa nhà',
+  RESIDENTS: 'Cư dân',
+  CUSTOM: 'Tùy chọn',
 }
 
-export const roleLabels: Record<string, string> = {
-  ADMIN: 'Quản trị viên',
-  MANAGER: 'Ban quản lý',
-  ACCOUNTANT: 'Kế toán',
-  TECHNICIAN: 'Nhân viên kỹ thuật',
-  SECURITY: 'Lễ tân / Bảo vệ',
-  RESIDENT: 'Cư dân',
+export const usageTypeLabels: Record<string, string> = {
+  ELEVATOR: 'Thang máy',
+  PARKING: 'Gửi xe',
+  MULTI_PURPOSE: 'Đa năng',
 }
 
-export const serviceLabels: Record<string, string> = {
-  Elevator: 'Thang máy',
-  Cleaning: 'Vệ sinh',
-  Security: 'An ninh',
-  Technical: 'Kỹ thuật',
-  Reception: 'Lễ tân',
-  'Thang máy': 'Thang máy',
-  'Vệ sinh': 'Vệ sinh',
-  'An ninh': 'An ninh',
-  'Kỹ thuật': 'Kỹ thuật',
-  'Lễ tân': 'Lễ tân',
+export const endReasonLabels: Record<string, string> = {
+  RETURNED: 'Đã trả thẻ',
+  LOST: 'Báo mất',
+  CANCELLED: 'Hủy',
 }
 
 export type CsvColumn = { key: string; label: string; format?: (value: unknown, row: Record<string, unknown>) => string }
@@ -209,40 +226,6 @@ export const exportCsv = (filename: string, rows: Record<string, unknown>[], col
   link.download = filename
   link.click()
   URL.revokeObjectURL(link.href)
-}
-
-export const parseCsv = async (file: File): Promise<Record<string, string>[]> => {
-  const text = await file.text()
-  const lines = text.replace(/^\ufeff/, '').split(/\r?\n/).filter((line) => line.trim())
-  if (lines.length < 2) return []
-  const parseLine = (line: string) => {
-    const cells: string[] = []
-    let current = ''
-    let quoted = false
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i]
-      if (char === '"') {
-        if (quoted && line[i + 1] === '"') {
-          current += '"'
-          i++
-        } else {
-          quoted = !quoted
-        }
-      } else if (char === ',' && !quoted) {
-        cells.push(current.trim())
-        current = ''
-      } else {
-        current += char
-      }
-    }
-    cells.push(current.trim())
-    return cells
-  }
-  const headers = parseLine(lines[0])
-  return lines.slice(1).map((line) => {
-    const cells = parseLine(line)
-    return Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? '']))
-  })
 }
 
 export const currentMonthLabel = () => `Tháng ${dayjs().format('MM/YYYY')}`

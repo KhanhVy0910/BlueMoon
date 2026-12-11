@@ -24,19 +24,17 @@ public class JwtService {
         this.expirationHours = expirationHours;
     }
 
-    public String generate(UserAccount user) {
+    public String generate(UserAccount user, String roleCode) {
         Instant now = Instant.now();
-        var builder = Jwts.builder()
+        return Jwts.builder()
                 .subject(String.valueOf(user.id))
                 .claim("username", user.username)
                 .claim("name", user.fullName)
-                .claim("role", user.role)
+                .claim("role", roleCode)
                 .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plus(expirationHours, ChronoUnit.HOURS)));
-        if (user.residentId != null) {
-            builder.claim("residentId", user.residentId);
-        }
-        return builder.signWith(key).compact();
+                .expiration(Date.from(now.plus(expirationHours, ChronoUnit.HOURS)))
+                .signWith(key)
+                .compact();
     }
 
     public Claims parse(String token) {

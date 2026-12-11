@@ -1,6 +1,6 @@
 # TUTORIAL — Hướng dẫn chạy website Blue Moon
 
-Tài liệu này hướng dẫn từng bước để chạy thử website quản lý chung cư **Blue Moon** trên máy cá nhân sau khi tải code từ GitHub.
+Tài liệu này hướng dẫn từng bước để chạy thử website quản lý chung cư **Blue Moon** trên máy cá nhân sau khi clone project về.
 
 ---
 

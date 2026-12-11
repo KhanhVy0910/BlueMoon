@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface AnnouncementRepository extends JpaRepository<Announcement, Long> {
     List<Announcement> findAllByOrderByCreatedAtDesc();
-    List<Announcement> findByStatusOrderByPublishedAtDesc(String status);
+    List<Announcement> findByStatus(String status);
 }

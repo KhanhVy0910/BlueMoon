@@ -7,7 +7,6 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/vi'
 import { theme } from './theme'
 import { AuthProvider } from './context/AuthContext'
-import { OnboardingProvider } from './context/OnboardingContext'
 import { UiProvider } from './context/UiContext'
 import App from './App'
 import './index.css'
@@ -19,13 +18,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <ConfigProvider theme={theme} locale={viVN}>
       <AntApp>
         <AuthProvider>
-          <OnboardingProvider>
-            <UiProvider>
-              <BrowserRouter>
-                <App />
-              </BrowserRouter>
-            </UiProvider>
-          </OnboardingProvider>
+          <UiProvider>
+            <BrowserRouter>
+              <App />
+            </BrowserRouter>
+          </UiProvider>
         </AuthProvider>
       </AntApp>
     </ConfigProvider>

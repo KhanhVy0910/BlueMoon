@@ -1,9 +1,6 @@
 package com.bluemoon.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,21 +8,33 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "invoices")
 public class Invoice extends BaseEntity {
-    @Column(nullable = false, unique = true)
-    public String code;
+    @Column(name = "invoice_number", nullable = false, unique = true)
+    public String invoiceNumber;
     @Column(name = "apartment_id", nullable = false)
     public Long apartmentId;
-    @Column(name = "period_id", nullable = false)
-    public Long periodId;
-    @Column(name = "issued_at", nullable = false)
-    public LocalDateTime issuedAt = LocalDateTime.now();
+    @Column(name = "billing_period_id", nullable = false)
+    public Long billingPeriodId;
     @Column(name = "due_date", nullable = false)
     public LocalDate dueDate;
     @Column(nullable = false)
     public String status = "DRAFT";
     @Column(name = "total_amount", nullable = false)
     public BigDecimal totalAmount = BigDecimal.ZERO;
-    @Column(name = "paid_amount", nullable = false)
-    public BigDecimal paidAmount = BigDecimal.ZERO;
     public String note;
+    @Column(name = "created_by")
+    public Long createdBy;
+    @Column(name = "issued_by")
+    public Long issuedBy;
+    @Column(name = "issued_at")
+    public LocalDateTime issuedAt;
+    @Column(name = "cancelled_by")
+    public Long cancelledBy;
+    @Column(name = "cancelled_at")
+    public LocalDateTime cancelledAt;
+    @Column(name = "cancel_reason")
+    public String cancelReason;
+    @Column(name = "created_at", nullable = false)
+    public LocalDateTime createdAt = LocalDateTime.now();
+    @Column(name = "updated_at", nullable = false)
+    public LocalDateTime updatedAt = LocalDateTime.now();
 }

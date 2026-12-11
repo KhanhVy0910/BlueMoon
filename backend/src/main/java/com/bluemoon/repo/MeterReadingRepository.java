@@ -7,7 +7,12 @@ import java.util.List;
 import java.util.Optional;
 
 public interface MeterReadingRepository extends JpaRepository<MeterReading, Long> {
-    Optional<MeterReading> findByApartmentIdAndPeriodIdAndMeterType(Long apartmentId, Long periodId, String meterType);
-    List<MeterReading> findByPeriodId(Long periodId);
-    List<MeterReading> findByApartmentId(Long apartmentId);
+    Optional<MeterReading> findByMeterIdAndBillingPeriodId(Long meterId, Long billingPeriodId);
+    List<MeterReading> findByBillingPeriodIdOrderByMeterIdAsc(Long billingPeriodId);
+    List<MeterReading> findByBillingPeriodIdAndStatus(Long billingPeriodId, String status);
+    List<MeterReading> findByMeterIdOrderByReadingDateDesc(Long meterId);
+    Optional<MeterReading> findTopByMeterIdOrderByReadingDateDesc(Long meterId);
+    List<MeterReading> findAllByOrderByReadingDateDesc();
+    long countByStatus(String status);
+    long countByBillingPeriodIdAndStatus(Long billingPeriodId, String status);
 }
