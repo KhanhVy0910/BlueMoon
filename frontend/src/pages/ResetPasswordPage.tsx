@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Form, Input, Result, Typography } from 'antd'
 import { api, errorMessage } from '../lib/api'
+import { markBypassIntroOnce } from '../lib/introFlow'
 
 export function ResetPasswordPage() {
   const [form] = Form.useForm()
@@ -31,8 +32,18 @@ export function ResetPasswordPage() {
   return (
     <div className="bm-auth-card">
       <div className="bm-auth-box">
-        <div className="bm-login-brand" style={{ position: 'static', marginBottom: 24 }}>
-          <span className="bm-brand-mark"><span style={{ fontSize: 20, lineHeight: 1 }}>◑</span></span>
+        <div
+          className="bm-login-brand bm-clickable-brand"
+          style={{ position: 'static', marginBottom: 24 }}
+          onClick={() => navigate('/')}
+          role="button"
+          tabIndex={0}
+          title="Trang chủ Blue Moon"
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate('/')}
+        >
+          <span className="bm-brand-mark">
+            <span style={{ fontSize: 20, lineHeight: 1 }}>◐</span>
+          </span>
           <div>
             <div className="bm-brand-name">Blue <span>Moon</span></div>
             <div className="bm-brand-sub">Apartment Management System</div>
@@ -43,7 +54,17 @@ export function ResetPasswordPage() {
             status="success"
             title="Đặt lại mật khẩu thành công"
             subTitle="Bạn có thể đăng nhập bằng mật khẩu mới."
-            extra={<Button type="primary" onClick={() => navigate('/login')}>Đăng nhập ngay</Button>}
+            extra={
+              <Button
+                type="primary"
+                onClick={() => {
+                  markBypassIntroOnce()
+                  navigate('/login')
+                }}
+              >
+                Đăng nhập ngay
+              </Button>
+            }
           />
         ) : (
           <>
@@ -75,7 +96,9 @@ export function ResetPasswordPage() {
               <Button type="primary" htmlType="submit" loading={loading} block size="large">Cập nhật mật khẩu</Button>
             </Form>
             <div style={{ marginTop: 16, textAlign: 'center' }}>
-              <Link to="/login" style={{ fontSize: 11.5 }}>Quay lại đăng nhập</Link>
+              <Link to="/login" onClick={markBypassIntroOnce} style={{ fontSize: 11.5 }}>
+                Quay lại đăng nhập
+              </Link>
             </div>
           </>
         )}

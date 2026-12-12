@@ -1,111 +1,154 @@
-import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, Button, Form, Input } from 'antd'
-import { LockOutlined, MailOutlined } from '@ant-design/icons'
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { errorMessage } from '../lib/api'
+import { HOME_BY_ROLE } from '../lib/access'
+import { consumeBypassIntroOnce } from '../lib/introFlow'
+import { useLightTheme } from '../lib/lightTheme'
+import { useGraphicsSettings } from '../lib/graphicsSettings'
+import { CityScene, type CitySceneMode } from '../components/login/CityScene'
+import { IntroSlides } from '../components/login/IntroSlides'
+import { WelcomeOverlay } from '../components/login/WelcomeOverlay'
+import { LoginModalCard } from '../components/login/LoginModalCard'
+import { SnowfallOverlay } from '../components/login/SnowfallOverlay'
 
-const demoAccounts = [
-  { label: 'Quản trị viên', username: 'admin' },
-  { label: 'Kế toán', username: 'ketoan' },
-  { label: 'Cư dân', username: 'resident' },
-]
+type ExperienceStage = 'intro' | 'slides' | 'welcome' | 'login'
 
-export function LoginPage() {
-  const { login } = useAuth()
+export function LoginPage({ initialStage }: { initialStage?: 'intro' | 'login' }) {
+  const { user, loading: authLoading } = useAuth()
+  const { lightsOn, toggleLights } = useLightTheme()
+  const {
+    mode: graphicsMode,
+    config: graphicsConfig,
+    isMobile,
+    snowfallEnabled,
+  } = useGraphicsSettings()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const [form] = Form.useForm()
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
-  const submit = async (values: { username: string; password: string }) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const result = await login(values.username.trim(), values.password)
-      navigate(result.redirect, { replace: true })
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setLoading(false)
+  const [bypassedInSpa] = useState<boolean>(() => {
+    if (initialStage === 'login') return true
+    if (params.get('expired')) return true
+    return consumeBypassIntroOnce()
+  })
+
+  const [reducedMotion] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  })
+
+  const [stage, setStage] = useState<ExperienceStage>(() => {
+    if (bypassedInSpa) return 'login'
+    if (graphicsConfig.skipIntro) return 'slides'
+    return 'intro'
+  })
+
+  // Skip intro immediately if graphics mode is Lightweight (auto on mobile or manual override)
+  useEffect(() => {
+    if (graphicsConfig.skipIntro && stage === 'intro') {
+      setStage('slides')
     }
-  }
+  }, [graphicsConfig.skipIntro, stage])
+
+  const [pendingAuthCheck, setPendingAuthCheck] = useState(false)
+
+  // If navigated in-app directly to login while already authenticated (not expired), redirect to dashboard
+  useEffect(() => {
+    if (bypassedInSpa && !params.get('expired') && !authLoading && user) {
+      navigate(HOME_BY_ROLE[user.role], { replace: true })
+    }
+  }, [bypassedInSpa, params, authLoading, user, navigate])
+
+  // Complete pending Stage 4 auth check once AuthContext finishes validating session
+  useEffect(() => {
+    if (!pendingAuthCheck || authLoading) return
+    setPendingAuthCheck(false)
+    if (user) {
+      navigate(HOME_BY_ROLE[user.role], { replace: true })
+    } else {
+      setStage('login')
+    }
+  }, [pendingAuthCheck, authLoading, user, navigate])
+
+  const handleIntroComplete = useCallback(() => {
+    setStage((prev) => (prev === 'intro' ? 'slides' : prev))
+  }, [])
+
+  const handleSkipIntro = useCallback(() => {
+    setStage('slides')
+  }, [])
+
+  const handleSlidesComplete = useCallback(() => {
+    setStage('welcome')
+  }, [])
+
+  const handleGetStarted = useCallback(() => {
+    if (authLoading) {
+      setPendingAuthCheck(true)
+      return
+    }
+    if (user) {
+      navigate(HOME_BY_ROLE[user.role], { replace: true })
+    } else {
+      setStage('login')
+    }
+  }, [authLoading, user, navigate])
+
+  const handleCloseLogin = useCallback(() => {
+    setStage('welcome')
+  }, [])
+
+  const handleOpenAboutUs = useCallback(() => {
+    setStage('slides')
+  }, [])
+
+  const handleReplayIntro = useCallback(() => {
+    setStage(graphicsConfig.skipIntro ? 'slides' : 'intro')
+  }, [graphicsConfig.skipIntro])
+
+  const sceneMode: CitySceneMode =
+    stage === 'intro'
+      ? 'intro'
+      : stage === 'slides'
+        ? 'ambient'
+        : stage === 'welcome'
+          ? 'interactive'
+          : 'background'
 
   return (
-    <div className="bm-login">
-      <div className="bm-login-left">
-        <div className="bm-login-brand">
-          <span className="bm-brand-mark"><span style={{ fontSize: 20, lineHeight: 1 }}>◑</span></span>
-          <div>
-            <div className="bm-brand-name">Blue <span>Moon</span></div>
-            <div className="bm-brand-sub">Apartment Management System</div>
-          </div>
-        </div>
+    <div className="bm-entry-viewport">
+      <CityScene
+        mode={sceneMode}
+        lightsOn={lightsOn}
+        compactMode={isMobile}
+        graphicsMode={graphicsMode}
+        reducedMotion={reducedMotion}
+        onIntroComplete={handleIntroComplete}
+        onSkipIntro={handleSkipIntro}
+      />
 
-        <div className="bm-login-form">
-          <h1 className="bm-login-title">Đăng nhập hệ thống</h1>
-          <p className="bm-login-desc">Quản lý và vận hành chung cư trên một nền tảng duy nhất.</p>
+      {stage === 'slides' ? <IntroSlides onComplete={handleSlidesComplete} /> : null}
 
-          {params.get('expired') ? (
-            <Alert type="warning" showIcon style={{ marginBottom: 16 }} title="Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại." />
-          ) : null}
-          {error ? <Alert type="error" showIcon style={{ marginBottom: 16 }} title={error} /> : null}
+      {stage === 'welcome' ? (
+        <WelcomeOverlay
+          loading={pendingAuthCheck}
+          lightsOn={lightsOn}
+          onToggleLights={toggleLights}
+          onGetStarted={handleGetStarted}
+          onAboutUs={handleOpenAboutUs}
+          onReplayIntro={handleReplayIntro}
+        />
+      ) : null}
 
-          <Form form={form} layout="vertical" requiredMark={false} onFinish={submit}>
-            <Form.Item
-              name="username"
-              label="Tên đăng nhập hoặc email"
-              rules={[{ required: true, message: 'Vui lòng nhập tên đăng nhập hoặc email' }]}
-            >
-              <Input size="large" prefix={<MailOutlined style={{ color: '#9AA1AE' }} />} placeholder="admin hoặc admin@bluemoon.vn" autoComplete="username" />
-            </Form.Item>
-            <Form.Item
-              name="password"
-              label="Mật khẩu"
-              rules={[{ required: true, message: 'Vui lòng nhập mật khẩu' }]}
-              style={{ marginBottom: 10 }}
-            >
-              <Input.Password size="large" prefix={<LockOutlined style={{ color: '#9AA1AE' }} />} placeholder="••••••" autoComplete="current-password" />
-            </Form.Item>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 18 }}>
-              <Link to="/forgot-password" style={{ fontSize: 11.5, fontWeight: 600 }}>Quên mật khẩu?</Link>
-            </div>
-            <Button type="primary" size="large" htmlType="submit" loading={loading} block>Đăng nhập</Button>
-          </Form>
+      {stage === 'login' ? (
+        <LoginModalCard onClose={handleCloseLogin} onReplayIntro={handleReplayIntro} />
+      ) : null}
 
-          <div className="bm-demo-accounts">
-            <div className="bm-demo-accounts-head"><span>Tài khoản demo · mật khẩu chung 123456</span></div>
-            <div className="bm-demo-chips">
-              {demoAccounts.map((account) => (
-                <button
-                  type="button"
-                  key={account.username}
-                  className="bm-demo-chip"
-                  onClick={() => form.setFieldsValue({ username: account.username, password: '123456' })}
-                >
-                  {account.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="bm-login-right">
-        <div className="bm-login-copy" style={{ marginTop: 'auto' }}>
-          <h2>Vận hành thông minh. Cư dân hài lòng.</h2>
-          <p>
-            Blue Moon tập trung quản lý căn hộ, cư dân, hóa đơn, công tơ, phương tiện và bảo trì
-            trong một hệ thống thống nhất — minh bạch, nhanh chóng và an toàn.
-          </p>
-          <div className="bm-login-stats">
-            <div><strong>3</strong><span>Tòa nhà vận hành</span></div>
-            <div><strong>28</strong><span>Bảng dữ liệu nghiệp vụ</span></div>
-            <div><strong>24/7</strong><span>Hỗ trợ cư dân</span></div>
-          </div>
-        </div>
-      </div>
+      <SnowfallOverlay
+        count={graphicsConfig.snowfallCount}
+        maxDpr={graphicsConfig.snowfallMaxDpr}
+        enabled={snowfallEnabled}
+        reducedMotion={reducedMotion}
+      />
     </div>
   )
 }

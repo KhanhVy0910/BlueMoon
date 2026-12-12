@@ -1,8 +1,11 @@
 import { useEffect, type ReactNode } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Button, Result, Spin } from 'antd'
+import { Button, Result } from 'antd'
 import { useAuth } from './context/AuthContext'
 import { canAccess, HOME_BY_ROLE, STAFF_ROLES } from './lib/access'
+import { markBypassIntroOnce } from './lib/introFlow'
+import './lib/lightTheme'
+import { BlueMoonLoader, RouteProgressBar } from './components/PageLoader'
 import type { Role } from './types'
 import { AdminLayout } from './layouts/AdminLayout'
 import { ResidentLayout } from './layouts/ResidentLayout'
@@ -45,28 +48,20 @@ import { ResidentCardsPage } from './pages/resident/ResidentCardsPage'
 import { ResidentProfilePage } from './pages/resident/ResidentProfilePage'
 
 function FullScreenLoading() {
-  return (
-    <div className="bm-error-page">
-      <Spin size="large" />
-    </div>
-  )
+  return <BlueMoonLoader label="Đang xác thực phiên làm việc..." />
 }
 
 function RequireAuth({ roles, children }: { roles?: Role[]; children: ReactNode }) {
   const { user, loading } = useAuth()
   const location = useLocation()
   if (loading) return <FullScreenLoading />
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!user) {
+    markBypassIntroOnce()
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  }
   if (roles && !roles.includes(user.role)) {
     return <Navigate to={HOME_BY_ROLE[user.role]} replace />
   }
-  return <>{children}</>
-}
-
-function GuestOnly({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
-  if (loading) return <FullScreenLoading />
-  if (user) return <Navigate to={HOME_BY_ROLE[user.role]} replace />
   return <>{children}</>
 }
 
@@ -91,13 +86,6 @@ function AccessGate() {
     )
   }
   return <Outlet />
-}
-
-function RootRedirect() {
-  const { user, loading } = useAuth()
-  if (loading) return <FullScreenLoading />
-  if (!user) return <Navigate to="/login" replace />
-  return <Navigate to={HOME_BY_ROLE[user.role]} replace />
 }
 
 function NotFound() {
@@ -125,9 +113,11 @@ export default function App() {
   }, [])
 
   return (
-    <Routes>
-      <Route path="/" element={<RootRedirect />} />
-      <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
+    <>
+      <RouteProgressBar />
+      <Routes>
+      <Route path="/" element={<LoginPage initialStage="intro" />} />
+      <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
@@ -200,6 +190,7 @@ export default function App() {
       </Route>
 
       <Route path="*" element={<NotFound />} />
-    </Routes>
+      </Routes>
+    </>
   )
 }

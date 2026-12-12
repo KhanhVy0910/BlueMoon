@@ -16,8 +16,37 @@ import {
   YAxis,
 } from 'recharts'
 import { compactNumber, money } from '../lib/format'
+import { useLightTheme } from '../lib/lightTheme'
 
-const CHART_COLORS = ['#F46B35', '#0F5964', '#3986E8', '#18A66A', '#F3A62D', '#E45151', '#8B5CF6', '#14B8A6']
+const CHART_COLORS = ['#F46B35', '#1491A3', '#3986E8', '#18A66A', '#F3A62D', '#E45151', '#8B5CF6', '#14B8A6']
+
+function getChartTheme(lightsOn: boolean) {
+  return {
+    gridStroke: lightsOn ? '#EDEFF3' : 'rgba(148, 210, 224, 0.12)',
+    tickFill: lightsOn ? '#8A919E' : '#93B3C4',
+    legendColor: lightsOn ? '#7C8492' : '#93B3C4',
+    barCursor: { fill: lightsOn ? 'rgba(15, 89, 100, 0.06)' : 'rgba(148, 210, 224, 0.08)' },
+    lineCursor: { stroke: lightsOn ? '#CBD5E1' : 'rgba(148, 210, 224, 0.28)', strokeWidth: 1 },
+    tooltipStyle: lightsOn
+      ? {
+          borderRadius: 8,
+          backgroundColor: '#FFFFFF',
+          borderColor: '#E6E8EC',
+          color: '#182230',
+          fontSize: 11,
+        }
+      : {
+          borderRadius: 8,
+          backgroundColor: '#0D2432',
+          borderColor: 'rgba(148, 210, 224, 0.26)',
+          color: '#E6F2F8',
+          fontSize: 11,
+          boxShadow: '0 10px 28px rgba(2, 10, 16, 0.45)',
+        },
+    tooltipItemStyle: lightsOn ? undefined : { color: '#E6F2F8' },
+    tooltipLabelStyle: lightsOn ? undefined : { color: '#93B3C4', fontWeight: 600 },
+  }
+}
 
 export function Sparkline({ data, color = '#F46B35' }: { data: number[]; color?: string }) {
   const points = data.map((value) => ({ value }))
@@ -51,25 +80,30 @@ export function RevenueCostChart({
   data: { label: string; revenue: number; cost: number }[]
   height?: number
 }) {
+  const { lightsOn } = useLightTheme()
+  const ct = getChartTheme(lightsOn)
+
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 10, right: 6, left: -12, bottom: 0 }} barGap={5}>
-        <CartesianGrid stroke="#EDEFF3" vertical={false} />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#8A919E', fontSize: 11 }} />
+        <CartesianGrid stroke={ct.gridStroke} vertical={false} />
+        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: ct.tickFill, fontSize: 11 }} />
         <YAxis
           tickLine={false}
           axisLine={false}
-          tick={{ fill: '#8A919E', fontSize: 10 }}
+          tick={{ fill: ct.tickFill, fontSize: 10 }}
           tickFormatter={(value) => compactNumber(Number(value))}
         />
         <Tooltip
-          cursor={{ fill: '#FAFAFB' }}
+          cursor={ct.barCursor}
           formatter={(value: unknown, name: unknown) => [money(Number(value)), String(name)]}
-          contentStyle={{ borderRadius: 8, borderColor: '#E6E8EC', fontSize: 11 }}
+          contentStyle={ct.tooltipStyle}
+          itemStyle={ct.tooltipItemStyle}
+          labelStyle={ct.tooltipLabelStyle}
         />
-        <Legend wrapperStyle={{ fontSize: 11, color: '#7C8492' }} iconType="circle" iconSize={7} />
+        <Legend wrapperStyle={{ fontSize: 11, color: ct.legendColor }} iconType="circle" iconSize={7} />
         <Bar dataKey="revenue" name="Doanh thu" fill="#F46B35" radius={[4, 4, 0, 0]} maxBarSize={30} />
-        <Bar dataKey="cost" name="Chi phí" fill="#0F5964" radius={[4, 4, 0, 0]} maxBarSize={30} />
+        <Bar dataKey="cost" name="Chi phí" fill="#1491A3" radius={[4, 4, 0, 0]} maxBarSize={30} />
       </BarChart>
     </ResponsiveContainer>
   )
@@ -88,7 +122,10 @@ export function DonutChart({
   height?: number
   moneyFormat?: boolean
 }) {
+  const { lightsOn } = useLightTheme()
+  const ct = getChartTheme(lightsOn)
   const sum = total ?? data.reduce((acc, item) => acc + item.value, 0)
+
   return (
     <div className="bm-donut-wrap" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -111,7 +148,9 @@ export function DonutChart({
               moneyFormat ? money(Number(value)) : compactNumber(Number(value)),
               String(name),
             ]}
-            contentStyle={{ borderRadius: 8, borderColor: '#E6E8EC', fontSize: 11 }}
+            contentStyle={ct.tooltipStyle}
+            itemStyle={ct.tooltipItemStyle}
+            labelStyle={ct.tooltipLabelStyle}
           />
         </PieChart>
       </ResponsiveContainer>
@@ -136,6 +175,9 @@ export function ReportChart({
   type?: 'bar' | 'line'
   moneyFormat?: boolean
 }) {
+  const { lightsOn } = useLightTheme()
+  const ct = getChartTheme(lightsOn)
+
   const data = labels.map((label, index) => {
     const row: Record<string, string | number> = { label }
     series.forEach((item) => {
@@ -153,16 +195,22 @@ export function ReportChart({
     return (
       <ResponsiveContainer width="100%" height={height}>
         <LineChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-          <CartesianGrid stroke="#EDEFF3" vertical={false} />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#8A919E', fontSize: 10.5 }} />
+          <CartesianGrid stroke={ct.gridStroke} vertical={false} />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: ct.tickFill, fontSize: 10.5 }} />
           <YAxis
             tickLine={false}
             axisLine={false}
-            tick={{ fill: '#8A919E', fontSize: 10 }}
+            tick={{ fill: ct.tickFill, fontSize: 10 }}
             tickFormatter={(value) => compactNumber(Number(value))}
           />
-          <Tooltip formatter={tooltipFormatter} contentStyle={{ borderRadius: 8, borderColor: '#E6E8EC', fontSize: 11 }} />
-          <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" iconSize={7} />
+          <Tooltip
+            cursor={ct.lineCursor}
+            formatter={tooltipFormatter}
+            contentStyle={ct.tooltipStyle}
+            itemStyle={ct.tooltipItemStyle}
+            labelStyle={ct.tooltipLabelStyle}
+          />
+          <Legend wrapperStyle={{ fontSize: 11, color: ct.legendColor }} iconType="circle" iconSize={7} />
           {series.map((item, index) => (
             <Line
               key={item.name}
@@ -181,16 +229,22 @@ export function ReportChart({
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 10, right: 10, left: -10, bottom: 0 }} barGap={4}>
-        <CartesianGrid stroke="#EDEFF3" vertical={false} />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#8A919E', fontSize: 10.5 }} />
+        <CartesianGrid stroke={ct.gridStroke} vertical={false} />
+        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: ct.tickFill, fontSize: 10.5 }} />
         <YAxis
           tickLine={false}
           axisLine={false}
-          tick={{ fill: '#8A919E', fontSize: 10 }}
+          tick={{ fill: ct.tickFill, fontSize: 10 }}
           tickFormatter={(value) => compactNumber(Number(value))}
         />
-        <Tooltip formatter={tooltipFormatter} cursor={{ fill: '#FAFAFB' }} contentStyle={{ borderRadius: 8, borderColor: '#E6E8EC', fontSize: 11 }} />
-        <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" iconSize={7} />
+        <Tooltip
+          formatter={tooltipFormatter}
+          cursor={ct.barCursor}
+          contentStyle={ct.tooltipStyle}
+          itemStyle={ct.tooltipItemStyle}
+          labelStyle={ct.tooltipLabelStyle}
+        />
+        <Legend wrapperStyle={{ fontSize: 11, color: ct.legendColor }} iconType="circle" iconSize={7} />
         {series.map((item, index) => (
           <Bar
             key={item.name}
@@ -218,16 +272,22 @@ export function MiniBarChart({
   color?: string
   moneyFormat?: boolean
 }) {
+  const { lightsOn } = useLightTheme()
+  const ct = getChartTheme(lightsOn)
   const data = labels.map((label, index) => ({ label, value: values[index] ?? 0 }))
+
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 8, right: 6, left: -16, bottom: 0 }}>
-        <CartesianGrid stroke="#EDEFF3" vertical={false} />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#8A919E', fontSize: 10 }} />
-        <YAxis tickLine={false} axisLine={false} tick={{ fill: '#8A919E', fontSize: 10 }} />
+        <CartesianGrid stroke={ct.gridStroke} vertical={false} />
+        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: ct.tickFill, fontSize: 10 }} />
+        <YAxis tickLine={false} axisLine={false} tick={{ fill: ct.tickFill, fontSize: 10 }} />
         <Tooltip
+          cursor={ct.barCursor}
           formatter={(value: unknown) => (moneyFormat ? money(Number(value)) : String(value))}
-          contentStyle={{ borderRadius: 8, borderColor: '#E6E8EC', fontSize: 11 }}
+          contentStyle={ct.tooltipStyle}
+          itemStyle={ct.tooltipItemStyle}
+          labelStyle={ct.tooltipLabelStyle}
         />
         <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} maxBarSize={34} />
       </BarChart>

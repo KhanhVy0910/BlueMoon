@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { App as AntApp, Button, Form, Input, Space } from 'antd'
 import { PageHeader } from '../components/PageHeader'
 import { Panel } from '../components/Panel'
+import { GraphicsSettingsControl } from '../components/login/GraphicsSettingsControl'
 import { useAuth } from '../context/AuthContext'
 import { api, errorMessage } from '../lib/api'
 import { roleLabels } from '../lib/format'
@@ -85,6 +86,14 @@ export function ProfilePage() {
               <Button type="primary" htmlType="submit" loading={savingPassword}>Đổi mật khẩu</Button>
             </Space>
           </Form>
+        </Panel>
+      </div>
+      <div style={{ marginTop: 16 }}>
+        <Panel
+          title="Chế độ đồ họa & hiệu ứng (Thiết bị này)"
+          subtitle="Lưu trên trình duyệt hiện tại cho màn hình chào và đăng nhập 3D — áp dụng ngay không cần tải lại trang"
+        >
+          <GraphicsSettingsControl variant="panel" />
         </Panel>
       </div>
     </div>
