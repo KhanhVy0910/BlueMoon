@@ -4,6 +4,7 @@ import { GraphicsSettingsControl } from './GraphicsSettingsControl'
 export function WelcomeOverlay({
     loading,
     lightsOn,
+    isMobile = false,
     onToggleLights,
     onGetStarted,
     onAboutUs,
@@ -11,6 +12,7 @@ export function WelcomeOverlay({
 }: {
     loading: boolean
     lightsOn: boolean
+    isMobile?: boolean
     onToggleLights: () => void
     onGetStarted: () => void
     onAboutUs: () => void
@@ -132,10 +134,12 @@ export function WelcomeOverlay({
                         </button>
                     </div>
 
-                    <div className="bm-welcome-guide">
-                        <CompassOutlined />
-                        <span>Kéo để xoay · Cuộn để thu phóng · Chạm tòa nhà đổi đèn · Click bầu trời bắn pháo hoa</span>
-                    </div>
+                    {!isMobile ? (
+                        <div className="bm-welcome-guide">
+                            <CompassOutlined />
+                            <span>Kéo để xoay · Cuộn để thu phóng · Chạm tòa nhà đổi đèn · Click bầu trời bắn pháo hoa</span>
+                        </div>
+                    ) : null}
                 </div>
 
                 <div className="bm-welcome-info" aria-label="Thông tin chung cư Blue Moon">
