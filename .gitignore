@@ -1,0 +1,27 @@
+# Java / Maven
+backend/target/
+backend/data/
+backend/uploads/
+*.log
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+npm-debug.log*
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Extracted working files
+_extract/
+_extract_pdf.py
+_read_xlsx.py
+_test_ui.cjs
+frontend/_test_ui.cjs
