@@ -16,8 +16,6 @@ export function UsersPage() {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<User | null>(null)
   const [saving, setSaving] = useState(false)
-  const [resetTarget, setResetTarget] = useState<User | null>(null)
-  const [newPassword, setNewPassword] = useState('123456')
   const [form] = Form.useForm()
 
   const roleOptions = (roles ?? []).map((r) => ({ label: roleLabels[r.code] ?? r.name, value: r.code }))
@@ -30,6 +28,7 @@ export function UsersPage() {
 
   const openEdit = (record: User) => {
     setEditing(record)
+    form.resetFields()
     form.setFieldsValue({
       username: record.username, fullName: record.fullName, email: record.email,
       phone: record.phone, role: record.role,
@@ -68,17 +67,6 @@ export function UsersPage() {
     }
   }
 
-  const submitReset = async () => {
-    if (!resetTarget) return
-    try {
-      await api.patch(`/users/${resetTarget.id}/reset-password`, { password: newPassword })
-      message.success('Đã đặt lại mật khẩu')
-      setResetTarget(null)
-    } catch (error) {
-      message.error(errorMessage(error))
-    }
-  }
-
   return (
     <div>
       <PageHeader
@@ -105,7 +93,6 @@ export function UsersPage() {
               render: (_: unknown, record: User) => (
                 <Space size={4}>
                   <Button size="small" type="link" onClick={() => openEdit(record)}>Sửa</Button>
-                  <Button size="small" type="link" onClick={() => { setResetTarget(record); setNewPassword('123456') }}>Đặt lại MK</Button>
                   <Button size="small" type="link" danger={!record.isLocked} onClick={() => toggleLock(record)}>
                     {record.isLocked ? 'Mở khóa' : 'Khóa'}
                   </Button>
@@ -135,14 +122,12 @@ export function UsersPage() {
           <Form.Item name="role" label="Vai trò" rules={[{ required: true, message: 'Chọn vai trò' }]}>
             <Select options={roleOptions} />
           </Form.Item>
-          <Form.Item name="password" label={editing ? 'Mật khẩu mới (để trống giữ nguyên)' : 'Mật khẩu (mặc định 123456)'}>
-            <Input.Password />
-          </Form.Item>
+          {!editing && (
+            <Form.Item name="password" label="Mật khẩu (mặc định 123456)">
+              <Input.Password />
+            </Form.Item>
+          )}
         </Form>
-      </Modal>
-
-      <Modal open={!!resetTarget} title={`Đặt lại mật khẩu · ${resetTarget?.username ?? ''}`} onCancel={() => setResetTarget(null)} onOk={submitReset} okText="Đặt lại" cancelText="Hủy">
-        <Input.Password value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
       </Modal>
     </div>
   )
