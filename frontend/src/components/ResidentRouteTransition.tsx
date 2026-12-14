@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useLocation, useNavigationType, useOutlet } from 'react-router-dom'
+import { SIDEBAR_TRANSITION_EASING, SIDEBAR_TRANSITION_MS } from './AdminRouteTransition'
 
 type SlideDirection = 'forward' | 'backward'
 type PaneStatus = 'active' | 'entering' | 'exiting'
@@ -25,9 +26,9 @@ const RESIDENT_ROUTE_ORDER: Record<string, number> = {
   '/resident/profile': 8,
 }
 
-export const TRANSITION_DURATION_MS = 800
-export const TRANSITION_EASING = 'cubic-bezier(0.65, 0, 0.35, 1)'
-const PANE_GAP_PX = 24
+export const TRANSITION_DURATION_MS = SIDEBAR_TRANSITION_MS
+export const TRANSITION_EASING = SIDEBAR_TRANSITION_EASING
+const PANE_GAP_PX = 28
 
 function getResidentRouteOrder(pathname: string): number {
   if (pathname in RESIDENT_ROUTE_ORDER) return RESIDENT_ROUTE_ORDER[pathname]
@@ -40,24 +41,35 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-function getTranslateX(el: HTMLElement): number {
+function getTranslateY(el: HTMLElement): number {
   const { transform } = window.getComputedStyle(el)
   if (!transform || transform === 'none') return 0
   try {
-    return new DOMMatrix(transform).m41
+    return new DOMMatrix(transform).m42
   } catch {
     return 0
   }
+}
+
+function clearStageStyles(stage: HTMLDivElement | null, nodes: Map<string, HTMLDivElement>) {
+  if (stage) {
+    stage.style.height = ''
+  }
+  nodes.forEach((node) => {
+    node.style.height = ''
+    node.style.overflow = ''
+  })
 }
 
 export function ResidentRouteTransition() {
   const location = useLocation()
   const navigationType = useNavigationType()
   const currentOutlet = useOutlet()
+  const routeKey = `${location.pathname}${location.search}`
 
   const [panes, setPanes] = useState<TransitionPane[]>(() => [
     {
-      key: location.pathname,
+      key: routeKey,
       order: getResidentRouteOrder(location.pathname),
       element: currentOutlet,
       status: 'active',
@@ -74,15 +86,14 @@ export function ResidentRouteTransition() {
 
   // Track route changes synchronously before paint so there is zero flash and outgoing panes stay mounted cleanly
   useLayoutEffect(() => {
-    const nextKey = location.pathname
-    const nextOrder = getResidentRouteOrder(nextKey)
+    const nextOrder = getResidentRouteOrder(location.pathname)
 
     setPanes((prev) => {
       const activePane = prev.find((pane) => pane.status !== 'exiting') ?? prev[0]
 
-      if (activePane && activePane.key === nextKey) {
+      if (activePane && activePane.key === routeKey) {
         return prev.map((pane) =>
-          pane.key === nextKey ? { ...pane, element: currentOutlet } : pane,
+          pane.key === routeKey ? { ...pane, element: currentOutlet } : pane,
         )
       }
 
@@ -100,7 +111,7 @@ export function ResidentRouteTransition() {
         animatedSeqRef.current = seqRef.current
         return [
           {
-            key: nextKey,
+            key: routeKey,
             order: nextOrder,
             element: currentOutlet,
             status: 'active',
@@ -117,7 +128,7 @@ export function ResidentRouteTransition() {
         ? { ...activePane, status: 'exiting' as const, direction }
         : null
       const incoming: TransitionPane = {
-        key: nextKey,
+        key: routeKey,
         order: nextOrder,
         element: currentOutlet,
         status: 'entering',
@@ -126,9 +137,9 @@ export function ResidentRouteTransition() {
 
       return outgoing ? [outgoing, incoming] : [incoming]
     })
-  }, [location.pathname, currentOutlet, navigationType])
+  }, [routeKey, location.pathname, currentOutlet, navigationType])
 
-  // Start / redirect Web Animations whenever a new transition sequence is queued
+  // Start / redirect Web Animations vertically to match the left sidebar navigation
   useLayoutEffect(() => {
     const activeKeys = new Set(panes.map((pane) => pane.key))
     animRefs.current.forEach((anim, key) => {
@@ -143,7 +154,7 @@ export function ResidentRouteTransition() {
       // Clear finished fill:forwards animations only after exiting DOM node is removed
       animRefs.current.forEach((anim) => anim.cancel())
       animRefs.current.clear()
-      if (stageRef.current) stageRef.current.style.height = ''
+      clearStageStyles(stageRef.current, nodeRefs.current)
       return
     }
 
@@ -161,74 +172,114 @@ export function ResidentRouteTransition() {
     const exitingNode = exitingPane ? nodeRefs.current.get(exitingPane.key) : undefined
     if (!enteringNode) return
 
-    const stageWidth = stageEl ? Math.max(320, stageEl.clientWidth - 16) : window.innerWidth
-    const travelX = stageWidth + PANE_GAP_PX
-
-    if (stageEl) {
-      const exitingH = exitingNode ? exitingNode.offsetHeight : 0
-      const enteringH = enteringNode.offsetHeight
-      stageEl.style.height = `${Math.max(exitingH, enteringH) + 16}px`
+    const prevScrollY = typeof window !== 'undefined' ? window.scrollY : 0
+    const savedExitScroll = exitingNode
+      ? prevScrollY > 0
+        ? prevScrollY
+        : exitingNode.scrollTop
+      : 0
+    if (prevScrollY > 0) {
+      window.scrollTo({ top: 0, behavior: 'auto' })
     }
 
     const exitingPriorAnim = exitingPane ? animRefs.current.get(exitingPane.key) : undefined
-    const exitStartX = exitingNode && exitingPriorAnim ? getTranslateX(exitingNode) : 0
+    const exitStartY = exitingNode && exitingPriorAnim ? getTranslateY(exitingNode) : 0
     const exitParsedOpacity = exitingNode
       ? Number.parseFloat(window.getComputedStyle(exitingNode).opacity)
       : 1
     const exitStartOpacity = Number.isFinite(exitParsedOpacity) ? exitParsedOpacity : 1
 
     const enteringPriorAnim = animRefs.current.get(enteringPane.key)
-    const enterPriorX = enteringPriorAnim ? getTranslateX(enteringNode) : null
+    const enterPriorY = enteringPriorAnim ? getTranslateY(enteringNode) : null
     const enterParsedOpacity = enteringPriorAnim
       ? Number.parseFloat(window.getComputedStyle(enteringNode).opacity)
       : 0.65
     const enterPriorOpacity = Number.isFinite(enterParsedOpacity) ? enterParsedOpacity : 0.65
 
+    // Measure natural heights before applying viewport clipping
+    if (exitingNode) {
+      exitingNode.style.height = ''
+      exitingNode.style.overflow = ''
+    }
+    enteringNode.style.height = ''
+    enteringNode.style.overflow = ''
+
+    const exitingNaturalH = exitingNode ? exitingNode.offsetHeight : 0
+    const enteringNaturalH = enteringNode.offsetHeight
+    const stageTop = stageEl ? stageEl.getBoundingClientRect().top + 8 : 86
+    const clipH = Math.max(360, Math.round(window.innerHeight - stageTop - 36))
+
+    if (stageEl) {
+      stageEl.style.height = `${Math.max(clipH, enteringNaturalH) + 16}px`
+    }
+
+    const enteringBoxH = Math.min(enteringNaturalH, clipH)
+    if (enteringNaturalH > clipH) {
+      enteringNode.style.height = `${enteringBoxH}px`
+      enteringNode.style.overflow = 'hidden'
+    }
+
+    const availableExitH = Math.max(0, exitingNaturalH - savedExitScroll)
+    const exitingBoxH = exitingNode ? Math.min(availableExitH || exitingNaturalH, clipH) : clipH
+    if (exitingNode) {
+      exitingNode.style.height = `${exitingBoxH}px`
+      exitingNode.style.overflow = 'hidden'
+      if (savedExitScroll > 0) {
+        exitingNode.scrollTop = savedExitScroll
+      }
+    }
+
     const direction = enteringPane.direction
 
     if (exitingPane && exitingNode) {
       exitingPriorAnim?.cancel()
-      const exitTargetX = direction === 'forward' ? -travelX : travelX
+      const exitTargetY =
+        direction === 'forward' ? clipH + PANE_GAP_PX : -(exitingBoxH + PANE_GAP_PX)
+
       const exitAnim = exitingNode.animate(
         [
-          { transform: `translate3d(${exitStartX}px, 0, 0)`, opacity: exitStartOpacity },
+          { transform: `translate3d(0, ${exitStartY}px, 0)`, opacity: exitStartOpacity },
           { opacity: Math.min(exitStartOpacity, 0.45), offset: 0.55 },
-          { transform: `translate3d(${exitTargetX}px, 0, 0)`, opacity: 0 },
+          { transform: `translate3d(0, ${exitTargetY}px, 0)`, opacity: 0 },
         ],
         {
-          duration: TRANSITION_DURATION_MS,
-          easing: TRANSITION_EASING,
+          duration: SIDEBAR_TRANSITION_MS,
+          easing: SIDEBAR_TRANSITION_EASING,
           fill: 'forwards',
         },
       )
       animRefs.current.set(exitingPane.key, exitAnim)
     }
 
-    let enterStartX: number
+    let enterStartY: number
     let enterStartOpacity: number
 
-    if (enteringPriorAnim && enterPriorX !== null) {
-      enterStartX = enterPriorX
+    if (enteringPriorAnim && enterPriorY !== null) {
+      enterStartY = enterPriorY
       enterStartOpacity = enterPriorOpacity
     } else if (direction === 'forward') {
-      enterStartX = exitingNode ? Math.max(travelX, exitStartX + stageWidth + PANE_GAP_PX) : travelX
+      const minGapStart = exitingNode
+        ? exitStartY - enteringBoxH - PANE_GAP_PX
+        : -(enteringBoxH + PANE_GAP_PX)
+      enterStartY = Math.min(-(enteringBoxH + PANE_GAP_PX), minGapStart)
       enterStartOpacity = 0.65
     } else {
-      enterStartX = exitingNode
-        ? Math.min(-travelX, exitStartX - stageWidth - PANE_GAP_PX)
-        : -travelX
+      const maxGapStart = exitingNode
+        ? exitStartY + exitingBoxH + PANE_GAP_PX
+        : clipH + PANE_GAP_PX
+      enterStartY = Math.max(clipH + PANE_GAP_PX, maxGapStart)
       enterStartOpacity = 0.65
     }
 
     enteringPriorAnim?.cancel()
     const enterAnim = enteringNode.animate(
       [
-        { transform: `translate3d(${enterStartX}px, 0, 0)`, opacity: enterStartOpacity },
+        { transform: `translate3d(0, ${enterStartY}px, 0)`, opacity: enterStartOpacity },
         { transform: 'translate3d(0, 0, 0)', opacity: 1 },
       ],
       {
-        duration: TRANSITION_DURATION_MS,
-        easing: TRANSITION_EASING,
+        duration: SIDEBAR_TRANSITION_MS,
+        easing: SIDEBAR_TRANSITION_EASING,
         fill: 'forwards',
       },
     )
@@ -236,7 +287,7 @@ export function ResidentRouteTransition() {
 
     enterAnim.onfinish = () => {
       if (seqRef.current !== seq) return
-      if (stageRef.current) stageRef.current.style.height = ''
+      clearStageStyles(stageRef.current, nodeRefs.current)
       setPanes((curr) =>
         curr
           .filter((pane) => pane.status !== 'exiting')

@@ -1,0 +1,51 @@
+warning: in the working copy of 'frontend/src/components/Charts.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/DataTable.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/KpiCard.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/login/BuildingShared.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/login/CityScene.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/login/IntroSlides.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/login/SnowfallOverlay.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/login/WelcomeOverlay.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/login/introTypes.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/login/towers/BlockATower.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/login/towers/BlockBTower.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/login/towers/BlockCTower.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/components/login/towers/BlockDTower.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/index.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/theme.ts', LF will be replaced by CRLF the next time Git touches it
+ frontend/src/App.tsx                               | Unmerged
+ frontend/src/App.tsx                               |   41 [32m+[m[31m-[m
+ frontend/src/components/Charts.tsx                 |  106 [32m+[m[31m-[m
+ frontend/src/components/DataTable.tsx              |   38 [32m+[m[31m-[m
+ frontend/src/components/KpiCard.tsx                |   42 [32m+[m[31m-[m
+ frontend/src/components/login/BuildingShared.tsx   |   96 [32m+[m[31m-[m
+ frontend/src/components/login/CityScene.tsx        |  370 [32m+++[m[31m-[m
+ frontend/src/components/login/IntroSlides.tsx      |   23 [32m+[m[31m-[m
+ frontend/src/components/login/LoginModalCard.tsx   |    3 [31m-[m
+ frontend/src/components/login/SnowfallOverlay.tsx  |   80 [32m+[m[31m-[m
+ frontend/src/components/login/WelcomeOverlay.tsx   |   25 [32m+[m[31m-[m
+ frontend/src/components/login/introTypes.ts        |   13 [32m+[m
+ .../src/components/login/towers/BlockATower.tsx    |    6 [32m+[m[31m-[m
+ .../src/components/login/towers/BlockBTower.tsx    |    6 [32m+[m[31m-[m
+ .../src/components/login/towers/BlockCTower.tsx    |    6 [32m+[m[31m-[m
+ .../src/components/login/towers/BlockDTower.tsx    |    6 [32m+[m[31m-[m
+ frontend/src/index.css                             | 1907 [32m+++++++++++++++++++[m[31m-[m
+ frontend/src/layouts/AdminLayout.tsx               | Unmerged
+ frontend/src/layouts/AdminLayout.tsx               |  323 [32m+++[m[31m-[m
+ frontend/src/layouts/ResidentLayout.tsx            | Unmerged
+ frontend/src/layouts/ResidentLayout.tsx            |  253 [32m++[m[31m-[m
+ frontend/src/main.tsx                              |   17 [32m+[m[31m-[m
+ frontend/src/pages/ForgotPasswordPage.tsx          | Unmerged
+ frontend/src/pages/ForgotPasswordPage.tsx          |   25 [32m+[m[31m-[m
+ frontend/src/pages/LoginPage.tsx                   | Unmerged
+ frontend/src/pages/LoginPage.tsx                   |  243 [32m++[m[31m-[m
+ frontend/src/pages/ProfilePage.tsx                 |    9 [32m+[m
+ frontend/src/pages/ResetPasswordPage.tsx           | Unmerged
+ frontend/src/pages/ResetPasswordPage.tsx           |   31 [32m+[m[31m-[m
+ frontend/src/pages/admin/DashboardPage.tsx         |   14 [32m+[m[31m-[m
+ .../pages/resident/ResidentAnnouncementsPage.tsx   |   31 [32m+[m[31m-[m
+ frontend/src/pages/resident/ResidentHomePage.tsx   |   13 [32m+[m[31m-[m
+ .../pages/resident/ResidentInvoiceDetailPage.tsx   |    3 [32m+[m
+ .../src/pages/resident/ResidentProfilePage.tsx     |   56 [32m+[m[31m-[m
+ frontend/src/theme.ts                              |  260 [32m++[m[31m-[m
+ 29 files changed, 3470 insertions(+), 576 deletions(-)
