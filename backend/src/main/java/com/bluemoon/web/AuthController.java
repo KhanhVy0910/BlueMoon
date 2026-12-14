@@ -1,9 +1,15 @@
 package com.bluemoon.web;
 
+import com.bluemoon.domain.Apartment;
+import com.bluemoon.domain.Building;
+import com.bluemoon.domain.Floor;
 import com.bluemoon.domain.PasswordResetToken;
 import com.bluemoon.domain.Resident;
 import com.bluemoon.domain.Role;
 import com.bluemoon.domain.UserAccount;
+import com.bluemoon.repo.ApartmentRepository;
+import com.bluemoon.repo.BuildingRepository;
+import com.bluemoon.repo.FloorRepository;
 import com.bluemoon.repo.PasswordResetTokenRepository;
 import com.bluemoon.repo.ResidentRepository;
 import com.bluemoon.repo.RoleRepository;
@@ -20,6 +26,8 @@ import org.springframework.web.bind.annotation.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -29,6 +37,9 @@ public class AuthController {
     private final UserAccountRepository userRepository;
     private final RoleRepository roleRepository;
     private final ResidentRepository residentRepository;
+    private final BuildingRepository buildingRepository;
+    private final FloorRepository floorRepository;
+    private final ApartmentRepository apartmentRepository;
     private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -36,12 +47,17 @@ public class AuthController {
     private final ViewService viewService;
 
     public AuthController(UserAccountRepository userRepository, RoleRepository roleRepository,
-                          ResidentRepository residentRepository, PasswordResetTokenRepository tokenRepository,
+                          ResidentRepository residentRepository, BuildingRepository buildingRepository,
+                          FloorRepository floorRepository, ApartmentRepository apartmentRepository,
+                          PasswordResetTokenRepository tokenRepository,
                           PasswordEncoder passwordEncoder, JwtService jwtService,
                           AuditService auditService, ViewService viewService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.residentRepository = residentRepository;
+        this.buildingRepository = buildingRepository;
+        this.floorRepository = floorRepository;
+        this.apartmentRepository = apartmentRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -156,6 +172,29 @@ public class AuthController {
 
         return Common.map("message",
                 "Đăng ký thành công! Tài khoản của bạn đang chờ quản trị viên phê duyệt.");
+    }
+
+    @GetMapping("/register-options")
+    public Map<String, Object> registerOptions() {
+        List<Map<String, Object>> buildings = buildingRepository.findAllByOrderByCodeAsc().stream()
+                .filter(b -> !"INACTIVE".equalsIgnoreCase(b.status))
+                .map(b -> {
+                    List<Map<String, Object>> floors = floorRepository.findByBuildingIdOrderByFloorNumberAsc(b.id).stream()
+                            .filter(f -> !"INACTIVE".equalsIgnoreCase(f.status))
+                            .map(f -> {
+                                List<Map<String, Object>> apartments = apartmentRepository.findByFloorId(f.id).stream()
+                                        .sorted(Comparator.comparing(a -> a.apartmentCode == null ? "" : a.apartmentCode))
+                                        .map(a -> Common.map("id", a.id, "apartmentCode", a.apartmentCode))
+                                        .toList();
+                                return Common.map("id", f.id, "floorNumber", f.floorNumber, "apartments", apartments);
+                            })
+                            .filter(f -> !((List<?>) f.get("apartments")).isEmpty())
+                            .toList();
+                    return Common.map("id", b.id, "code", b.code, "name", b.name, "floors", floors);
+                })
+                .filter(b -> !((List<?>) b.get("floors")).isEmpty())
+                .toList();
+        return Common.map("buildings", buildings);
     }
 
     @GetMapping("/me")

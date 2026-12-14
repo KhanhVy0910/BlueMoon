@@ -2884,6 +2884,44 @@ a {
   color: rgba(148, 178, 192, 0.6) !important;
 }
 
+.bm-register-modal {
+  max-width: 560px;
+  margin: auto;
+}
+
+.bm-login-modal .ant-select-outlined:not(.ant-select-customize-input) .ant-select-selector,
+.bm-login-modal .ant-select .ant-select-selector,
+.bm-login-modal .ant-select-outlined {
+  background: rgba(6, 20, 28, 0.46) !important;
+  border-color: rgba(148, 210, 224, 0.28) !important;
+  color: #f8fafc !important;
+}
+
+.bm-login-modal .ant-select-selection-item,
+.bm-login-modal .ant-select-content,
+.bm-login-modal .ant-select-arrow,
+.bm-login-modal .ant-select-clear {
+  color: #f8fafc !important;
+}
+
+.bm-login-modal .ant-select-selection-placeholder,
+.bm-login-modal .ant-select-placeholder {
+  color: rgba(148, 178, 192, 0.65) !important;
+}
+
+.bm-login-modal .ant-select-disabled .ant-select-selector,
+.bm-login-modal .ant-select-disabled {
+  opacity: 0.55;
+}
+
+.bm-login-modal .ant-result-title {
+  color: #ffffff !important;
+}
+
+.bm-login-modal .ant-result-subtitle {
+  color: rgba(203, 224, 234, 0.85) !important;
+}
+
 .bm-login-meta-row {
   display: flex;
   align-items: center;
@@ -3348,6 +3386,21 @@ html[data-bm-lights='on'] .bm-login-modal .ant-input-affix-wrapper-focused {
   background: rgba(255, 255, 255, 0.32) !important;
   border-color: rgba(255, 255, 255, 0.86) !important;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18) !important;
+}
+
+html[data-bm-lights='on'] .bm-login-modal .ant-select-outlined:not(.ant-select-customize-input) .ant-select-selector,
+html[data-bm-lights='on'] .bm-login-modal .ant-select .ant-select-selector,
+html[data-bm-lights='on'] .bm-login-modal .ant-select-outlined {
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-color: rgba(255, 236, 222, 0.52) !important;
+  backdrop-filter: blur(8px);
+  color: #ffffff !important;
+  text-shadow: none;
+}
+
+html[data-bm-lights='on'] .bm-login-modal .ant-select-selection-placeholder,
+html[data-bm-lights='on'] .bm-login-modal .ant-select-placeholder {
+  color: rgba(255, 245, 238, 0.78) !important;
 }
 
 html[data-bm-lights='on'] .bm-login-modal .ant-input,
