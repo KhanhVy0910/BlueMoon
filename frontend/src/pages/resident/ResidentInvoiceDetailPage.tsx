@@ -3,6 +3,7 @@ import { Button } from 'antd'
 import { PageHeader } from '../../components/PageHeader'
 import { Panel } from '../../components/Panel'
 import { DataTable } from '../../components/DataTable'
+import { DetailPageSkeleton } from '../../components/Skeletons'
 import { StatusTag } from '../../components/StatusTag'
 import { useFetch } from '../../lib/hooks'
 import { date, money } from '../../lib/format'
@@ -12,6 +13,8 @@ export function ResidentInvoiceDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { data, loading } = useFetch<Invoice>(id ? `/resident/invoices/${id}` : null, [id])
+
+  if (loading && !data) return <DetailPageSkeleton metaItems={4} twoColumn={false} withTable />
 
   return (
     <div>

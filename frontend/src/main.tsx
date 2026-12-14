@@ -5,7 +5,8 @@ import { App as AntApp, ConfigProvider } from 'antd'
 import viVN from 'antd/locale/vi_VN'
 import dayjs from 'dayjs'
 import 'dayjs/locale/vi'
-import { theme } from './theme'
+import { createAppTheme } from './theme'
+import { useLightTheme } from './lib/lightTheme'
 import { AuthProvider } from './context/AuthContext'
 import { UiProvider } from './context/UiContext'
 import App from './App'
@@ -13,9 +14,11 @@ import './index.css'
 
 dayjs.locale('vi')
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <ConfigProvider theme={theme} locale={viVN}>
+function RootProviders() {
+  const { lightsOn } = useLightTheme()
+
+  return (
+    <ConfigProvider theme={createAppTheme(lightsOn)} locale={viVN}>
       <AntApp>
         <AuthProvider>
           <UiProvider>
@@ -26,5 +29,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         </AuthProvider>
       </AntApp>
     </ConfigProvider>
+  )
+}
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <RootProviders />
   </React.StrictMode>,
 )

@@ -1,18 +1,25 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { App as AntApp, Avatar, Badge, Button, Dropdown, Form, Input, Modal, Select, Tooltip, type MenuProps } from 'antd'
 import {
-  AuditOutlined, BankOutlined, BarChartOutlined, BellOutlined, CaretRightOutlined,
-  DashboardOutlined, DownOutlined, LockOutlined, LogoutOutlined, MenuFoldOutlined,
-  MenuUnfoldOutlined, SafetyCertificateOutlined, SettingOutlined, TeamOutlined,
-  ToolOutlined, UserOutlined, WalletOutlined,
+  AuditOutlined, BankOutlined, BarChartOutlined, BellOutlined, BulbFilled, BulbOutlined,
+  CaretRightOutlined, DashboardOutlined, DownOutlined, LockOutlined, LogoutOutlined,
+  MenuFoldOutlined, MenuUnfoldOutlined, QuestionCircleOutlined, SafetyCertificateOutlined,
+  SettingOutlined, TeamOutlined, ToolOutlined, UserOutlined, WalletOutlined,
 } from '@ant-design/icons'
 import { useAuth } from '../context/AuthContext'
 import { useUi } from '../context/UiContext'
 import { navigation, routeTitles, systemNavigation } from '../lib/access'
 import { api, errorMessage } from '../lib/api'
 import { dateTime, fullNameInitials, roleLabels } from '../lib/format'
+import { markBypassIntroOnce } from '../lib/introFlow'
+import { useLightTheme } from '../lib/lightTheme'
 import { useFetch, useIsMobile } from '../lib/hooks'
+import {
+  AdminRouteTransition,
+  SIDEBAR_TRANSITION_EASING,
+  SIDEBAR_TRANSITION_MS,
+} from '../components/AdminRouteTransition'
 import type { Announcement } from '../types'
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -32,13 +39,26 @@ const iconMap: Record<string, React.ReactNode> = {
 export function AdminLayout() {
   const { user, logout } = useAuth()
   const { buildings, periods, buildingId, setBuildingId, periodId, setPeriodId } = useUi()
+  const { lightsOn, toggleLights } = useLightTheme()
   const navigate = useNavigate()
   const location = useLocation()
   const isMobile = useIsMobile()
   const { modal, message } = AntApp.useApp()
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('bm_sidebar') === 'collapsed')
+  const [pinnedOpen, setPinnedOpen] = useState(() => localStorage.getItem('bm_sidebar_pinned') === 'true')
+  const [hoverOpen, setHoverOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
+    const group = navigation.find((g) => g.children?.some((c) => location.pathname.startsWith(c.path)))
+    return group ? { [group.key]: true } : {}
+  })
+  const [hoveredGroup, setHoveredGroup] = useState<string | null>(null)
+  const closeHoverTimerRef = useRef<number | null>(null)
+  const adminNavRef = useRef<HTMLElement | null>(null)
+  const activePillRef = useRef<HTMLSpanElement | null>(null)
+  const prevPillRectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null)
+  const lastKnownPillRectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null)
+  const activeAnimationRef = useRef<Animation | null>(null)
+  const flipRafRef = useRef<number | null>(null)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [passwordLoading, setPasswordLoading] = useState(false)
   const [passwordForm] = Form.useForm()
@@ -47,15 +67,142 @@ export function AdminLayout() {
 
   useEffect(() => setMobileOpen(false), [location.pathname, location.search])
 
+  const sidebarVisible = isMobile ? mobileOpen : pinnedOpen || hoverOpen
+  const sidebarCollapsed = !isMobile && !sidebarVisible
+
+  const measureActivePillRect = useCallback(() => {
+    const nav = adminNavRef.current
+    const pill = activePillRef.current
+    if (!nav || !pill) return null
+    const rect = pill.getBoundingClientRect()
+    const navRect = nav.getBoundingClientRect()
+    if (rect.height < 16 || rect.width < 16) return null
+    return {
+      left: rect.left - navRect.left,
+      top: rect.top - navRect.top + nav.scrollTop,
+      width: rect.width,
+      height: rect.height,
+    }
+  }, [])
+
+  const captureActivePillRect = useCallback(() => {
+    const measured = measureActivePillRect()
+    if (measured) {
+      prevPillRectRef.current = measured
+      lastKnownPillRectRef.current = measured
+    }
+  }, [measureActivePillRect])
+
+  useEffect(() => {
+    const nav = adminNavRef.current
+    if (!nav) return
+    const syncRect = () => {
+      const measured = measureActivePillRect()
+      if (measured) lastKnownPillRectRef.current = measured
+    }
+    syncRect()
+    const sider = nav.closest('aside')
+    nav.addEventListener('transitionend', syncRect)
+    sider?.addEventListener('transitionend', syncRect)
+    return () => {
+      nav.removeEventListener('transitionend', syncRect)
+      sider?.removeEventListener('transitionend', syncRect)
+    }
+  }, [sidebarVisible, openGroups, hoveredGroup, measureActivePillRect])
+
+  useLayoutEffect(() => {
+    if (flipRafRef.current !== null) {
+      window.cancelAnimationFrame(flipRafRef.current)
+      flipRafRef.current = null
+    }
+
+    const prevRect = prevPillRectRef.current ?? lastKnownPillRectRef.current
+    prevPillRectRef.current = null
+
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const settled = measureActivePillRect()
+      if (settled) lastKnownPillRectRef.current = settled
+      return
+    }
+
+    const startFlip = (attemptsRemaining: number) => {
+      const pill = activePillRef.current
+      const nextRect = measureActivePillRect()
+      if (!pill || !nextRect) {
+        if (attemptsRemaining > 0) {
+          flipRafRef.current = window.requestAnimationFrame(() => startFlip(attemptsRemaining - 1))
+        }
+        return
+      }
+
+      lastKnownPillRectRef.current = nextRect
+      if (!prevRect) return
+
+      const dx = prevRect.left - nextRect.left
+      const dy = prevRect.top - nextRect.top
+      const sx = prevRect.width / nextRect.width
+      const sy = prevRect.height / nextRect.height
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.02) return
+
+      activeAnimationRef.current?.cancel()
+      activeAnimationRef.current = pill.animate(
+        [
+          { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
+          { transform: 'translate3d(0, 0, 0) scale(1, 1)' },
+        ],
+        {
+          duration: SIDEBAR_TRANSITION_MS,
+          easing: SIDEBAR_TRANSITION_EASING,
+        },
+      )
+    }
+
+    startFlip(4)
+
+    return () => {
+      if (flipRafRef.current !== null) {
+        window.cancelAnimationFrame(flipRafRef.current)
+        flipRafRef.current = null
+      }
+    }
+  }, [location.pathname, location.search, measureActivePillRect])
+
+  const clearHoverTimer = () => {
+    if (closeHoverTimerRef.current !== null) {
+      window.clearTimeout(closeHoverTimerRef.current)
+      closeHoverTimerRef.current = null
+    }
+  }
+
+  const handleEdgeEnter = () => {
+    if (isMobile) return
+    clearHoverTimer()
+    setHoverOpen(true)
+  }
+
+  const handleSidebarLeave = () => {
+    if (isMobile || pinnedOpen) return
+    clearHoverTimer()
+    closeHoverTimerRef.current = window.setTimeout(() => {
+      setHoverOpen(false)
+      setHoveredGroup(null)
+    }, 220)
+  }
+
+  useEffect(() => {
+    return () => clearHoverTimer()
+  }, [])
+
   useEffect(() => {
     const group = navigation.find((g) => g.children?.some((c) => location.pathname.startsWith(c.path)))
     if (group) setOpenGroups((prev) => ({ ...prev, [group.key]: true }))
   }, [location.pathname])
 
-  const toggleCollapsed = () => {
-    const next = !collapsed
-    setCollapsed(next)
-    localStorage.setItem('bm_sidebar', next ? 'collapsed' : 'expanded')
+  const togglePinnedSidebar = () => {
+    const next = !pinnedOpen
+    setPinnedOpen(next)
+    setHoverOpen(false)
+    localStorage.setItem('bm_sidebar_pinned', next ? 'true' : 'false')
   }
 
   const handleLogout = () => {
@@ -67,6 +214,7 @@ export function AdminLayout() {
       okButtonProps: { danger: true },
       onOk: async () => {
         await logout()
+        markBypassIntroOnce()
         navigate('/login', { replace: true })
       },
     })
@@ -105,8 +253,8 @@ export function AdminLayout() {
   ]
 
   const notificationMenu = (
-    <div style={{ width: 330, maxHeight: 360, overflowY: 'auto' }} className="bm-panel">
-      <div style={{ padding: '12px 14px', borderBottom: '1px solid #f0f1f4', fontWeight: 650, fontSize: 12 }}>Thông báo mới nhất</div>
+    <div style={{ width: 330, maxHeight: 360, overflowY: 'auto' }} className="bm-panel" onClick={(e) => e.stopPropagation()}>
+      <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--bm-border)', fontWeight: 650, fontSize: 12 }}>Thông báo mới nhất</div>
       {(announcements ?? []).slice(0, 5).map((item) => (
         <div key={item.id} className="bm-notification-item" style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => { setNotificationsOpen(false); navigate('/admin/announcements') }}>
           <div style={{ fontSize: 11.5, fontWeight: 600 }}>{item.title}</div>
@@ -114,50 +262,136 @@ export function AdminLayout() {
         </div>
       ))}
       {!announcements?.length ? <div style={{ padding: 24, textAlign: 'center', color: '#7C8492', fontSize: 11 }}>Chưa có thông báo</div> : null}
+      <div style={{ padding: '8px 14px', textAlign: 'center', borderTop: '1px solid var(--bm-border)' }}>
+        <Button type="link" size="small" onClick={() => { setNotificationsOpen(false); navigate('/admin/announcements') }}>
+          Xem tất cả thông báo
+        </Button>
+      </div>
     </div>
   )
 
   const renderNavItem = (item: { key: string; label: string; path: string; roles: string[]; icon?: string }) => {
     if (!user || !item.roles.includes(user.role)) return null
     const active = location.pathname === item.path
-    const content = (
-      <Link key={item.key} to={item.path} className={`bm-nav-link ${active ? 'active' : ''}`} onClick={() => setMobileOpen(false)}>
+    const link = (
+      <Link
+        key={item.key}
+        to={item.path}
+        className={`bm-nav-link ${active ? 'active' : ''}`}
+        onClick={() => {
+          captureActivePillRect()
+          setMobileOpen(false)
+          if (!pinnedOpen) setHoverOpen(false)
+        }}
+      >
+        {active ? <span ref={activePillRef} className="bm-nav-active-bg" aria-hidden="true" /> : null}
         {item.icon ? <span className="bm-nav-icon">{iconMap[item.icon]}</span> : null}
         <span className="bm-nav-label">{item.label}</span>
       </Link>
     )
-    return collapsed && !isMobile ? <Tooltip key={item.key} title={item.label} placement="right">{content}</Tooltip> : content
+    return sidebarCollapsed ? (
+      <Tooltip key={item.key} title={item.label} placement="right">
+        {link}
+      </Tooltip>
+    ) : (
+      link
+    )
   }
 
-  const sidebar = (
-    <aside className={`bm-sider ${collapsed ? 'collapsed' : ''} ${isMobile && mobileOpen ? 'mobile-open' : ''}`}>
-      <div className="bm-brand" onClick={() => navigate('/admin/dashboard')} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/dashboard')}>
-        <span className="bm-brand-mark"><span style={{ fontSize: 20, lineHeight: 1 }}>◑</span></span>
+  const renderSidebar = () => (
+    <aside
+      className={`bm-sider ${sidebarVisible ? 'sider-open' : 'sider-collapsed'} ${pinnedOpen && !isMobile ? 'sider-pinned' : ''} ${isMobile && mobileOpen ? 'mobile-open' : ''}`}
+      onMouseEnter={handleEdgeEnter}
+      onMouseLeave={handleSidebarLeave}
+    >
+      <div
+        className="bm-brand"
+        onClick={() => navigate('/')}
+        role="button"
+        tabIndex={0}
+        title="Trang chủ Blue Moon"
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate('/')}
+      >
+        <span className="bm-brand-mark">
+          <span style={{ fontSize: 20, lineHeight: 1 }}>◐</span>
+        </span>
         <div className="bm-brand-text">
           <div className="bm-brand-name">Blue <span>Moon</span></div>
           <div className="bm-brand-sub">Apartment Management</div>
         </div>
       </div>
-      <nav className="bm-nav">
-        <div className="bm-nav-section">Main menu</div>
+      <nav ref={adminNavRef} className="bm-nav">
+        {!sidebarCollapsed ? (
+          <div className="bm-nav-section">Main menu</div>
+        ) : (
+          <div className="bm-nav-divider" aria-hidden="true" />
+        )}
         {navigation.map((group) => {
           if (!user || !group.roles.includes(user.role)) return null
           if (group.children) {
             const visible = group.children.filter((c) => user && c.roles.includes(user.role))
             if (!visible.length) return null
-            const isOpen = openGroups[group.key]
+            const groupActive = visible.some((child) => location.pathname === child.path)
+            const isOpen = !sidebarCollapsed && Boolean(openGroups[group.key] || hoveredGroup === group.key)
+            const groupHead = (
+              <button
+                type="button"
+                className={`bm-nav-group-head${sidebarCollapsed && groupActive ? ' active' : ''}`}
+                onClick={() => {
+                  if (sidebarCollapsed) {
+                    const firstPath = visible[0]?.path
+                    if (firstPath) {
+                      captureActivePillRect()
+                      navigate(firstPath)
+                    }
+                    return
+                  }
+                  setOpenGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] }))
+                }}
+              >
+                {sidebarCollapsed && groupActive ? (
+                  <span ref={activePillRef} className="bm-nav-active-bg" aria-hidden="true" />
+                ) : null}
+                <span className="bm-nav-icon" style={{ color: groupActive ? '#F46B35' : undefined }}>
+                  {iconMap[group.icon ?? '']}
+                </span>
+                <span
+                  className="bm-nav-label"
+                  style={{
+                    color: groupActive ? '#FFFFFF' : undefined,
+                    fontWeight: groupActive ? 650 : 500,
+                  }}
+                >
+                  {group.label}
+                </span>
+                <span className={`bm-nav-arrow ${isOpen ? 'open' : ''}`}>
+                  <CaretRightOutlined />
+                </span>
+              </button>
+            )
             return (
-              <div className="bm-nav-group" key={group.key}>
-                <button type="button" className="bm-nav-group-head" onClick={() => setOpenGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] }))}>
-                  <span className="bm-nav-icon">{iconMap[group.icon ?? '']}</span>
-                  <span className="bm-nav-label">{group.label}</span>
-                  <span className={`bm-nav-arrow ${isOpen ? 'open' : ''}`}><CaretRightOutlined /></span>
-                </button>
-                {!collapsed || isMobile ? (
-                  <div className="bm-subnav" style={{ display: isOpen ? 'flex' : 'none' }}>
+              <div
+                className="bm-nav-group"
+                key={group.key}
+                onMouseEnter={() => {
+                  if (!sidebarCollapsed) setHoveredGroup(group.key)
+                }}
+                onMouseLeave={() =>
+                  setHoveredGroup((prev) => (prev === group.key ? null : prev))
+                }
+              >
+                {sidebarCollapsed ? (
+                  <Tooltip title={group.label} placement="right">
+                    {groupHead}
+                  </Tooltip>
+                ) : (
+                  groupHead
+                )}
+                <div className={`bm-subnav ${isOpen ? 'open' : ''}`}>
+                  <div className="bm-subnav-inner">
                     {visible.map((child) => renderNavItem(child))}
                   </div>
-                ) : null}
+                </div>
               </div>
             )
           }
@@ -165,22 +399,54 @@ export function AdminLayout() {
         })}
         {systemNavigation.some((item) => user && item.roles.includes(user.role)) ? (
           <>
-            <div className="bm-nav-section" style={{ marginTop: 10 }}>System</div>
+            {!sidebarCollapsed ? (
+              <div className="bm-nav-section" style={{ marginTop: 10 }}>System</div>
+            ) : (
+              <div className="bm-nav-divider" aria-hidden="true" />
+            )}
             {systemNavigation.map((item) => renderNavItem(item))}
           </>
         ) : null}
       </nav>
+      <div className="bm-sidebar-footer">
+        {sidebarCollapsed ? (
+          <Tooltip title="Cần hỗ trợ? Hotline 1900 6868 · support@bluemoon.vn" placement="right">
+            <div className="bm-sidebar-card is-compact">
+              <QuestionCircleOutlined />
+            </div>
+          </Tooltip>
+        ) : (
+          <div className="bm-sidebar-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 650 }}>
+              <QuestionCircleOutlined /> Cần hỗ trợ?
+            </div>
+            <p>Hotline 1900 6868 · support@bluemoon.vn</p>
+          </div>
+        )}
+      </div>
     </aside>
   )
 
   return (
     <div className="bm-shell">
-      {sidebar}
-      {isMobile && mobileOpen ? <div style={{ position: 'fixed', inset: 0, background: 'rgba(16,24,40,.35)', zIndex: 90 }} onClick={() => setMobileOpen(false)} /> : null}
-      <div className={`bm-main ${collapsed ? 'collapsed' : ''}`}>
+      {renderSidebar()}
+      {isMobile && mobileOpen ? (
+        <div
+          style={{ position: 'fixed', inset: 0, background: 'rgba(16,24,40,.35)', zIndex: 90 }}
+          onClick={() => setMobileOpen(false)}
+        />
+      ) : null}
+
+      <div className={`bm-main ${!isMobile ? (pinnedOpen ? 'with-sider' : 'with-sider-collapsed') : ''}`}>
         <header className="bm-header">
-          <button type="button" className="bm-icon-btn" onClick={() => (isMobile ? setMobileOpen((v) => !v) : toggleCollapsed())} aria-label="Thu gọn menu">
-            {collapsed && !isMobile ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+          <button
+            type="button"
+            className="bm-icon-btn"
+            onClick={() => (isMobile ? setMobileOpen((v) => !v) : togglePinnedSidebar())}
+            aria-label={isMobile ? (mobileOpen ? 'Đóng menu chính' : 'Mở menu chính') : pinnedOpen ? 'Thu gọn menu sang icon' : 'Mở rộng menu chính'}
+            title={pinnedOpen ? 'Thu gọn menu' : 'Mở rộng menu'}
+          >
+            {pinnedOpen && !isMobile ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
           </button>
           <div className="bm-breadcrumb">
             <div className="bm-breadcrumb-title">{title}</div>
@@ -195,11 +461,28 @@ export function AdminLayout() {
                   options={periods.map((p) => ({ label: p.name, value: p.id }))} />
               ) : null}
             </div>
-            <Dropdown open={notificationsOpen} onOpenChange={setNotificationsOpen} trigger={['click']} popupRender={() => notificationMenu}>
-              <button type="button" className="bm-icon-btn" aria-label="Thông báo">
-                <Badge dot color="#F46B35" offset={[-2, 2]}><BellOutlined /></Badge>
+            <Dropdown
+              open={notificationsOpen}
+              onOpenChange={setNotificationsOpen}
+              trigger={['click']}
+              popupRender={() => notificationMenu}
+            >
+              <button type="button" className="bm-icon-btn" id="tour-notifications" aria-label="Thông báo">
+                <Badge dot color="#F46B35" offset={[-2, 2]}>
+                  <BellOutlined style={{ color: '#F46B35' }} />
+                </Badge>
               </button>
             </Dropdown>
+            <Tooltip title={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}>
+              <button
+                type="button"
+                className="bm-icon-btn"
+                onClick={toggleLights}
+                aria-label={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}
+              >
+                {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#F46B35' }} />}
+              </button>
+            </Tooltip>
             <Dropdown menu={{ items: userMenu, onClick: ({ key }) => {
               if (key === 'profile') navigate('/profile')
               if (key === 'password') { passwordForm.resetFields(); setPasswordOpen(true) }
@@ -216,7 +499,7 @@ export function AdminLayout() {
             </Dropdown>
           </div>
         </header>
-        <main className="bm-content"><Outlet /></main>
+        <main className="bm-content"><AdminRouteTransition /></main>
       </div>
 
       <Modal open={passwordOpen} title="Đổi mật khẩu" onCancel={() => setPasswordOpen(false)} onOk={submitPassword} okText="Cập nhật" cancelText="Hủy" confirmLoading={passwordLoading} destroyOnHidden>

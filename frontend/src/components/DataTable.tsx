@@ -1,4 +1,7 @@
 import { Empty, Table, type TableProps } from 'antd'
+import { SkeletonBar } from './Skeletons'
+
+const CELL_WIDTHS = ['74%', '56%', '84%', '62%', '48%', '70%']
 
 export function DataTable<T extends object>({
   columns,
@@ -11,6 +14,7 @@ export function DataTable<T extends object>({
   rowClassName,
   size = 'small',
   scrollX = true,
+  skeletonRows = 5,
 }: {
   columns: TableProps<T>['columns']
   data: T[]
@@ -22,13 +26,43 @@ export function DataTable<T extends object>({
   rowClassName?: string | ((record: T, index: number) => string)
   size?: 'small' | 'middle' | 'large'
   scrollX?: boolean
+  skeletonRows?: number
 }) {
+  if (loading) {
+    const resolvedColumns = (columns ?? []).map((column, colIdx) => ({
+      ...column,
+      render: (_value: unknown, _record: T, rowIdx: number) => (
+        <SkeletonBar
+          width={CELL_WIDTHS[(rowIdx + colIdx) % CELL_WIDTHS.length]}
+          height={14}
+        />
+      ),
+    }))
+
+    const placeholderRows = Array.from({ length: skeletonRows }, (_, idx) => ({
+      __bmSkeletonKey: `bm-sk-row-${idx}`,
+    })) as unknown as T[]
+
+    return (
+      <Table<T>
+        className="bm-table bm-table-skeleton"
+        columns={resolvedColumns}
+        dataSource={placeholderRows}
+        loading={false}
+        rowKey={(record) => (record as { __bmSkeletonKey?: string }).__bmSkeletonKey ?? 'sk'}
+        size={size}
+        scroll={scrollX ? { x: 'max-content' } : undefined}
+        pagination={false}
+      />
+    )
+  }
+
   return (
     <Table<T>
-      className="bm-table"
+      className="bm-table bm-skeleton-reveal"
       columns={columns}
       dataSource={data}
-      loading={loading}
+      loading={false}
       rowKey={rowKey}
       onRow={onRow}
       rowClassName={rowClassName}

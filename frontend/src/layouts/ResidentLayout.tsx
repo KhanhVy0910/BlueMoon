@@ -1,38 +1,246 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { App as AntApp, Avatar, Badge, Button, Drawer, Dropdown, type MenuProps } from 'antd'
-import { BellOutlined, DownOutlined, LogoutOutlined, MenuOutlined, UserOutlined } from '@ant-design/icons'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { App as AntApp, Avatar, Badge, Button, Drawer, Dropdown, Tooltip, type MenuProps } from 'antd'
+import {
+  ApartmentOutlined,
+  BellOutlined,
+  BulbFilled,
+  BulbOutlined,
+  CarOutlined,
+  CreditCardOutlined,
+  DownOutlined,
+  FileTextOutlined,
+  HomeOutlined,
+  IdcardOutlined,
+  LogoutOutlined,
+  MenuFoldOutlined,
+  MenuOutlined,
+  MenuUnfoldOutlined,
+  QuestionCircleOutlined,
+  ToolOutlined,
+  UserOutlined,
+} from '@ant-design/icons'
 import { useAuth } from '../context/AuthContext'
+import { routeTitles } from '../lib/access'
 import { dateTime, fullNameInitials, roleLabels } from '../lib/format'
-import { useFetch } from '../lib/hooks'
+import { markBypassIntroOnce } from '../lib/introFlow'
+import { useLightTheme } from '../lib/lightTheme'
+import { useFetch, useIsMobile } from '../lib/hooks'
+import {
+  ResidentRouteTransition,
+  TRANSITION_DURATION_MS,
+  TRANSITION_EASING,
+} from '../components/ResidentRouteTransition'
 import type { Announcement, ResidentHome } from '../types'
 
-const items = [
-  { to: '/resident/home', label: 'Trang chủ' },
-  { to: '/resident/apartments', label: 'Căn hộ của tôi' },
-  { to: '/resident/invoices', label: 'Hóa đơn' },
-  { to: '/resident/payments', label: 'Thanh toán' },
-  { to: '/resident/maintenance', label: 'Phản ánh' },
-  { to: '/resident/announcements', label: 'Thông báo' },
-  { to: '/resident/vehicles', label: 'Phương tiện' },
-  { to: '/resident/cards', label: 'Thẻ của tôi' },
-  { to: '/resident/profile', label: 'Hồ sơ' },
+const navSections = [
+  {
+    key: 'living',
+    title: 'Cư trú & Tài chính',
+    items: [
+      { to: '/resident/home', label: 'Trang chủ', icon: <HomeOutlined /> },
+      { to: '/resident/apartments', label: 'Căn hộ của tôi', icon: <ApartmentOutlined /> },
+      { to: '/resident/invoices', label: 'Hóa đơn', icon: <FileTextOutlined /> },
+      { to: '/resident/payments', label: 'Thanh toán', icon: <CreditCardOutlined /> },
+    ],
+  },
+  {
+    key: 'services',
+    title: 'Dịch vụ & Cá nhân',
+    items: [
+      { to: '/resident/maintenance', label: 'Phản ánh', icon: <ToolOutlined /> },
+      { to: '/resident/announcements', label: 'Thông báo', icon: <BellOutlined /> },
+      { to: '/resident/vehicles', label: 'Phương tiện', icon: <CarOutlined /> },
+      { to: '/resident/cards', label: 'Thẻ của tôi', icon: <IdcardOutlined /> },
+      { to: '/resident/profile', label: 'Hồ sơ', icon: <UserOutlined /> },
+    ],
+  },
 ]
+
+type PillRect = { left: number; top: number; width: number; height: number }
 
 export function ResidentLayout() {
   const { user, logout } = useAuth()
+  const { lightsOn, toggleLights } = useLightTheme()
   const navigate = useNavigate()
   const location = useLocation()
+  const isMobile = useIsMobile()
   const { modal } = AntApp.useApp()
+
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem('bm_resident_sidebar_collapsed') === 'true',
+  )
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notificationOpen, setNotificationOpen] = useState(false)
+
+  const navRef = useRef<HTMLElement | null>(null)
+  const activePillRef = useRef<HTMLSpanElement | null>(null)
+  const prevPillRectRef = useRef<PillRect | null>(null)
+  const lastKnownPillRectRef = useRef<PillRect | null>(null)
+  const activeAnimRef = useRef<Animation | null>(null)
+  const flipRafRef = useRef<number | null>(null)
+
+  const drawerNavRef = useRef<HTMLDivElement | null>(null)
+  const drawerPillRef = useRef<HTMLSpanElement | null>(null)
+  const prevDrawerTopRef = useRef<number | null>(null)
+  const drawerAnimRef = useRef<Animation | null>(null)
+
   const { data } = useFetch<ResidentHome>('/resident/home')
   const { data: announcements } = useFetch<Announcement[]>('/resident/announcements')
+
+  const primaryApartment = data?.apartments?.[0]
+  const unreadCount = data?.unreadAnnouncements ?? 0
+
+  const pageTitle = useMemo(() => {
+    const key = Object.keys(routeTitles)
+      .filter(
+        (p) =>
+          p.startsWith('/resident') &&
+          (location.pathname === p || location.pathname.startsWith(`${p}/`)),
+      )
+      .sort((a, b) => b.length - a.length)[0]
+    return key ? routeTitles[key] : 'Cổng cư dân'
+  }, [location.pathname])
+
+  const measureActivePillRect = useCallback((): PillRect | null => {
+    const nav = navRef.current
+    const pill = activePillRef.current
+    if (!nav || !pill) return null
+    const rect = pill.getBoundingClientRect()
+    const navRect = nav.getBoundingClientRect()
+    if (rect.height < 16 || rect.width < 16) return null
+    return {
+      left: rect.left - navRect.left,
+      top: rect.top - navRect.top + nav.scrollTop,
+      width: rect.width,
+      height: rect.height,
+    }
+  }, [])
+
+  const captureActivePillRect = useCallback(() => {
+    const measured = measureActivePillRect()
+    if (measured) {
+      prevPillRectRef.current = measured
+      lastKnownPillRectRef.current = measured
+    }
+  }, [measureActivePillRect])
 
   useEffect(() => {
     setMobileOpen(false)
     setNotificationOpen(false)
-  }, [location.pathname])
+  }, [location.pathname, location.search])
+
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav || isMobile) return
+    const syncRect = () => {
+      const measured = measureActivePillRect()
+      if (measured) lastKnownPillRectRef.current = measured
+    }
+    syncRect()
+    const sider = nav.closest('aside')
+    sider?.addEventListener('transitionend', syncRect)
+    return () => sider?.removeEventListener('transitionend', syncRect)
+  }, [collapsed, isMobile, measureActivePillRect])
+
+  useLayoutEffect(() => {
+    if (flipRafRef.current !== null) {
+      window.cancelAnimationFrame(flipRafRef.current)
+      flipRafRef.current = null
+    }
+
+    if (!isMobile) {
+      const prevRect = prevPillRectRef.current ?? lastKnownPillRectRef.current
+      prevPillRectRef.current = null
+
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        const settled = measureActivePillRect()
+        if (settled) lastKnownPillRectRef.current = settled
+      } else {
+        const startFlip = (attemptsRemaining: number) => {
+          const pill = activePillRef.current
+          const nextRect = measureActivePillRect()
+          if (!pill || !nextRect) {
+            if (attemptsRemaining > 0) {
+              flipRafRef.current = window.requestAnimationFrame(() =>
+                startFlip(attemptsRemaining - 1),
+              )
+            }
+            return
+          }
+
+          lastKnownPillRectRef.current = nextRect
+          if (!prevRect) return
+
+          const dx = prevRect.left - nextRect.left
+          const dy = prevRect.top - nextRect.top
+          const sx = prevRect.width / nextRect.width
+          const sy = prevRect.height / nextRect.height
+          if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.02) return
+
+          activeAnimRef.current?.cancel()
+          activeAnimRef.current = pill.animate(
+            [
+              { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
+              { transform: 'translate3d(0, 0, 0) scale(1, 1)' },
+            ],
+            {
+              duration: TRANSITION_DURATION_MS,
+              easing: TRANSITION_EASING,
+            },
+          )
+        }
+
+        startFlip(4)
+      }
+    }
+
+    const prevDrawerTop = prevDrawerTopRef.current
+    prevDrawerTopRef.current = null
+    const drawerNav = drawerNavRef.current
+    const drawerPill = drawerPillRef.current
+    if (
+      prevDrawerTop !== null &&
+      drawerNav &&
+      drawerPill &&
+      !(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+      const nextTop =
+        drawerPill.getBoundingClientRect().top - drawerNav.getBoundingClientRect().top
+      const dy = prevDrawerTop - nextTop
+      if (Math.abs(dy) >= 1) {
+        drawerAnimRef.current?.cancel()
+        drawerAnimRef.current = drawerPill.animate(
+          [
+            { transform: `translate3d(0, ${dy}px, 0)` },
+            { transform: 'translate3d(0, 0, 0)' },
+          ],
+          {
+            duration: TRANSITION_DURATION_MS,
+            easing: TRANSITION_EASING,
+          },
+        )
+      }
+    }
+
+    return () => {
+      if (flipRafRef.current !== null) {
+        window.cancelAnimationFrame(flipRafRef.current)
+        flipRafRef.current = null
+      }
+    }
+  }, [location.pathname, location.search, isMobile, measureActivePillRect])
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev
+      localStorage.setItem('bm_resident_sidebar_collapsed', next ? 'true' : 'false')
+      return next
+    })
+  }
 
   const handleLogout = () => {
     modal.confirm({
@@ -43,6 +251,7 @@ export function ResidentLayout() {
       okButtonProps: { danger: true },
       onOk: async () => {
         await logout()
+        markBypassIntroOnce()
         navigate('/login', { replace: true })
       },
     })
@@ -56,70 +265,385 @@ export function ResidentLayout() {
 
   const notificationMenu = (
     <div style={{ width: 320, maxHeight: 360, overflowY: 'auto' }} className="bm-panel">
-      <div style={{ padding: '12px 14px', borderBottom: '1px solid #f0f1f4', fontWeight: 650, fontSize: 12 }}>Thông báo dành cho bạn</div>
+      <div
+        style={{
+          padding: '12px 14px',
+          borderBottom: '1px solid var(--bm-border)',
+          fontWeight: 650,
+          fontSize: 12,
+        }}
+      >
+        Thông báo dành cho bạn
+      </div>
       {(announcements ?? []).slice(0, 5).map((item) => (
-        <div key={item.id} className="bm-notification-item" style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => { setNotificationOpen(false); navigate('/resident/announcements') }}>
+        <div
+          key={item.id}
+          className="bm-notification-item"
+          style={{ padding: '10px 14px', cursor: 'pointer' }}
+          onClick={() => {
+            setNotificationOpen(false)
+            navigate('/resident/announcements')
+          }}
+        >
           <div style={{ fontSize: 11.5, fontWeight: 600 }}>{item.title}</div>
-          <div style={{ fontSize: 10, color: '#7C8492', marginTop: 2 }}>{dateTime(item.publishedAt)}</div>
+          <div style={{ fontSize: 10, color: '#7C8492', marginTop: 2 }}>
+            {dateTime(item.publishedAt)}
+          </div>
         </div>
       ))}
-      {!announcements?.length ? <div style={{ padding: 24, textAlign: 'center', color: '#7C8492', fontSize: 11 }}>Chưa có thông báo</div> : null}
+      {!announcements?.length ? (
+        <div style={{ padding: 24, textAlign: 'center', color: '#7C8492', fontSize: 11 }}>
+          Chưa có thông báo
+        </div>
+      ) : null}
+      <div
+        style={{
+          padding: '8px 14px',
+          textAlign: 'center',
+          borderTop: '1px solid var(--bm-border)',
+        }}
+      >
+        <Button
+          type="link"
+          size="small"
+          onClick={() => {
+            setNotificationOpen(false)
+            navigate('/resident/announcements')
+          }}
+        >
+          Xem tất cả
+        </Button>
+      </div>
     </div>
   )
 
+  const apartmentSummaryTitle = primaryApartment?.apartmentCode
+    ? `Căn hộ ${primaryApartment.apartmentCode}`
+    : 'Cổng thông tin cư dân'
+  const apartmentSummaryMeta = primaryApartment
+    ? `${primaryApartment.buildingCode ? `Tòa ${primaryApartment.buildingCode}` : 'Blue Moon'}${primaryApartment.floorNumber ? ` · Tầng ${primaryApartment.floorNumber}` : ''}`
+    : roleLabels.RESIDENT
+
+  const renderDesktopNavItem = (item: { to: string; label: string; icon: React.ReactNode }) => {
+    const showUnread = item.to === '/resident/announcements' && unreadCount > 0
+    const link = (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        onClick={captureActivePillRect}
+        className={({ isActive }) => `bm-resident-nav-link${isActive ? ' active' : ''}`}
+      >
+        {({ isActive }) => (
+          <>
+            {isActive ? (
+              <span ref={activePillRef} className="bm-nav-active-bg" aria-hidden="true" />
+            ) : null}
+            <span className="bm-nav-icon">
+              {showUnread && collapsed ? (
+                <Badge dot color="#F46B35" offset={[1, 1]}>
+                  {item.icon}
+                </Badge>
+              ) : (
+                item.icon
+              )}
+            </span>
+            <span className="bm-nav-label">{item.label}</span>
+            {showUnread && !collapsed ? (
+              <span className="bm-resident-nav-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+            ) : null}
+          </>
+        )}
+      </NavLink>
+    )
+
+    return collapsed ? (
+      <Tooltip key={item.to} title={item.label} placement="right">
+        {link}
+      </Tooltip>
+    ) : (
+      link
+    )
+  }
+
   return (
     <div className="bm-resident-shell">
-      <header className="bm-resident-header">
-        <div className="bm-resident-header-inner">
-          <div className="bm-brand" style={{ height: 'auto', border: 0, padding: 0, minHeight: 0 }} onClick={() => navigate('/resident/home')} role="button" tabIndex={0}>
-            <span className="bm-brand-mark"><span style={{ fontSize: 20, lineHeight: 1 }}>◑</span></span>
-            <div>
-              <div className="bm-brand-name">Blue <span>Moon</span></div>
+      {!isMobile ? (
+        <aside
+          className={`bm-resident-sider${collapsed ? ' is-collapsed' : ''}`}
+          aria-label="Điều hướng cư dân"
+        >
+          <div
+            className="bm-brand bm-resident-brand"
+            onClick={() => navigate('/')}
+            role="button"
+            tabIndex={0}
+            title="Trang chủ Blue Moon"
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate('/')}
+          >
+            <span className="bm-brand-mark">
+              <span style={{ fontSize: 20, lineHeight: 1 }}>◐</span>
+            </span>
+            <div className="bm-resident-brand-text">
+              <div className="bm-brand-name">
+                Blue <span>Moon</span>
+              </div>
               <div className="bm-brand-sub">Resident Portal</div>
             </div>
           </div>
 
-          <nav className="bm-resident-nav">
-            {items.map((item) => (
-              <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? 'active' : '')}>{item.label}</NavLink>
+          <div className="bm-resident-apt-wrap">
+            {collapsed ? (
+              <Tooltip
+                title={`${apartmentSummaryTitle} · ${apartmentSummaryMeta}`}
+                placement="right"
+              >
+                <div className="bm-resident-apt-card is-compact">
+                  <ApartmentOutlined />
+                </div>
+              </Tooltip>
+            ) : (
+              <div className="bm-resident-apt-card">
+                <div className="bm-resident-apt-icon">
+                  <ApartmentOutlined />
+                </div>
+                <div className="bm-resident-apt-info">
+                  <div className="bm-resident-apt-code">{apartmentSummaryTitle}</div>
+                  <div className="bm-resident-apt-meta">{apartmentSummaryMeta}</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <nav ref={navRef} className="bm-resident-sider-nav" id="tour-resident-nav">
+            {navSections.map((section) => (
+              <div key={section.key} className="bm-resident-nav-group">
+                {!collapsed ? (
+                  <div className="bm-resident-nav-section">{section.title}</div>
+                ) : (
+                  <div className="bm-resident-nav-divider" aria-hidden="true" />
+                )}
+                {section.items.map(renderDesktopNavItem)}
+              </div>
             ))}
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
-            <button type="button" className="bm-icon-btn" onClick={() => setMobileOpen((v) => !v)} aria-label="Mở menu">
-              <MenuOutlined />
-            </button>
-            <Dropdown open={notificationOpen} onOpenChange={setNotificationOpen} trigger={['click']} popupRender={() => notificationMenu}>
-              <button type="button" className="bm-icon-btn" aria-label="Thông báo">
-                <Badge count={data?.unreadAnnouncements ?? 0} size="small" offset={[-2, 2]}><BellOutlined /></Badge>
-              </button>
-            </Dropdown>
-            <Dropdown menu={{ items: userMenu, onClick: ({ key }) => { if (key === 'profile') navigate('/resident/profile'); if (key === 'logout') handleLogout() } }} trigger={['click']}>
-              <div className="bm-header-user">
-                <Avatar size={34} style={{ background: 'linear-gradient(145deg,#0F5964,#147886)', fontSize: 12, fontWeight: 700 }}>{fullNameInitials(user?.fullName)}</Avatar>
-                <div>
-                  <div className="bm-header-user-name">{user?.fullName}</div>
-                  <div className="bm-header-user-role">{data?.apartments?.[0]?.apartmentCode ? `Căn hộ ${data.apartments[0].apartmentCode}` : roleLabels.RESIDENT}</div>
+          <div className="bm-sidebar-footer">
+            {collapsed ? (
+              <Tooltip
+                title="Cần hỗ trợ? Hotline 1900 6868 · support@bluemoon.vn"
+                placement="right"
+              >
+                <div className="bm-sidebar-card is-compact">
+                  <QuestionCircleOutlined />
                 </div>
-                <DownOutlined style={{ fontSize: 9, color: '#8A919E' }} />
+              </Tooltip>
+            ) : (
+              <div className="bm-sidebar-card">
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 12,
+                    fontWeight: 650,
+                  }}
+                >
+                  <QuestionCircleOutlined /> Cần hỗ trợ?
+                </div>
+                <p>Hotline 1900 6868 · support@bluemoon.vn</p>
               </div>
-            </Dropdown>
+            )}
+          </div>
+        </aside>
+      ) : null}
+
+      <div className={`bm-resident-main${!isMobile && collapsed ? ' sider-collapsed' : ''}`}>
+        <header className="bm-resident-header">
+          <div className="bm-resident-header-inner">
+            <div className="bm-resident-header-left">
+              {isMobile ? (
+                <button
+                  type="button"
+                  className="bm-icon-btn"
+                  onClick={() => setMobileOpen((value) => !value)}
+                  aria-label="Mở menu"
+                  id="resident-mobile-menu"
+                >
+                  <MenuOutlined />
+                </button>
+              ) : (
+                <Tooltip title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
+                  <button
+                    type="button"
+                    className="bm-icon-btn"
+                    onClick={toggleCollapsed}
+                    aria-label={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+                  >
+                    {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                  </button>
+                </Tooltip>
+              )}
+
+              <div className="bm-breadcrumb">
+                <div className="bm-breadcrumb-title">{pageTitle}</div>
+                <div className="bm-breadcrumb-path">Blue Moon · Cổng cư dân / {pageTitle}</div>
+              </div>
+            </div>
+
+            <div className="bm-header-actions">
+              <Tooltip title={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}>
+                <button
+                  type="button"
+                  className="bm-icon-btn"
+                  onClick={toggleLights}
+                  aria-label={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}
+                >
+                  {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#F46B35' }} />}
+                </button>
+              </Tooltip>
+
+              <Dropdown
+                open={notificationOpen}
+                onOpenChange={setNotificationOpen}
+                trigger={['click']}
+                popupRender={() => notificationMenu}
+              >
+                <button
+                  type="button"
+                  className="bm-icon-btn"
+                  id="tour-notifications"
+                  aria-label="Thông báo"
+                >
+                  <Badge count={unreadCount} size="small" offset={[-2, 2]}>
+                    <BellOutlined style={{ color: '#F46B35' }} />
+                  </Badge>
+                </button>
+              </Dropdown>
+
+              <Dropdown
+                menu={{
+                  items: userMenu,
+                  onClick: ({ key }) => {
+                    if (key === 'profile') navigate('/resident/profile')
+                    if (key === 'logout') handleLogout()
+                  },
+                }}
+                trigger={['click']}
+              >
+                <div className="bm-header-user">
+                  <Avatar
+                    size={34}
+                    style={{
+                      background: 'linear-gradient(145deg,#0F5964,#147886)',
+                      fontSize: 12,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {fullNameInitials(user?.fullName)}
+                  </Avatar>
+                  <div>
+                    <div className="bm-header-user-name">{user?.fullName}</div>
+                    <div className="bm-header-user-role">
+                      {primaryApartment?.apartmentCode
+                        ? `Căn hộ ${primaryApartment.apartmentCode}`
+                        : roleLabels.RESIDENT}
+                    </div>
+                  </div>
+                  <DownOutlined style={{ fontSize: 9, color: '#8A919E' }} />
+                </div>
+              </Dropdown>
+            </div>
+          </div>
+        </header>
+
+        <main className="bm-resident-content">
+          <ResidentRouteTransition />
+        </main>
+      </div>
+
+      <Drawer
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="bm-brand-mark" style={{ width: 30, height: 30, fontSize: 16 }}>
+              ◐
+            </span>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.15 }}>
+                Blue <span style={{ color: 'var(--bm-primary)' }}>Moon</span>
+              </div>
+              <div style={{ fontSize: 10, color: 'var(--bm-muted)', fontWeight: 500 }}>
+                Resident Portal
+              </div>
+            </div>
+          </div>
+        }
+        placement="left"
+        size={276}
+      >
+        <div className="bm-resident-apt-card is-drawer">
+          <div className="bm-resident-apt-icon">
+            <ApartmentOutlined />
+          </div>
+          <div className="bm-resident-apt-info">
+            <div className="bm-resident-apt-code">{apartmentSummaryTitle}</div>
+            <div className="bm-resident-apt-meta">{apartmentSummaryMeta}</div>
           </div>
         </div>
-      </header>
 
-      <main className="bm-resident-content"><Outlet /></main>
-
-      <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} title="Blue Moon" placement="left" size={270}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {items.map((item) => (
-            <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)}
-              style={({ isActive }) => ({ padding: '10px 12px', borderRadius: 8, fontSize: 13, color: isActive ? '#E85D2A' : '#5D6573', background: isActive ? '#FFF0E9' : 'transparent', fontWeight: isActive ? 650 : 500, textDecoration: 'none' })}>
-              {item.label}
-            </NavLink>
+        <div ref={drawerNavRef} className="bm-resident-drawer-nav" id={isMobile ? 'tour-resident-nav' : undefined}>
+          {navSections.map((section) => (
+            <div key={section.key} className="bm-resident-drawer-group">
+              <div className="bm-resident-drawer-section">{section.title}</div>
+              {section.items.map((item) => {
+                const showUnread = item.to === '/resident/announcements' && unreadCount > 0
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => {
+                      if (drawerNavRef.current && drawerPillRef.current) {
+                        prevDrawerTopRef.current =
+                          drawerPillRef.current.getBoundingClientRect().top -
+                          drawerNavRef.current.getBoundingClientRect().top
+                      }
+                      setMobileOpen(false)
+                    }}
+                    className={({ isActive }) =>
+                      `bm-resident-drawer-link${isActive ? ' active' : ''}`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive ? (
+                          <span
+                            ref={drawerPillRef}
+                            className="bm-nav-active-bg"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        <span className="bm-resident-drawer-icon">{item.icon}</span>
+                        <span style={{ flex: 1 }}>{item.label}</span>
+                        {showUnread ? (
+                          <span className="bm-resident-nav-badge">
+                            {unreadCount > 99 ? '99+' : unreadCount}
+                          </span>
+                        ) : null}
+                      </>
+                    )}
+                  </NavLink>
+                )
+              })}
+            </div>
           ))}
         </div>
-        <div style={{ marginTop: 20 }}><Button danger block onClick={handleLogout}>Đăng xuất</Button></div>
+
+        <div style={{ marginTop: 20 }}>
+          <Button danger block icon={<LogoutOutlined />} onClick={handleLogout}>
+            Đăng xuất
+          </Button>
+        </div>
       </Drawer>
     </div>
   )
