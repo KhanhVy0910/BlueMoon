@@ -26,6 +26,7 @@ export function LoginModalCard({
     const [form] = Form.useForm()
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [selectedRole, setSelectedRole] = useState<string | null>(null)
 
     const savedUsername =
         typeof window !== 'undefined' ? localStorage.getItem(REMEMBER_USERNAME_KEY) ?? '' : ''
@@ -155,6 +156,22 @@ export function LoginModalCard({
                     </Button>
                 </Form>
 
+                {selectedRole === 'resident' ? (
+                    <div
+                        style={{
+                            textAlign: 'center',
+                            marginTop: 14,
+                            fontSize: 12.5,
+                            color: 'rgba(203, 224, 234, 0.85)',
+                        }}
+                    >
+                        Chưa có tài khoản cư dân?{' '}
+                        <Link to="/register" className="bm-login-forgot">
+                            Đăng ký ngay
+                        </Link>
+                    </div>
+                ) : null}
+
                 <div className="bm-demo-accounts bm-demo-accounts--dark">
                     <div className="bm-demo-accounts-head">
                         <span>Tài khoản demo · mật khẩu chung 123456</span>
@@ -165,9 +182,10 @@ export function LoginModalCard({
                                 type="button"
                                 key={account.username}
                                 className="bm-demo-chip"
-                                onClick={() =>
+                                onClick={() => {
+                                    setSelectedRole(account.username)
                                     form.setFieldsValue({ username: account.username, password: '123456' })
-                                }
+                                }}
                             >
                                 {account.label}
                             </button>

@@ -19,6 +19,18 @@ public class UserAccount extends BaseEntity {
     public Long roleId;
     @Column(name = "is_locked", nullable = false)
     public boolean locked = false;
+    @Column(name = "approval_status", nullable = false)
+    public String approvalStatus = "APPROVED";
+    @Column(name = "requested_apartment_code")
+    public String requestedApartmentCode;
+    @Column(name = "requested_id_number")
+    public String requestedIdNumber;
+    @Column(name = "rejection_reason")
+    public String rejectionReason;
+    @Column(name = "approved_by")
+    public Long approvedBy;
+    @Column(name = "approved_at")
+    public LocalDateTime approvedAt;
     @Column(name = "last_login_at")
     public LocalDateTime lastLoginAt;
     @Column(name = "created_at", nullable = false)
