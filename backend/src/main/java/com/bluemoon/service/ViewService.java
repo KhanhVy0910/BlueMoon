@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -91,11 +92,73 @@ public class ViewService {
 
     public Map<String, Object> userView(UserAccount u) {
         Role role = u.roleId == null ? null : roleRepository.findById(u.roleId).orElse(null);
+        Resident linked = residentRepository.findByUserId(u.id).orElse(null);
+        String approvalStatus = u.approvalStatus == null ? "APPROVED" : u.approvalStatus;
+        Map<String, Object> matchedResident = "PENDING".equals(approvalStatus) ? matchResidentForPendingUser(u) : null;
         return Common.map(
                 "id", u.id, "username", u.username, "email", u.email, "fullName", u.fullName,
                 "phone", u.phone, "role", role == null ? "" : role.code,
                 "roleId", u.roleId, "isLocked", u.locked,
+                "approvalStatus", approvalStatus,
+                "requestedApartmentCode", u.requestedApartmentCode,
+                "requestedIdNumber", u.requestedIdNumber,
+                "rejectionReason", u.rejectionReason,
+                "approvedBy", u.approvedBy, "approvedAt", u.approvedAt,
+                "residentId", linked == null ? null : linked.id,
+                "residentCode", linked == null ? null : linked.residentCode,
+                "residentName", linked == null ? null : linked.fullName,
+                "matchedResident", matchedResident,
                 "createdAt", u.createdAt, "lastLoginAt", u.lastLoginAt);
+    }
+
+    private Map<String, Object> matchResidentForPendingUser(UserAccount u) {
+        Resident matched = null;
+        if (u.requestedIdNumber != null && !u.requestedIdNumber.isBlank()) {
+            matched = residentRepository.findByIdNumber(u.requestedIdNumber.trim()).orElse(null);
+        }
+        if (matched == null) {
+            for (Resident r : residentRepository.findAllByOrderByFullNameAsc()) {
+                boolean phoneMatch = u.phone != null && !u.phone.isBlank()
+                        && r.phone != null && u.phone.trim().equals(r.phone.trim());
+                boolean emailMatch = u.email != null && !u.email.isBlank()
+                        && r.email != null && u.email.trim().equalsIgnoreCase(r.email.trim());
+                if (phoneMatch || emailMatch) {
+                    matched = r;
+                    break;
+                }
+            }
+        }
+        if (matched == null) return null;
+
+        Household h = matched.householdId == null ? null : householdRepository.findById(matched.householdId).orElse(null);
+        Apartment a = h == null ? null : apartmentRepository.findById(h.apartmentId).orElse(null);
+        String apartmentCode = a == null ? "" : a.apartmentCode;
+
+        List<String> warnings = new ArrayList<>();
+        if (matched.userId != null) {
+            warnings.add("Hồ sơ cư dân này đã được liên kết với một tài khoản khác");
+        }
+        if (u.phone != null && !u.phone.isBlank() && matched.phone != null && !matched.phone.isBlank()
+                && !u.phone.trim().equals(matched.phone.trim())) {
+            warnings.add("SĐT đăng ký khác hồ sơ cư dân (" + matched.phone + ")");
+        }
+        if (u.email != null && !u.email.isBlank() && matched.email != null && !matched.email.isBlank()
+                && !u.email.trim().equalsIgnoreCase(matched.email.trim())) {
+            warnings.add("Email đăng ký khác hồ sơ cư dân (" + matched.email + ")");
+        }
+        if (u.requestedApartmentCode != null && !u.requestedApartmentCode.isBlank()
+                && !apartmentCode.isBlank()
+                && !u.requestedApartmentCode.trim().equalsIgnoreCase(apartmentCode)) {
+            warnings.add("Mã căn hộ khai báo khác hồ sơ cư dân (" + apartmentCode + ")");
+        }
+
+        return Common.map(
+                "id", matched.id, "residentCode", matched.residentCode,
+                "fullName", matched.fullName, "idNumber", matched.idNumber,
+                "phone", matched.phone, "email", matched.email,
+                "apartmentCode", apartmentCode,
+                "alreadyLinked", matched.userId != null,
+                "warnings", warnings);
     }
 
     public Map<String, Object> buildingView(Building b) {

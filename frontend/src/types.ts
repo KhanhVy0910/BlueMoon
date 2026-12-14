@@ -1,5 +1,19 @@
 export type Role = 'ADMIN' | 'ACCOUNTANT' | 'RESIDENT'
 
+export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
+export interface MatchedResident {
+  id: number
+  residentCode: string
+  fullName: string
+  idNumber?: string
+  phone?: string
+  email?: string
+  apartmentCode?: string
+  alreadyLinked: boolean
+  warnings: string[]
+}
+
 export interface User {
   id: number
   username: string
@@ -9,6 +23,16 @@ export interface User {
   role: Role
   roleId?: number
   isLocked?: boolean
+  approvalStatus?: ApprovalStatus
+  requestedApartmentCode?: string
+  requestedIdNumber?: string
+  rejectionReason?: string
+  approvedBy?: number
+  approvedAt?: string
+  residentId?: number
+  residentCode?: string
+  residentName?: string
+  matchedResident?: MatchedResident | null
   createdAt?: string
   lastLoginAt?: string
 }

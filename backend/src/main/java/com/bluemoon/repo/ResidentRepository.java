@@ -12,4 +12,6 @@ public interface ResidentRepository extends JpaRepository<Resident, Long> {
     List<Resident> findByHouseholdId(Long householdId);
     List<Resident> findAllByOrderByFullNameAsc();
     boolean existsByIdNumber(String idNumber);
+    Optional<Resident> findByIdNumber(String idNumber);
+    List<Resident> findByUserIdIsNullOrderByFullNameAsc();
 }

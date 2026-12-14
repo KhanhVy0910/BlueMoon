@@ -52,6 +52,11 @@ public class AuthController {
     public record LoginRequest(String username, String password) {
     }
 
+    public record RegisterRequest(String username, String email, String password,
+                                  String fullName, String phone,
+                                  String apartmentCode, String idNumber) {
+    }
+
     public record ChangePasswordRequest(String oldPassword, String newPassword) {
     }
 
@@ -75,6 +80,17 @@ public class AuthController {
         if (user == null || !passwordEncoder.matches(request.password(), user.passwordHash)) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Tên đăng nhập hoặc mật khẩu không chính xác");
         }
+        if ("PENDING".equals(user.approvalStatus)) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Tài khoản của bạn đang chờ quản trị viên phê duyệt.");
+        }
+        if ("REJECTED".equals(user.approvalStatus)) {
+            String reason = (user.rejectionReason != null && !user.rejectionReason.isBlank())
+                    ? " Lý do: " + user.rejectionReason
+                    : "";
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Yêu cầu đăng ký tài khoản đã bị từ chối." + reason);
+        }
         if (user.locked) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Tài khoản đã bị khóa. Vui lòng liên hệ ban quản trị.");
         }
@@ -86,6 +102,60 @@ public class AuthController {
         String token = jwtService.generate(user, role.code);
         return Common.map("token", token, "user", viewService.userView(user),
                 "redirect", redirectForRole(role.code));
+    }
+
+    @PostMapping("/register")
+    public Map<String, Object> register(@RequestBody RegisterRequest request) {
+        String username = request.username() == null ? "" : request.username().trim();
+        String email = request.email() == null ? "" : request.email().trim();
+        String fullName = request.fullName() == null ? "" : request.fullName().trim();
+        String password = request.password() == null ? "" : request.password();
+        String phone = request.phone() == null ? null : request.phone().trim();
+        String apartmentCode = request.apartmentCode() == null ? null : request.apartmentCode().trim();
+        String idNumber = request.idNumber() == null ? null : request.idNumber().trim();
+
+        if (username.isBlank() || email.isBlank() || fullName.isBlank()) {
+            throw ApiException.badRequest("Vui lòng nhập đầy đủ họ tên, tên đăng nhập và email");
+        }
+        if (username.contains(" ")) {
+            throw ApiException.badRequest("Tên đăng nhập không được chứa khoảng trắng");
+        }
+        if (!email.contains("@") || !email.contains(".")) {
+            throw ApiException.badRequest("Email không hợp lệ");
+        }
+        if (password.length() < 6) {
+            throw ApiException.badRequest("Mật khẩu phải có ít nhất 6 ký tự");
+        }
+        if (userRepository.existsByUsernameIgnoreCase(username)) {
+            throw ApiException.conflict("Tên đăng nhập đã tồn tại");
+        }
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw ApiException.conflict("Email đã được sử dụng");
+        }
+
+        Role residentRole = roleRepository.findByCode("RESIDENT")
+                .orElseThrow(() -> ApiException.badRequest("Không tìm thấy vai trò cư dân trong hệ thống"));
+
+        UserAccount user = new UserAccount();
+        user.username = username;
+        user.email = email;
+        user.fullName = fullName;
+        user.phone = (phone == null || phone.isBlank()) ? null : phone;
+        user.roleId = residentRole.id;
+        user.passwordHash = passwordEncoder.encode(password);
+        user.locked = false;
+        user.approvalStatus = "PENDING";
+        user.requestedApartmentCode = (apartmentCode == null || apartmentCode.isBlank()) ? null : apartmentCode;
+        user.requestedIdNumber = (idNumber == null || idNumber.isBlank()) ? null : idNumber;
+        user.createdAt = LocalDateTime.now();
+        user.updatedAt = LocalDateTime.now();
+        userRepository.save(user);
+
+        auditService.log(user.id, "Đăng ký tài khoản cư dân", "AUTH", user.id,
+                "Gửi yêu cầu đăng ký tài khoản " + user.username + " (chờ duyệt)");
+
+        return Common.map("message",
+                "Đăng ký thành công! Tài khoản của bạn đang chờ quản trị viên phê duyệt.");
     }
 
     @GetMapping("/me")

@@ -1,9 +1,11 @@
 package com.bluemoon.web;
 
 import com.bluemoon.domain.AuditLog;
+import com.bluemoon.domain.Resident;
 import com.bluemoon.domain.Role;
 import com.bluemoon.domain.UserAccount;
 import com.bluemoon.repo.AuditLogRepository;
+import com.bluemoon.repo.ResidentRepository;
 import com.bluemoon.repo.RoleRepository;
 import com.bluemoon.repo.UserAccountRepository;
 import com.bluemoon.security.AuthUser;
@@ -13,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -25,16 +28,19 @@ import java.util.Map;
 public class AdminController {
     private final UserAccountRepository userRepository;
     private final RoleRepository roleRepository;
+    private final ResidentRepository residentRepository;
     private final AuditLogRepository auditLogRepository;
     private final PasswordEncoder passwordEncoder;
     private final ViewService viewService;
     private final AuditService auditService;
 
     public AdminController(UserAccountRepository userRepository, RoleRepository roleRepository,
-                           AuditLogRepository auditLogRepository, PasswordEncoder passwordEncoder,
-                           ViewService viewService, AuditService auditService) {
+                           ResidentRepository residentRepository, AuditLogRepository auditLogRepository,
+                           PasswordEncoder passwordEncoder, ViewService viewService,
+                           AuditService auditService) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
+        this.residentRepository = residentRepository;
         this.auditLogRepository = auditLogRepository;
         this.passwordEncoder = passwordEncoder;
         this.viewService = viewService;
@@ -51,12 +57,21 @@ public class AdminController {
     public record ResetPasswordRequest(String password) {
     }
 
+    public record ApproveRequest(Long residentId) {
+    }
+
+    public record RejectRequest(String reason) {
+    }
+
     @GetMapping("/users")
     public List<Map<String, Object>> users(@RequestParam(required = false) String search,
-                                           @RequestParam(required = false) String role) {
+                                           @RequestParam(required = false) String role,
+                                           @RequestParam(required = false) String approvalStatus) {
         return userRepository.findAllByOrderByIdAsc().stream()
                 .map(viewService::userView)
                 .filter(u -> role == null || role.isBlank() || role.equals(u.get("role")))
+                .filter(u -> approvalStatus == null || approvalStatus.isBlank()
+                        || approvalStatus.equals(u.get("approvalStatus")))
                 .filter(u -> search == null || search.isBlank()
                         || String.valueOf(u.get("fullName")).toLowerCase().contains(search.toLowerCase())
                         || String.valueOf(u.get("username")).toLowerCase().contains(search.toLowerCase()))
@@ -154,6 +169,67 @@ public class AdminController {
         auditService.log(authUser.id(), "Đặt lại mật khẩu người dùng", "USER", user.id,
                 "Đặt lại mật khẩu cho " + user.username);
         return Common.map("message", "Đặt lại mật khẩu thành công");
+    }
+
+    @GetMapping("/users/unlinked-residents")
+    public List<Map<String, Object>> unlinkedResidents() {
+        return residentRepository.findByUserIdIsNullOrderByFullNameAsc().stream()
+                .map(viewService::residentView)
+                .toList();
+    }
+
+    @PatchMapping("/users/{id}/approve")
+    @Transactional
+    public Map<String, Object> approveUser(@AuthenticationPrincipal AuthUser authUser,
+                                           @PathVariable Long id,
+                                           @RequestBody(required = false) ApproveRequest request) {
+        UserAccount user = userRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy tài khoản"));
+        if (!"PENDING".equals(user.approvalStatus)) {
+            throw ApiException.badRequest("Tài khoản này không ở trạng thái chờ duyệt");
+        }
+        String linkNote = "";
+        if (request != null && request.residentId() != null) {
+            Resident resident = residentRepository.findById(request.residentId())
+                    .orElseThrow(() -> ApiException.notFound("Không tìm thấy hồ sơ cư dân"));
+            if (resident.userId != null) {
+                throw ApiException.conflict("Hồ sơ cư dân này đã được liên kết với tài khoản khác");
+            }
+            resident.userId = user.id;
+            resident.updatedAt = LocalDateTime.now();
+            residentRepository.save(resident);
+            linkNote = " và liên kết cư dân " + resident.residentCode;
+        }
+        user.approvalStatus = "APPROVED";
+        user.rejectionReason = null;
+        user.approvedBy = authUser.id();
+        user.approvedAt = LocalDateTime.now();
+        user.updatedAt = LocalDateTime.now();
+        userRepository.save(user);
+        auditService.log(authUser.id(), "Phê duyệt tài khoản cư dân", "USER", user.id,
+                "Duyệt tài khoản " + user.username + linkNote);
+        return viewService.userView(user);
+    }
+
+    @PatchMapping("/users/{id}/reject")
+    public Map<String, Object> rejectUser(@AuthenticationPrincipal AuthUser authUser,
+                                          @PathVariable Long id,
+                                          @RequestBody(required = false) RejectRequest request) {
+        UserAccount user = userRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy tài khoản"));
+        if (!"PENDING".equals(user.approvalStatus)) {
+            throw ApiException.badRequest("Tài khoản này không ở trạng thái chờ duyệt");
+        }
+        String reason = (request == null || request.reason() == null) ? "" : request.reason().trim();
+        user.approvalStatus = "REJECTED";
+        user.rejectionReason = reason.isBlank() ? null : reason;
+        user.approvedBy = authUser.id();
+        user.approvedAt = LocalDateTime.now();
+        user.updatedAt = LocalDateTime.now();
+        userRepository.save(user);
+        auditService.log(authUser.id(), "Từ chối tài khoản cư dân", "USER", user.id,
+                "Từ chối tài khoản " + user.username + (reason.isBlank() ? "" : " - Lý do: " + reason));
+        return viewService.userView(user);
     }
 
     @GetMapping("/roles")
