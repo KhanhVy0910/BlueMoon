@@ -68,6 +68,7 @@ export function AdminLayout() {
   useEffect(() => setMobileOpen(false), [location.pathname, location.search])
 
   const sidebarVisible = isMobile ? mobileOpen : pinnedOpen || hoverOpen
+  const sidebarCollapsed = !isMobile && !sidebarVisible
 
   const measureActivePillRect = useCallback(() => {
     const nav = adminNavRef.current
@@ -100,8 +101,13 @@ export function AdminLayout() {
       if (measured) lastKnownPillRectRef.current = measured
     }
     syncRect()
+    const sider = nav.closest('aside')
     nav.addEventListener('transitionend', syncRect)
-    return () => nav.removeEventListener('transitionend', syncRect)
+    sider?.addEventListener('transitionend', syncRect)
+    return () => {
+      nav.removeEventListener('transitionend', syncRect)
+      sider?.removeEventListener('transitionend', syncRect)
+    }
   }, [sidebarVisible, openGroups, hoveredGroup, measureActivePillRect])
 
   useLayoutEffect(() => {
@@ -267,7 +273,7 @@ export function AdminLayout() {
   const renderNavItem = (item: { key: string; label: string; path: string; roles: string[]; icon?: string }) => {
     if (!user || !item.roles.includes(user.role)) return null
     const active = location.pathname === item.path
-    return (
+    const link = (
       <Link
         key={item.key}
         to={item.path}
@@ -283,11 +289,18 @@ export function AdminLayout() {
         <span className="bm-nav-label">{item.label}</span>
       </Link>
     )
+    return sidebarCollapsed ? (
+      <Tooltip key={item.key} title={item.label} placement="right">
+        {link}
+      </Tooltip>
+    ) : (
+      link
+    )
   }
 
   const renderSidebar = () => (
     <aside
-      className={`bm-sider ${sidebarVisible ? 'sider-open' : 'sider-hidden'} ${pinnedOpen && !isMobile ? 'sider-pinned' : ''} ${isMobile && mobileOpen ? 'mobile-open' : ''}`}
+      className={`bm-sider ${sidebarVisible ? 'sider-open' : 'sider-collapsed'} ${pinnedOpen && !isMobile ? 'sider-pinned' : ''} ${isMobile && mobileOpen ? 'mobile-open' : ''}`}
       onMouseEnter={handleEdgeEnter}
       onMouseLeave={handleSidebarLeave}
     >
@@ -308,46 +321,72 @@ export function AdminLayout() {
         </div>
       </div>
       <nav ref={adminNavRef} className="bm-nav">
-        <div className="bm-nav-section">Main menu</div>
+        {!sidebarCollapsed ? (
+          <div className="bm-nav-section">Main menu</div>
+        ) : (
+          <div className="bm-nav-divider" aria-hidden="true" />
+        )}
         {navigation.map((group) => {
           if (!user || !group.roles.includes(user.role)) return null
           if (group.children) {
             const visible = group.children.filter((c) => user && c.roles.includes(user.role))
             if (!visible.length) return null
             const groupActive = visible.some((child) => location.pathname === child.path)
-            const isOpen = Boolean(openGroups[group.key] || hoveredGroup === group.key)
+            const isOpen = !sidebarCollapsed && Boolean(openGroups[group.key] || hoveredGroup === group.key)
+            const groupHead = (
+              <button
+                type="button"
+                className={`bm-nav-group-head${sidebarCollapsed && groupActive ? ' active' : ''}`}
+                onClick={() => {
+                  if (sidebarCollapsed) {
+                    const firstPath = visible[0]?.path
+                    if (firstPath) {
+                      captureActivePillRect()
+                      navigate(firstPath)
+                    }
+                    return
+                  }
+                  setOpenGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] }))
+                }}
+              >
+                {sidebarCollapsed && groupActive ? (
+                  <span ref={activePillRef} className="bm-nav-active-bg" aria-hidden="true" />
+                ) : null}
+                <span className="bm-nav-icon" style={{ color: groupActive ? '#F46B35' : undefined }}>
+                  {iconMap[group.icon ?? '']}
+                </span>
+                <span
+                  className="bm-nav-label"
+                  style={{
+                    color: groupActive ? '#FFFFFF' : undefined,
+                    fontWeight: groupActive ? 650 : 500,
+                  }}
+                >
+                  {group.label}
+                </span>
+                <span className={`bm-nav-arrow ${isOpen ? 'open' : ''}`}>
+                  <CaretRightOutlined />
+                </span>
+              </button>
+            )
             return (
               <div
                 className="bm-nav-group"
                 key={group.key}
-                onMouseEnter={() => setHoveredGroup(group.key)}
+                onMouseEnter={() => {
+                  if (!sidebarCollapsed) setHoveredGroup(group.key)
+                }}
                 onMouseLeave={() =>
                   setHoveredGroup((prev) => (prev === group.key ? null : prev))
                 }
               >
-                <button
-                  type="button"
-                  className="bm-nav-group-head"
-                  onClick={() =>
-                    setOpenGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] }))
-                  }
-                >
-                  <span className="bm-nav-icon" style={{ color: groupActive ? '#F46B35' : undefined }}>
-                    {iconMap[group.icon ?? '']}
-                  </span>
-                  <span
-                    className="bm-nav-label"
-                    style={{
-                      color: groupActive ? '#FFFFFF' : undefined,
-                      fontWeight: groupActive ? 650 : 500,
-                    }}
-                  >
-                    {group.label}
-                  </span>
-                  <span className={`bm-nav-arrow ${isOpen ? 'open' : ''}`}>
-                    <CaretRightOutlined />
-                  </span>
-                </button>
+                {sidebarCollapsed ? (
+                  <Tooltip title={group.label} placement="right">
+                    {groupHead}
+                  </Tooltip>
+                ) : (
+                  groupHead
+                )}
                 <div className={`bm-subnav ${isOpen ? 'open' : ''}`}>
                   <div className="bm-subnav-inner">
                     {visible.map((child) => renderNavItem(child))}
@@ -360,35 +399,36 @@ export function AdminLayout() {
         })}
         {systemNavigation.some((item) => user && item.roles.includes(user.role)) ? (
           <>
-            <div className="bm-nav-section" style={{ marginTop: 10 }}>System</div>
+            {!sidebarCollapsed ? (
+              <div className="bm-nav-section" style={{ marginTop: 10 }}>System</div>
+            ) : (
+              <div className="bm-nav-divider" aria-hidden="true" />
+            )}
             {systemNavigation.map((item) => renderNavItem(item))}
           </>
         ) : null}
       </nav>
       <div className="bm-sidebar-footer">
-        <div className="bm-sidebar-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 650 }}>
-            <QuestionCircleOutlined /> Cần hỗ trợ?
+        {sidebarCollapsed ? (
+          <Tooltip title="Cần hỗ trợ? Hotline 1900 6868 · support@bluemoon.vn" placement="right">
+            <div className="bm-sidebar-card is-compact">
+              <QuestionCircleOutlined />
+            </div>
+          </Tooltip>
+        ) : (
+          <div className="bm-sidebar-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 650 }}>
+              <QuestionCircleOutlined /> Cần hỗ trợ?
+            </div>
+            <p>Hotline 1900 6868 · support@bluemoon.vn</p>
           </div>
-          <p>Hotline 1900 6868 · support@bluemoon.vn</p>
-        </div>
+        )}
       </div>
     </aside>
   )
 
   return (
     <div className="bm-shell">
-      {/* Left edge hover trigger to slide out sidebar on desktop */}
-      {!isMobile && !sidebarVisible ? (
-        <div
-          className="bm-sider-edge-trigger"
-          onMouseEnter={handleEdgeEnter}
-          aria-hidden="true"
-        >
-          <span className="bm-sider-edge-pill" />
-        </div>
-      ) : null}
-
       {renderSidebar()}
       {isMobile && mobileOpen ? (
         <div
@@ -397,14 +437,14 @@ export function AdminLayout() {
         />
       ) : null}
 
-      <div className={`bm-main ${pinnedOpen && !isMobile ? 'with-sider' : ''}`}>
+      <div className={`bm-main ${!isMobile ? (pinnedOpen ? 'with-sider' : 'with-sider-collapsed') : ''}`}>
         <header className="bm-header">
           <button
             type="button"
             className="bm-icon-btn"
             onClick={() => (isMobile ? setMobileOpen((v) => !v) : togglePinnedSidebar())}
-            aria-label={sidebarVisible ? 'Đóng menu chính' : 'Mở menu chính'}
-            title={pinnedOpen ? 'Thu gọn menu tự động' : 'Ghim mở menu chính'}
+            aria-label={isMobile ? (mobileOpen ? 'Đóng menu chính' : 'Mở menu chính') : pinnedOpen ? 'Thu gọn menu sang icon' : 'Mở rộng menu chính'}
+            title={pinnedOpen ? 'Thu gọn menu' : 'Mở rộng menu'}
           >
             {pinnedOpen && !isMobile ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
           </button>

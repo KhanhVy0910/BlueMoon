@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentRef, RefObject } from 'react'
-import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
 import gsap from 'gsap'
 import * as THREE from 'three'
@@ -110,6 +110,7 @@ function IntroDirector({
     const presetTweenRef = useRef<gsap.core.Tween | null>(null)
     const hasCompletedIntroRef = useRef<boolean>(mode !== 'intro' || graphics.skipIntro)
     const hasSnappedHomeRef = useRef<boolean>(false)
+    const prevModeRef = useRef<CitySceneMode>(mode)
     const onIntroCompleteRef = useRef(onIntroComplete)
     onIntroCompleteRef.current = onIntroComplete
     const clickStreakRef = useRef<{ lastTime: number; count: number }>({ lastTime: 0, count: 0 })
@@ -229,8 +230,12 @@ function IntroDirector({
                 timelineRef.current.kill()
                 timelineRef.current = null
             }
-            // If user skipped or transitioned out of intro, ensure camera sits cleanly at Home View once
-            if (!hasCompletedIntroRef.current || !hasSnappedHomeRef.current) {
+            // If user skipped or transitioned out of intro/background, ensure camera sits cleanly at Home View
+            if (
+                !hasCompletedIntroRef.current ||
+                !hasSnappedHomeRef.current ||
+                (prevModeRef.current === 'background' && mode === 'interactive')
+            ) {
                 hasCompletedIntroRef.current = true
                 hasSnappedHomeRef.current = true
                 snapToHomeView(graphics.enableOrbitControls && mode === 'interactive')
@@ -238,8 +243,10 @@ function IntroDirector({
                 controlsRef.current.enabled = graphics.enableOrbitControls && mode === 'interactive'
                 invalidate()
             }
+            prevModeRef.current = mode
             return
         }
+        prevModeRef.current = mode
 
         if (!sceneReady) {
             return
@@ -373,6 +380,7 @@ function City({
     onIntroComplete: () => void
 }) {
     const graphics = GRAPHICS_MODE_CONFIGS[graphicsMode]
+    const camera = useThree((state) => state.camera)
     const invalidate = useThree((state) => state.invalidate)
     const [selected, setSelected] = useState<string | null>(null)
     const [lightPattern, setLightPattern] = useState<number>(0)
@@ -384,8 +392,19 @@ function City({
     const pauseAmbient =
         reducedMotion ||
         !graphics.enableAmbientEffects ||
-        mode === 'background' ||
         mode === 'ambient'
+
+    // Subtle cinematic drone glide while on the login screen so the city feels like a live background video
+    useFrame((state) => {
+        if (mode !== 'background' || !graphics.enableCameraAnimations || reducedMotion) return
+        const t = state.clock.elapsedTime
+        camera.position.set(
+            HOME_CAMERA_POSITION[0] + Math.sin(t * 0.14) * 2.1,
+            HOME_CAMERA_POSITION[1] + Math.sin(t * 0.1) * 0.35,
+            HOME_CAMERA_POSITION[2] + Math.cos(t * 0.12) * 0.7
+        )
+        camera.lookAt(...HOME_CAMERA_TARGET)
+    })
 
     useEffect(() => {
         // Daytime (lightsOn = true) dims artificial window/street lamps in favor of bright sunlight
@@ -711,7 +730,7 @@ export function CityScene({
                 shadows={false}
                 dpr={compactMode ? [1, 1.25] : [1, 1.5]}
                 frameloop={
-                    graphics.frameloop === 'demand' || mode === 'background' || mode === 'ambient'
+                    graphics.frameloop === 'demand' || mode === 'ambient'
                         ? 'demand'
                         : 'always'
                 }

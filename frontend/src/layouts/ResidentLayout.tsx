@@ -16,6 +16,7 @@ import {
   MenuFoldOutlined,
   MenuOutlined,
   MenuUnfoldOutlined,
+  QuestionCircleOutlined,
   ToolOutlined,
   UserOutlined,
 } from '@ant-design/icons'
@@ -426,20 +427,32 @@ export function ResidentLayout() {
             ))}
           </nav>
 
-          <div className="bm-resident-sider-footer">
-            <Tooltip title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'} placement="right">
-              <button
-                type="button"
-                className="bm-resident-collapse-btn"
-                onClick={toggleCollapsed}
-                aria-label={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+          <div className="bm-sidebar-footer">
+            {collapsed ? (
+              <Tooltip
+                title="Cần hỗ trợ? Hotline 1900 6868 · support@bluemoon.vn"
+                placement="right"
               >
-                <span className="bm-nav-icon">
-                  {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-                </span>
-                {!collapsed ? <span className="bm-nav-label">Thu gọn menu</span> : null}
-              </button>
-            </Tooltip>
+                <div className="bm-sidebar-card is-compact">
+                  <QuestionCircleOutlined />
+                </div>
+              </Tooltip>
+            ) : (
+              <div className="bm-sidebar-card">
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 12,
+                    fontWeight: 650,
+                  }}
+                >
+                  <QuestionCircleOutlined /> Cần hỗ trợ?
+                </div>
+                <p>Hotline 1900 6868 · support@bluemoon.vn</p>
+              </div>
+            )}
           </div>
         </aside>
       ) : null}
