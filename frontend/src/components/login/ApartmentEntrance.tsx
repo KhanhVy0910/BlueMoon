@@ -48,8 +48,10 @@ function createSignTexture(): THREE.CanvasTexture {
 
 export function ApartmentEntrance({
     introStateRef,
+    snowEnabled = true,
 }: {
     introStateRef?: RefObject<IntroVisualState>
+    snowEnabled?: boolean
 }) {
     const signTexture = useMemo(() => createSignTexture(), [])
     const signMatRef = useRef<THREE.MeshBasicMaterial>(null)
@@ -94,6 +96,18 @@ export function ApartmentEntrance({
                 <boxGeometry args={[1.15, 0.06, 0.45]} />
                 <meshStandardMaterial color="#1F3E4C" roughness={0.55} metalness={0.2} />
             </mesh>
+            {snowEnabled ? (
+                <mesh position={[0.35, 0.058, 1.75]}>
+                    <boxGeometry args={[1.08, 0.008, 0.39]} />
+                    <meshStandardMaterial
+                        color="#EAF4FA"
+                        roughness={0.95}
+                        transparent
+                        opacity={0.36}
+                        depthWrite={false}
+                    />
+                </mesh>
+            ) : null}
             <mesh position={[0.35, 0.004, 1.75]}>
                 <boxGeometry args={[1.19, 0.014, 0.49]} />
                 <meshBasicMaterial color="#F46B35" />
@@ -107,6 +121,18 @@ export function ApartmentEntrance({
                         <boxGeometry args={[0.24, 1.04, 0.44]} />
                         <meshStandardMaterial color="#193946" roughness={0.45} metalness={0.35} />
                     </mesh>
+                    {snowEnabled ? (
+                        <mesh position={[0, 1.044, 0]}>
+                            <boxGeometry args={[0.21, 0.008, 0.4]} />
+                            <meshStandardMaterial
+                                color="#EAF4FA"
+                                roughness={0.95}
+                                transparent
+                                opacity={0.38}
+                                depthWrite={false}
+                            />
+                        </mesh>
+                    ) : null}
                     {/* Pillar Base Plinth */}
                     <mesh position={[0, 0.05, 0]} receiveShadow>
                         <boxGeometry args={[0.3, 0.1, 0.5]} />
@@ -127,6 +153,18 @@ export function ApartmentEntrance({
                     <boxGeometry args={[3.1, 0.11, 1.02]} />
                     <meshStandardMaterial color="#153340" roughness={0.38} metalness={0.55} />
                 </mesh>
+                {snowEnabled ? (
+                    <mesh position={[0, 0.059, 0]}>
+                        <boxGeometry args={[3.02, 0.01, 0.94]} />
+                        <meshStandardMaterial
+                            color="#EAF4FA"
+                            roughness={0.95}
+                            transparent
+                            opacity={0.42}
+                            depthWrite={false}
+                        />
+                    </mesh>
+                ) : null}
                 {/* Brushed Copper/Orange Trim Band */}
                 <mesh position={[0, 0.01, 0.515]}>
                     <boxGeometry args={[3.12, 0.032, 0.02]} />

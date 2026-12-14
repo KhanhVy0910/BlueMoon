@@ -7,7 +7,7 @@ type SegmentTransform = {
     rotationY?: number
 }
 
-function createAsphaltTexture(): THREE.CanvasTexture {
+function createAsphaltTexture(snowEnabled: boolean): THREE.CanvasTexture {
     const canvas = document.createElement('canvas')
     canvas.width = 256
     canvas.height = 256
@@ -22,6 +22,28 @@ function createAsphaltTexture(): THREE.CanvasTexture {
             ctx.fillStyle = `rgba(${v}, ${v + 12}, ${v + 20}, 0.42)`
             ctx.fillRect(x, y, 1.5, 1.5)
         }
+        if (snowEnabled) {
+            // Very light powdery snow wisps & frost specks on asphalt
+            for (let i = 0; i < 420; i++) {
+                const x = Math.random() * 256
+                const y = Math.random() * 256
+                const a = 0.06 + Math.random() * 0.1
+                ctx.fillStyle = `rgba(232, 244, 252, ${a.toFixed(2)})`
+                ctx.fillRect(x, y, 1.4, 1.4)
+            }
+            for (let i = 0; i < 14; i++) {
+                const x = Math.random() * 256
+                const y = Math.random() * 256
+                const r = 10 + Math.random() * 22
+                const grad = ctx.createRadialGradient(x, y, 1, x, y, r)
+                grad.addColorStop(0, 'rgba(228, 242, 250, 0.09)')
+                grad.addColorStop(1, 'rgba(228, 242, 250, 0)')
+                ctx.fillStyle = grad
+                ctx.beginPath()
+                ctx.arc(x, y, r, 0, Math.PI * 2)
+                ctx.fill()
+            }
+        }
     }
     const texture = new THREE.CanvasTexture(canvas)
     texture.wrapS = THREE.RepeatWrapping
@@ -30,7 +52,7 @@ function createAsphaltTexture(): THREE.CanvasTexture {
     return texture
 }
 
-function createPaverTexture(): THREE.CanvasTexture {
+function createPaverTexture(snowEnabled: boolean): THREE.CanvasTexture {
     const canvas = document.createElement('canvas')
     canvas.width = 256
     canvas.height = 256
@@ -38,7 +60,7 @@ function createPaverTexture(): THREE.CanvasTexture {
     if (ctx) {
         ctx.fillStyle = '#152C38'
         ctx.fillRect(0, 0, 256, 256)
-        ctx.strokeStyle = 'rgba(7, 22, 30, 0.55)'
+        ctx.strokeStyle = snowEnabled ? 'rgba(186, 214, 228, 0.24)' : 'rgba(7, 22, 30, 0.55)'
         ctx.lineWidth = 2
         const step = 32
         for (let x = 0; x <= 256; x += step) {
@@ -53,6 +75,20 @@ function createPaverTexture(): THREE.CanvasTexture {
             ctx.lineTo(256, y)
             ctx.stroke()
         }
+        if (snowEnabled) {
+            for (let i = 0; i < 18; i++) {
+                const x = Math.random() * 256
+                const y = Math.random() * 256
+                const r = 14 + Math.random() * 26
+                const grad = ctx.createRadialGradient(x, y, 2, x, y, r)
+                grad.addColorStop(0, 'rgba(235, 246, 252, 0.16)')
+                grad.addColorStop(1, 'rgba(235, 246, 252, 0)')
+                ctx.fillStyle = grad
+                ctx.beginPath()
+                ctx.arc(x, y, r, 0, Math.PI * 2)
+                ctx.fill()
+            }
+        }
     }
     const texture = new THREE.CanvasTexture(canvas)
     texture.wrapS = THREE.RepeatWrapping
@@ -61,19 +97,96 @@ function createPaverTexture(): THREE.CanvasTexture {
     return texture
 }
 
-export function RoadSystem() {
+export function createPatchySnowTexture(alphaScale = 1): THREE.CanvasTexture {
+    const canvas = document.createElement('canvas')
+    canvas.width = 256
+    canvas.height = 256
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+        ctx.clearRect(0, 0, 256, 256)
+        for (let i = 0; i < 36; i++) {
+            const x = Math.random() * 256
+            const y = Math.random() * 256
+            const r = 14 + Math.random() * 34
+            const a = (0.14 + Math.random() * 0.22) * alphaScale
+            const grad = ctx.createRadialGradient(x, y, 2, x, y, r)
+            grad.addColorStop(0, `rgba(240, 248, 255, ${a.toFixed(2)})`)
+            grad.addColorStop(0.6, `rgba(232, 244, 252, ${(a * 0.5).toFixed(2)})`)
+            grad.addColorStop(1, 'rgba(232, 244, 252, 0)')
+            ctx.fillStyle = grad
+            ctx.beginPath()
+            ctx.arc(x, y, r, 0, Math.PI * 2)
+            ctx.fill()
+        }
+        for (let i = 0; i < 550; i++) {
+            const x = Math.random() * 256
+            const y = Math.random() * 256
+            const a = (0.1 + Math.random() * 0.18) * alphaScale
+            ctx.fillStyle = `rgba(244, 250, 255, ${a.toFixed(2)})`
+            ctx.fillRect(x, y, 1.5, 1.5)
+        }
+    }
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.wrapS = THREE.RepeatWrapping
+    texture.wrapT = THREE.RepeatWrapping
+    return texture
+}
+
+function createCurbSnowTexture(): THREE.CanvasTexture {
+    const canvas = document.createElement('canvas')
+    canvas.width = 256
+    canvas.height = 64
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+        ctx.clearRect(0, 0, 256, 64)
+        // Soft edge powder hugging the curb (top edge of texture -> fades inward)
+        const grad = ctx.createLinearGradient(0, 0, 0, 64)
+        grad.addColorStop(0, 'rgba(240, 248, 255, 0.36)')
+        grad.addColorStop(0.35, 'rgba(234, 245, 252, 0.16)')
+        grad.addColorStop(1, 'rgba(234, 245, 252, 0)')
+        ctx.fillStyle = grad
+        ctx.fillRect(0, 0, 256, 64)
+
+        for (let i = 0; i < 40; i++) {
+            const x = Math.random() * 256
+            const y = Math.random() * 26
+            const r = 6 + Math.random() * 14
+            const g = ctx.createRadialGradient(x, y, 1, x, y, r)
+            g.addColorStop(0, 'rgba(245, 250, 255, 0.28)')
+            g.addColorStop(1, 'rgba(245, 250, 255, 0)')
+            ctx.fillStyle = g
+            ctx.beginPath()
+            ctx.arc(x, y, r, 0, Math.PI * 2)
+            ctx.fill()
+        }
+    }
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.wrapS = THREE.RepeatWrapping
+    texture.wrapT = THREE.ClampToEdgeWrapping
+    texture.repeat.set(8, 1)
+    return texture
+}
+
+export function RoadSystem({ snowEnabled = true }: { snowEnabled?: boolean }) {
     const whiteMarkingsRef = useRef<THREE.InstancedMesh>(null)
     const amberMarkingsRef = useRef<THREE.InstancedMesh>(null)
 
-    const asphaltTexture = useMemo(() => createAsphaltTexture(), [])
-    const paverTexture = useMemo(() => createPaverTexture(), [])
+    const asphaltTexture = useMemo(() => createAsphaltTexture(snowEnabled), [snowEnabled])
+    const paverTexture = useMemo(() => createPaverTexture(snowEnabled), [snowEnabled])
+    const curbSnowTexture = useMemo(() => (snowEnabled ? createCurbSnowTexture() : null), [snowEnabled])
+    const plazaSnowTexture = useMemo(
+        () => (snowEnabled ? createPatchySnowTexture(0.85) : null),
+        [snowEnabled]
+    )
 
     useEffect(() => {
         return () => {
             asphaltTexture.dispose()
             paverTexture.dispose()
+            curbSnowTexture?.dispose()
+            plazaSnowTexture?.dispose()
         }
-    }, [asphaltTexture, paverTexture])
+    }, [asphaltTexture, paverTexture, curbSnowTexture, plazaSnowTexture])
 
     const { whiteMarkings, amberMarkings } = useMemo(() => {
         const white: SegmentTransform[] = []
@@ -368,6 +481,127 @@ export function RoadSystem() {
                     emissiveIntensity={0.35}
                 />
             </instancedMesh>
+
+            {/* Light Snow Dusting along Road Edges, Sidewalks & Plaza */}
+            {snowEnabled && curbSnowTexture && plazaSnowTexture ? (
+                <group name="road-snow-dusting">
+                    {/* Main Front Boulevard curb-hugging snow wisps */}
+                    {[
+                        [-23.7, 28.6],
+                        [0.2, 15.2],
+                        [24.2, 28.8],
+                    ].map(([cx, len]) => (
+                        <group key={`front-curb-snow-${cx}`}>
+                            <mesh
+                                rotation={[-Math.PI / 2, 0, 0]}
+                                position={[cx, -0.025, 3.55]}
+                            >
+                                <planeGeometry args={[len, 0.5]} />
+                                <meshStandardMaterial
+                                    map={curbSnowTexture}
+                                    transparent
+                                    opacity={0.78}
+                                    roughness={0.95}
+                                    depthWrite={false}
+                                    polygonOffset
+                                    polygonOffsetFactor={-1}
+                                />
+                            </mesh>
+                            <mesh
+                                rotation={[-Math.PI / 2, 0, Math.PI]}
+                                position={[cx, -0.025, 5.65]}
+                            >
+                                <planeGeometry args={[len, 0.5]} />
+                                <meshStandardMaterial
+                                    map={curbSnowTexture}
+                                    transparent
+                                    opacity={0.78}
+                                    roughness={0.95}
+                                    depthWrite={false}
+                                    polygonOffset
+                                    polygonOffsetFactor={-1}
+                                />
+                            </mesh>
+                        </group>
+                    ))}
+
+                    {/* Rear Service Street curb-hugging snow wisps */}
+                    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.025, -4.48]}>
+                        <planeGeometry args={[76, 0.42]} />
+                        <meshStandardMaterial
+                            map={curbSnowTexture}
+                            transparent
+                            opacity={0.65}
+                            roughness={0.95}
+                            depthWrite={false}
+                            polygonOffset
+                            polygonOffsetFactor={-1}
+                        />
+                    </mesh>
+                    <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[0, -0.025, -5.92]}>
+                        <planeGeometry args={[76, 0.42]} />
+                        <meshStandardMaterial
+                            map={curbSnowTexture}
+                            transparent
+                            opacity={0.65}
+                            roughness={0.95}
+                            depthWrite={false}
+                            polygonOffset
+                            polygonOffsetFactor={-1}
+                        />
+                    </mesh>
+
+                    {/* Subtle patchy snow dusting across Central Plaza & Sidewalks */}
+                    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.2, 0.002, -0.4]}>
+                        <planeGeometry args={[13.6, 5.6]} />
+                        <meshStandardMaterial
+                            map={plazaSnowTexture}
+                            transparent
+                            opacity={0.68}
+                            roughness={0.96}
+                            depthWrite={false}
+                            polygonOffset
+                            polygonOffsetFactor={-1}
+                        />
+                    </mesh>
+                    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.2, 0.022, 6.4]}>
+                        <planeGeometry args={[15.0, 0.96]} />
+                        <meshStandardMaterial
+                            map={plazaSnowTexture}
+                            transparent
+                            opacity={0.65}
+                            roughness={0.96}
+                            depthWrite={false}
+                            polygonOffset
+                            polygonOffsetFactor={-1}
+                        />
+                    </mesh>
+                    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-4.025, 0.022, 2.9]}>
+                        <planeGeometry args={[6.65, 0.74]} />
+                        <meshStandardMaterial
+                            map={plazaSnowTexture}
+                            transparent
+                            opacity={0.65}
+                            roughness={0.96}
+                            depthWrite={false}
+                            polygonOffset
+                            polygonOffsetFactor={-1}
+                        />
+                    </mesh>
+                    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[4.575, 0.022, 2.9]}>
+                        <planeGeometry args={[6.35, 0.74]} />
+                        <meshStandardMaterial
+                            map={plazaSnowTexture}
+                            transparent
+                            opacity={0.65}
+                            roughness={0.96}
+                            depthWrite={false}
+                            polygonOffset
+                            polygonOffsetFactor={-1}
+                        />
+                    </mesh>
+                </group>
+            ) : null}
         </group>
     )
 }

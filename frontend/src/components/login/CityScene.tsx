@@ -38,6 +38,22 @@ const BUILDINGS = [
     { name: 'Block D', position: [4.8, 0, -1] as [number, number, number], width: 1.8, height: 4.5, depth: 1.7, color: '#205B67' },
 ]
 
+const ROOF_SNOW_CAPS: readonly { position: [number, number, number]; size: [number, number, number] }[] = [
+    // Block A parapet deck + mechanical penthouse
+    { position: [-4, 5.605, 0], size: [2.16, 0.01, 1.86] },
+    { position: [-4, 5.965, 0], size: [1.14, 0.01, 1.0] },
+    // Block B lower deck + crown halo + core
+    { position: [-1.2, 7.625, -0.8], size: [2.44, 0.01, 1.94] },
+    { position: [-1.2, 8.145, -0.8], size: [2.32, 0.01, 1.6] },
+    { position: [-1.2, 8.355, -0.88], size: [0.78, 0.01, 0.6] },
+    // Block C terrace + penthouse
+    { position: [2, 6.105, 0], size: [2.18, 0.01, 1.88] },
+    { position: [2, 6.415, -0.15], size: [1.04, 0.01, 0.77] },
+    // Block D roof blade + penthouse
+    { position: [4.8, 4.602, -1], size: [1.94, 0.01, 1.84] },
+    { position: [4.8, 4.825, -1], size: [0.78, 0.01, 0.8] },
+]
+
 const COMPACT_INTRO_SHOTS = [
     {
         id: 'establishing' as IntroPhase,
@@ -336,6 +352,7 @@ function City({
     resetCameraRef,
     mode,
     lightsOn,
+    snowEnabled,
     sceneReady,
     compactMode,
     graphicsMode,
@@ -348,6 +365,7 @@ function City({
     resetCameraRef: RefObject<(() => void) | null>
     mode: CitySceneMode
     lightsOn: boolean
+    snowEnabled: boolean
     sceneReady: boolean
     compactMode: boolean
     graphicsMode: GraphicsMode
@@ -550,10 +568,13 @@ function City({
             <SkyFireworks fireworks={fireworks} onComplete={handleFireworkComplete} />
 
             {/* Urban Environment & Living City Systems */}
-            <RoadSystem />
+            <RoadSystem snowEnabled={snowEnabled} />
             <StreetLights introStateRef={introStateRef} />
-            <Landscaping reducedMotion={pauseAmbient || !graphics.enableLandscapingAnimation} />
-            <ApartmentEntrance introStateRef={introStateRef} />
+            <Landscaping
+                reducedMotion={pauseAmbient || !graphics.enableLandscapingAnimation}
+                snowEnabled={snowEnabled}
+            />
+            <ApartmentEntrance introStateRef={introStateRef} snowEnabled={snowEnabled} />
             <CityTraffic reducedMotion={pauseAmbient || !graphics.enableTraffic} />
             {graphics.enableAtmosphericParticles ? (
                 <AtmosphericParticles
@@ -582,6 +603,24 @@ function City({
                 />
             ))}
 
+            {/* Light Snow Dusting on Building Roofs */}
+            {snowEnabled ? (
+                <group name="building-roof-snow-dusting">
+                    {ROOF_SNOW_CAPS.map((cap, idx) => (
+                        <mesh key={idx} position={cap.position}>
+                            <boxGeometry args={cap.size} />
+                            <meshStandardMaterial
+                                color="#EAF4FA"
+                                roughness={0.95}
+                                transparent
+                                opacity={0.38}
+                                depthWrite={false}
+                            />
+                        </mesh>
+                    ))}
+                </group>
+            ) : null}
+
             {/* Camera Controls (restricted to front hemisphere of the complex) */}
             <OrbitControls
                 ref={controlsRef}
@@ -608,6 +647,7 @@ function City({
 export type CitySceneProps = {
     mode: CitySceneMode
     lightsOn?: boolean
+    snowEnabled?: boolean
     compactMode?: boolean
     graphicsMode?: GraphicsMode
     reducedMotion?: boolean
@@ -618,6 +658,7 @@ export type CitySceneProps = {
 export function CityScene({
     mode,
     lightsOn = false,
+    snowEnabled = true,
     compactMode = false,
     graphicsMode = 'full',
     reducedMotion = false,
@@ -688,6 +729,7 @@ export function CityScene({
                     resetCameraRef={resetCameraRef}
                     mode={mode}
                     lightsOn={lightsOn}
+                    snowEnabled={snowEnabled}
                     sceneReady={sceneReady}
                     compactMode={compactMode}
                     graphicsMode={graphicsMode}

@@ -119,6 +119,7 @@ export function LoginPage({ initialStage }: { initialStage?: 'intro' | 'login' }
       <CityScene
         mode={sceneMode}
         lightsOn={lightsOn}
+        snowEnabled={snowfallEnabled}
         compactMode={isMobile}
         graphicsMode={graphicsMode}
         reducedMotion={reducedMotion}

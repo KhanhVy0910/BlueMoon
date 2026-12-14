@@ -1,6 +1,7 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { createPatchySnowTexture } from './RoadSystem'
 
 type TreeSpec = {
     x: number
@@ -27,18 +28,37 @@ type PlanterSpec = {
     d: number
 }
 
-export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean }) {
+export function Landscaping({
+    reducedMotion = false,
+    snowEnabled = true,
+}: {
+    reducedMotion?: boolean
+    snowEnabled?: boolean
+}) {
     const trunkRef = useRef<THREE.InstancedMesh>(null)
     const canopyLowerRef = useRef<THREE.InstancedMesh>(null)
     const canopyUpperRef = useRef<THREE.InstancedMesh>(null)
+    const canopyUpperSnowRef = useRef<THREE.InstancedMesh>(null)
     const cypressTrunkRef = useRef<THREE.InstancedMesh>(null)
     const cypressConeRef = useRef<THREE.InstancedMesh>(null)
+    const cypressSnowRef = useRef<THREE.InstancedMesh>(null)
     const bushRef = useRef<THREE.InstancedMesh>(null)
+    const bushSnowRef = useRef<THREE.InstancedMesh>(null)
     const swayDummy = useMemo(() => new THREE.Object3D(), [])
     const planterBoxRef = useRef<THREE.InstancedMesh>(null)
     const planterGlowRef = useRef<THREE.InstancedMesh>(null)
     const bollardPostRef = useRef<THREE.InstancedMesh>(null)
     const bollardHeadRef = useRef<THREE.InstancedMesh>(null)
+    const lawnSnowTexture = useMemo(
+        () => (snowEnabled ? createPatchySnowTexture(0.95) : null),
+        [snowEnabled]
+    )
+
+    useEffect(() => {
+        return () => {
+            lawnSnowTexture?.dispose()
+        }
+    }, [lawnSnowTexture])
 
     const trees = useMemo<TreeSpec[]>(
         () => [
@@ -184,6 +204,13 @@ export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean
                 dummy.updateMatrix()
                 canopyUpperRef.current.setMatrixAt(i, dummy.matrix)
             }
+            if (canopyUpperSnowRef.current) {
+                dummy.position.set(t.x + 0.04 * t.scale, t.y + 1.15 * t.scale, t.z - 0.03 * t.scale)
+                dummy.rotation.set(0, t.rotY + 0.6, 0)
+                dummy.scale.set(t.scale * 0.58, t.scale * 0.34, t.scale * 0.58)
+                dummy.updateMatrix()
+                canopyUpperSnowRef.current.setMatrixAt(i, dummy.matrix)
+            }
         })
 
         cypresses.forEach((c, i) => {
@@ -200,6 +227,13 @@ export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean
                 dummy.scale.set(c.scale, c.scale, c.scale)
                 dummy.updateMatrix()
                 cypressConeRef.current.setMatrixAt(i, dummy.matrix)
+            }
+            if (cypressSnowRef.current) {
+                dummy.position.set(c.x, c.y + 1.07 * c.scale, c.z)
+                dummy.rotation.set(0, c.rotY, 0)
+                dummy.scale.set(c.scale, c.scale, c.scale)
+                dummy.updateMatrix()
+                cypressSnowRef.current.setMatrixAt(i, dummy.matrix)
             }
         })
 
@@ -228,6 +262,13 @@ export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean
                 dummy.updateMatrix()
                 bushRef.current.setMatrixAt(i, dummy.matrix)
             }
+            if (bushSnowRef.current) {
+                dummy.position.set(b.x, b.y + b.sy * 0.34, b.z)
+                dummy.rotation.set(0, (i * 0.7) % Math.PI, 0)
+                dummy.scale.set(b.sx * 0.8, b.sy * 0.42, b.sz * 0.8)
+                dummy.updateMatrix()
+                bushSnowRef.current.setMatrixAt(i, dummy.matrix)
+            }
         })
 
         bollards.forEach(([bx, by, bz], i) => {
@@ -251,9 +292,12 @@ export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean
             trunkRef,
             canopyLowerRef,
             canopyUpperRef,
+            canopyUpperSnowRef,
             cypressTrunkRef,
             cypressConeRef,
+            cypressSnowRef,
             bushRef,
+            bushSnowRef,
             planterBoxRef,
             planterGlowRef,
             bollardPostRef,
@@ -263,7 +307,7 @@ export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean
                 ref.current.instanceMatrix.needsUpdate = true
             }
         })
-    }, [trees, cypresses, planters, bushes, bollards])
+    }, [trees, cypresses, planters, bushes, bollards, snowEnabled])
 
     useFrame((state) => {
         if (reducedMotion) return
@@ -282,8 +326,22 @@ export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean
                 swayDummy.scale.set(tree.scale * 0.72, tree.scale * 0.68, tree.scale * 0.72)
                 swayDummy.updateMatrix()
                 canopyUpperRef.current!.setMatrixAt(i, swayDummy.matrix)
+
+                if (canopyUpperSnowRef.current) {
+                    swayDummy.position.set(
+                        tree.x + 0.04 * tree.scale,
+                        tree.y + 1.15 * tree.scale,
+                        tree.z - 0.03 * tree.scale
+                    )
+                    swayDummy.scale.set(tree.scale * 0.58, tree.scale * 0.34, tree.scale * 0.58)
+                    swayDummy.updateMatrix()
+                    canopyUpperSnowRef.current.setMatrixAt(i, swayDummy.matrix)
+                }
             })
             canopyUpperRef.current.instanceMatrix.needsUpdate = true
+            if (canopyUpperSnowRef.current) {
+                canopyUpperSnowRef.current.instanceMatrix.needsUpdate = true
+            }
         }
 
         if (cypressConeRef.current) {
@@ -294,8 +352,17 @@ export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean
                 swayDummy.scale.set(c.scale, c.scale, c.scale)
                 swayDummy.updateMatrix()
                 cypressConeRef.current!.setMatrixAt(i, swayDummy.matrix)
+
+                if (cypressSnowRef.current) {
+                    swayDummy.position.set(c.x, c.y + 1.07 * c.scale, c.z)
+                    swayDummy.updateMatrix()
+                    cypressSnowRef.current.setMatrixAt(i, swayDummy.matrix)
+                }
             })
             cypressConeRef.current.instanceMatrix.needsUpdate = true
+            if (cypressSnowRef.current) {
+                cypressSnowRef.current.instanceMatrix.needsUpdate = true
+            }
         }
     })
 
@@ -323,6 +390,32 @@ export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean
                 <meshStandardMaterial color="#0F3532" roughness={0.92} />
             </mesh>
 
+            {/* Light Snow Dusting on Lawns */}
+            {snowEnabled && lawnSnowTexture ? (
+                <group name="lawn-snow-dusting">
+                    {[
+                        { pos: [-5.95, 0.011, -0.45] as [number, number, number], size: [1.02, 4.85] as [number, number] },
+                        { pos: [6.35, 0.011, -0.45] as [number, number, number], size: [1.02, 4.85] as [number, number] },
+                        { pos: [0.2, 0.011, -2.6] as [number, number, number], size: [11.3, 1.06] as [number, number] },
+                        { pos: [-4.0, 0.011, 1.55] as [number, number, number], size: [2.05, 0.52] as [number, number] },
+                        { pos: [2.1, 0.011, 1.55] as [number, number, number], size: [1.85, 0.52] as [number, number] },
+                    ].map((lawn, idx) => (
+                        <mesh key={idx} rotation={[-Math.PI / 2, 0, 0]} position={lawn.pos}>
+                            <planeGeometry args={lawn.size} />
+                            <meshStandardMaterial
+                                map={lawnSnowTexture}
+                                transparent
+                                opacity={0.72}
+                                roughness={0.96}
+                                depthWrite={false}
+                                polygonOffset
+                                polygonOffsetFactor={-1}
+                            />
+                        </mesh>
+                    ))}
+                </group>
+            ) : null}
+
             {/* Broad-canopy Architectural Trees */}
             <instancedMesh ref={trunkRef} args={[undefined, undefined, trees.length]} castShadow>
                 <cylinderGeometry args={[0.04, 0.065, 0.65, 7]} />
@@ -336,6 +429,18 @@ export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean
                 <dodecahedronGeometry args={[0.32, 1]} />
                 <meshStandardMaterial color="#1A544C" roughness={0.8} />
             </instancedMesh>
+            {snowEnabled ? (
+                <instancedMesh ref={canopyUpperSnowRef} args={[undefined, undefined, trees.length]}>
+                    <dodecahedronGeometry args={[0.32, 1]} />
+                    <meshStandardMaterial
+                        color="#EAF4FA"
+                        roughness={0.95}
+                        transparent
+                        opacity={0.44}
+                        depthWrite={false}
+                    />
+                </instancedMesh>
+            ) : null}
 
             {/* Ornamental Entrance Cypresses */}
             <instancedMesh ref={cypressTrunkRef} args={[undefined, undefined, cypresses.length]} castShadow>
@@ -346,6 +451,18 @@ export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean
                 <coneGeometry args={[0.2, 1.05, 8]} />
                 <meshStandardMaterial color="#164B44" roughness={0.8} />
             </instancedMesh>
+            {snowEnabled ? (
+                <instancedMesh ref={cypressSnowRef} args={[undefined, undefined, cypresses.length]}>
+                    <coneGeometry args={[0.135, 0.5, 8]} />
+                    <meshStandardMaterial
+                        color="#EAF4FA"
+                        roughness={0.95}
+                        transparent
+                        opacity={0.42}
+                        depthWrite={false}
+                    />
+                </instancedMesh>
+            ) : null}
 
             {/* Raised Concrete Planters + Warm LED Underglow */}
             <instancedMesh ref={planterBoxRef} args={[undefined, undefined, planters.length]} castShadow receiveShadow>
@@ -362,6 +479,18 @@ export function Landscaping({ reducedMotion = false }: { reducedMotion?: boolean
                 <dodecahedronGeometry args={[0.6, 1]} />
                 <meshStandardMaterial color="#174D45" roughness={0.85} />
             </instancedMesh>
+            {snowEnabled ? (
+                <instancedMesh ref={bushSnowRef} args={[undefined, undefined, bushes.length]}>
+                    <dodecahedronGeometry args={[0.6, 1]} />
+                    <meshStandardMaterial
+                        color="#EAF4FA"
+                        roughness={0.95}
+                        transparent
+                        opacity={0.4}
+                        depthWrite={false}
+                    />
+                </instancedMesh>
+            ) : null}
 
             {/* Landscape Bollard Lights */}
             <instancedMesh ref={bollardPostRef} args={[undefined, undefined, bollards.length]} castShadow>
