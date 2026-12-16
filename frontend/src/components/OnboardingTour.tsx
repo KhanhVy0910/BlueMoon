@@ -1,91 +1,159 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { App as AntApp, Button, Dropdown, Modal } from 'antd'
 import {
   CompassOutlined,
   FileTextOutlined,
   QuestionOutlined,
+  ReloadOutlined,
   RightOutlined,
+  SolutionOutlined,
 } from '@ant-design/icons'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
-import type { Role } from '../types'
+import {
+  findTabTour,
+  residentGlobalSteps,
+  staffGlobalSteps,
+  type TabTourConfig,
+  type TourStep,
+} from '../lib/tourSteps'
 
-type TourStep = {
-  target?: string
-  title: string
-  body: string
+const TAB_TOUR_STORAGE_PREFIX = 'bm_tab_tours_v1_'
+
+function readSeenTabs(userId: number | undefined): string[] {
+  if (!userId || typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(`${TAB_TOUR_STORAGE_PREFIX}${userId}`)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
+  }
 }
 
-const staffSteps: TourStep[] = [
-  {
-    target: '#tour-nav',
-    title: 'Menu điều hướng',
-    body: 'Đây là nơi di chuyển giữa các phân hệ. Nhóm Tài chính, Vận hành và Cư dân được gom lại để bạn tìm nhanh hơn.',
-  },
-  {
-    target: '#tour-notifications',
-    title: 'Trung tâm thông báo',
-    body: 'Các thông báo mới nhất được tổng hợp tại đây. Nhấn vào một thông báo để mở trang quản lý thông báo.',
-  },
-  {
-    target: '#tour-profile',
-    title: 'Tài khoản của bạn',
-    body: 'Đổi mật khẩu, cập nhật hồ sơ hoặc đăng xuất khỏi hệ thống.',
-  },
-  {
-    target: '#tour-help',
-    title: 'Trợ giúp & xem lại hướng dẫn',
-    body: 'Bấm nút dấu hỏi ở góc màn hình để mở lại hướng dẫn sử dụng hoặc xem tài liệu hướng dẫn bất cứ lúc nào.',
-  },
-]
-
-const residentSteps: TourStep[] = [
-  {
-    target: '#tour-resident-nav',
-    title: 'Menu cư dân',
-    body: 'Truy cập nhanh hóa đơn, thanh toán, phản ánh và thông báo của căn hộ bạn đang cư trú.',
-  },
-  {
-    target: '#tour-notifications',
-    title: 'Thông báo từ ban quản lý',
-    body: 'Các thông báo quan trọng và chưa đọc sẽ được đánh dấu tại đây.',
-  },
-  {
-    target: '#tour-resident-apt',
-    title: 'Căn hộ của bạn',
-    body: 'Thông tin căn hộ đang liên kết với tài khoản. Nếu thông tin chưa đúng, hãy gửi phản ánh cho ban quản lý.',
-  },
-  {
-    target: '#tour-profile',
-    title: 'Hồ sơ cá nhân',
-    body: 'Cập nhật thông tin liên hệ, xem phương tiện và thẻ ra vào của bạn.',
-  },
-  {
-    target: '#tour-help',
-    title: 'Trợ giúp & xem lại hướng dẫn',
-    body: 'Bấm nút dấu hỏi ở góc màn hình để mở lại hướng dẫn sử dụng hoặc xem tài liệu hướng dẫn bất cứ lúc nào.',
-  },
-]
-
-function stepsForRole(role: Role | undefined) {
-  return role === 'RESIDENT' ? residentSteps : staffSteps
+function writeSeenTabs(userId: number | undefined, tabs: string[]) {
+  if (!userId || typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(`${TAB_TOUR_STORAGE_PREFIX}${userId}`, JSON.stringify(tabs))
+  } catch {
+    // ignore storage quota errors
+  }
 }
+
+function isIgnoredElement(element: Element): boolean {
+  return Boolean(
+    element.closest(
+      '.bm-tour-layer, .bm-admin-pane--exiting, .bm-resident-pane--exiting, [aria-hidden="true"]',
+    ),
+  )
+}
+
+function isElementVisible(element: Element): boolean {
+  if (isIgnoredElement(element)) return false
+  const rect = element.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return false
+  const style = window.getComputedStyle(element)
+  return style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0'
+}
+
+function resolveSingleTarget(selector: string): Element | null {
+  if (selector.startsWith('btn:')) {
+    const expected = selector.slice(4).trim().toLowerCase()
+    const buttons = Array.from(document.querySelectorAll('button')).filter((btn) => isElementVisible(btn))
+    const exact = buttons.find((btn) => (btn.textContent ?? '').trim().toLowerCase() === expected)
+    if (exact) return exact
+    return buttons.find((btn) => (btn.textContent ?? '').trim().toLowerCase().includes(expected)) ?? null
+  }
+  const matches = Array.from(document.querySelectorAll(selector))
+  return matches.find((el) => isElementVisible(el)) ?? null
+}
+
+function resolveTourTarget(target?: string | string[]): Element | null {
+  if (!target) return null
+  const list = Array.isArray(target) ? target : [target]
+  for (const selector of list) {
+    const el = resolveSingleTarget(selector)
+    if (el) return el
+  }
+  return null
+}
+
+function isRouteTransitioning(): boolean {
+  return Boolean(
+    document.querySelector(
+      '.bm-admin-stage.is-transitioning, .bm-resident-stage.is-transitioning, .bm-admin-pane--entering, .bm-resident-pane--entering',
+    ),
+  )
+}
+
+function isActivePaneLoading(): boolean {
+  const scope =
+    document.querySelector('.bm-admin-pane--active, .bm-resident-pane--active') ??
+    document.querySelector('main.bm-content, main.bm-resident-content')
+  if (!scope) return false
+  const loaders = Array.from(
+    scope.querySelectorAll('.bm-table-skeleton, .bm-skeleton-shimmer, .ant-spin-spinning, .ant-skeleton'),
+  )
+  return loaders.some((el) => isElementVisible(el))
+}
+
+function isRectEqual(a: DOMRect | null, b: DOMRect | null): boolean {
+  if (!a || !b) return a === b
+  return (
+    Math.abs(a.top - b.top) < 1 &&
+    Math.abs(a.left - b.left) < 1 &&
+    Math.abs(a.width - b.width) < 1 &&
+    Math.abs(a.height - b.height) < 1
+  )
+}
+
+type TourMode = 'global' | 'tab'
 
 export function OnboardingTour() {
   const { user, setUser } = useAuth()
   const { message } = AntApp.useApp()
+  const location = useLocation()
+
   const [welcomeOpen, setWelcomeOpen] = useState(false)
   const [tourOpen, setTourOpen] = useState(false)
+  const [tourMode, setTourMode] = useState<TourMode>('global')
+  const [activeTabTour, setActiveTabTour] = useState<TabTourConfig | null>(null)
   const [docsOpen, setDocsOpen] = useState(false)
   const [stepIndex, setStepIndex] = useState(0)
   const [rect, setRect] = useState<DOMRect | null>(null)
+  const [seenTabs, setSeenTabs] = useState<string[]>(() => readSeenTabs(user?.id))
   const [viewport, setViewport] = useState(() => ({
     width: typeof window === 'undefined' ? 1280 : window.innerWidth,
     height: typeof window === 'undefined' ? 800 : window.innerHeight,
   }))
 
-  const steps = useMemo(() => stepsForRole(user?.role), [user?.role])
+  const suppressAutoPathRef = useRef<string | null>(null)
+  const lastPathRef = useRef<string>(location.pathname)
+
   const isResident = user?.role === 'RESIDENT'
+  const globalSteps = useMemo(() => (isResident ? residentGlobalSteps : staffGlobalSteps), [isResident])
+  const currentTabTour = useMemo(() => findTabTour(location.pathname, user?.role), [location.pathname, user?.role])
+
+  const steps: TourStep[] = useMemo(() => {
+    if (tourMode === 'tab' && activeTabTour) return activeTabTour.steps
+    return globalSteps
+  }, [activeTabTour, globalSteps, tourMode])
+
+  useEffect(() => {
+    setSeenTabs(readSeenTabs(user?.id))
+  }, [user?.id])
+
+  useEffect(() => {
+    if (lastPathRef.current !== location.pathname) {
+      lastPathRef.current = location.pathname
+      suppressAutoPathRef.current = null
+      if (tourOpen && tourMode === 'tab') {
+        setTourOpen(false)
+      }
+    }
+  }, [location.pathname, tourMode, tourOpen])
 
   useEffect(() => {
     if (!user || user.hasCompletedOnboarding) {
@@ -95,29 +163,162 @@ export function OnboardingTour() {
     setWelcomeOpen(true)
   }, [user])
 
-  const complete = useCallback(async () => {
-    if (!user) return
-    setTourOpen(false)
-    setWelcomeOpen(false)
-    setUser({ ...user, hasCompletedOnboarding: true })
-    try {
-      await api.patch('/auth/onboarding', { completed: true })
-    } catch {
-      message.warning('Đã hoàn tất hướng dẫn trên thiết bị này. Máy chủ chưa ghi nhận trạng thái.')
-    }
-  }, [message, setUser, user])
+  const markTabSeen = useCallback(
+    (tabKey: string) => {
+      if (!user) return
+      setSeenTabs((prev) => {
+        if (prev.includes(tabKey)) return prev
+        const next = [...prev, tabKey]
+        writeSeenTabs(user.id, next)
+        return next
+      })
+    },
+    [user],
+  )
 
-  const startTour = useCallback(() => {
+  const completeGlobal = useCallback(
+    async (suppressCurrentTab = false) => {
+      if (!user) return
+      if (suppressCurrentTab) {
+        suppressAutoPathRef.current = location.pathname
+      }
+      setTourOpen(false)
+      setWelcomeOpen(false)
+      if (!user.hasCompletedOnboarding) {
+        setUser({ ...user, hasCompletedOnboarding: true })
+        try {
+          await api.patch('/auth/onboarding', { completed: true })
+        } catch {
+          message.warning('Đã hoàn tất hướng dẫn trên thiết bị này. Máy chủ chưa ghi nhận trạng thái.')
+        }
+      }
+    },
+    [location.pathname, message, setUser, user],
+  )
+
+  const closeActiveTour = useCallback(
+    async (reason: 'finish' | 'skip') => {
+      if (tourMode === 'tab') {
+        if (activeTabTour) {
+          markTabSeen(activeTabTour.key)
+        }
+        setTourOpen(false)
+        return
+      }
+      await completeGlobal(reason === 'skip')
+    },
+    [activeTabTour, completeGlobal, markTabSeen, tourMode],
+  )
+
+  const startGlobalTour = useCallback(() => {
     setDocsOpen(false)
     setWelcomeOpen(false)
+    setActiveTabTour(null)
+    setTourMode('global')
     setStepIndex(0)
     setTourOpen(true)
   }, [])
 
+  const startTabTour = useCallback((tab: TabTourConfig) => {
+    setDocsOpen(false)
+    setWelcomeOpen(false)
+    setActiveTabTour(tab)
+    setTourMode('tab')
+    setStepIndex(0)
+    setTourOpen(true)
+  }, [])
+
+  const resetTabTours = useCallback(() => {
+    if (!user) return
+    setSeenTabs([])
+    writeSeenTabs(user.id, [])
+    suppressAutoPathRef.current = null
+    message.success('Đã đặt lại hướng dẫn tất cả các tab. Khi mở từng tab sẽ hiển thị lại hướng dẫn.')
+    if (currentTabTour) {
+      startTabTour(currentTabTour)
+    }
+  }, [currentTabTour, message, startTabTour, user])
+
+  // Auto-trigger per-tab tour on first visit only after route transition & data loading settle
+  useEffect(() => {
+    if (!user || !user.hasCompletedOnboarding) return
+    if (welcomeOpen || tourOpen || docsOpen) return
+    if (!currentTabTour) return
+    if (seenTabs.includes(currentTabTour.key)) return
+    if (suppressAutoPathRef.current === location.pathname) return
+
+    let cancelled = false
+    let stableTicks = 0
+    let prevRect: DOMRect | null = null
+    const startedAt = Date.now()
+    const firstTarget = currentTabTour.steps[0]?.target
+    const MAX_WAIT_MS = 6000
+    const POLL_INTERVAL_MS = 140
+
+    let timerId: number | null = null
+
+    const checkReady = () => {
+      if (cancelled) return
+      const elapsed = Date.now() - startedAt
+      const transitioning = isRouteTransitioning()
+      const loading = isActivePaneLoading()
+
+      // Always wait for the route slide transition to finish (unless safety timeout reached)
+      if (transitioning && elapsed < MAX_WAIT_MS) {
+        stableTicks = 0
+        prevRect = null
+        timerId = window.setTimeout(checkReady, POLL_INTERVAL_MS)
+        return
+      }
+
+      // Wait for skeletons/spinners to finish before showing the tour (up to safety timeout)
+      if (loading && elapsed < MAX_WAIT_MS) {
+        stableTicks = 0
+        prevRect = null
+        timerId = window.setTimeout(checkReady, POLL_INTERVAL_MS)
+        return
+      }
+
+      const targetEl = resolveTourTarget(firstTarget)
+      const currentRect = targetEl ? targetEl.getBoundingClientRect() : null
+
+      if (firstTarget && !currentRect && elapsed < MAX_WAIT_MS) {
+        stableTicks = 0
+        prevRect = null
+        timerId = window.setTimeout(checkReady, POLL_INTERVAL_MS)
+        return
+      }
+
+      if (currentRect && prevRect && isRectEqual(currentRect, prevRect)) {
+        stableTicks += 1
+      } else if (!firstTarget) {
+        stableTicks += 1
+      } else {
+        stableTicks = 0
+      }
+      prevRect = currentRect
+
+      if (stableTicks >= 2 || elapsed >= MAX_WAIT_MS) {
+        startTabTour(currentTabTour)
+        return
+      }
+
+      timerId = window.setTimeout(checkReady, POLL_INTERVAL_MS)
+    }
+
+    // Initial delay so route transition has mounted its entering/exiting state
+    timerId = window.setTimeout(checkReady, 220)
+
+    return () => {
+      cancelled = true
+      if (timerId !== null) window.clearTimeout(timerId)
+    }
+  }, [currentTabTour, docsOpen, location.pathname, seenTabs, startTabTour, tourOpen, user, welcomeOpen])
+
   const snooze = () => {
-    // First-time onboarding is considered seen even when dismissed with "Để sau".
-    // Users can always replay it from the help (?) button later.
-    void complete()
+    // First-time welcome dismissed with "Để sau": mark global onboarding done,
+    // keep per-tab tours active when user navigates to other tabs.
+    void completeGlobal(true)
   }
 
   const currentStep = steps[stepIndex]
@@ -128,37 +329,83 @@ export function OnboardingTour() {
       setRect(null)
       return
     }
-    const element = document.querySelector(currentStep.target)
+    const element = resolveTourTarget(currentStep.target)
     if (!element) {
       setRect(null)
       return
     }
-    const rect = element.getBoundingClientRect()
+    const nextRect = element.getBoundingClientRect()
     const margin = 8
     const visible =
-      rect.bottom >= margin &&
-      rect.top <= window.innerHeight - margin &&
-      rect.right >= margin &&
-      rect.left <= window.innerWidth - margin
-    setRect(visible ? rect : null)
+      nextRect.bottom >= margin &&
+      nextRect.top <= window.innerHeight - margin &&
+      nextRect.right >= margin &&
+      nextRect.left <= window.innerWidth - margin
+    setRect(visible ? nextRect : null)
   }, [currentStep?.target, tourOpen])
 
-  useLayoutEffect(() => {
-    const frame = window.requestAnimationFrame(measure)
-    window.addEventListener('resize', measure)
-    window.addEventListener('scroll', measure, true)
-    return () => {
-      window.cancelAnimationFrame(frame)
-      window.removeEventListener('resize', measure)
-      window.removeEventListener('scroll', measure, true)
+  useEffect(() => {
+    if (!tourOpen || !currentStep?.target) return
+    const element = resolveTourTarget(currentStep.target)
+    if (!element) return
+    const r = element.getBoundingClientRect()
+    const outOfView = r.top < 16 || r.bottom > window.innerHeight - 16 || r.left < 0 || r.right > window.innerWidth
+    if (outOfView) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
+      const timer = window.setTimeout(measure, 280)
+      return () => window.clearTimeout(timer)
     }
-  }, [measure])
+  }, [currentStep?.target, measure, stepIndex, tourOpen])
+
+  useLayoutEffect(() => {
+    if (!tourOpen) return
+    let rafId: number | null = null
+    const scheduleMeasure = () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null
+        measure()
+      })
+    }
+
+    scheduleMeasure()
+    window.addEventListener('resize', scheduleMeasure)
+    window.addEventListener('scroll', scheduleMeasure, true)
+    document.addEventListener('transitionend', scheduleMeasure, true)
+
+    let resizeObserver: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(scheduleMeasure)
+      const mainContainer = document.querySelector('main.bm-content, main.bm-resident-content')
+      if (mainContainer) resizeObserver.observe(mainContainer)
+      const targetEl = resolveTourTarget(currentStep?.target)
+      if (targetEl) resizeObserver.observe(targetEl)
+    }
+
+    let mutationObserver: MutationObserver | null = null
+    if (typeof MutationObserver !== 'undefined') {
+      const mainContainer = document.querySelector('main.bm-content, main.bm-resident-content')
+      if (mainContainer) {
+        mutationObserver = new MutationObserver(scheduleMeasure)
+        mutationObserver.observe(mainContainer, { childList: true, subtree: true, attributes: true })
+      }
+    }
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      window.removeEventListener('resize', scheduleMeasure)
+      window.removeEventListener('scroll', scheduleMeasure, true)
+      document.removeEventListener('transitionend', scheduleMeasure, true)
+      resizeObserver?.disconnect()
+      mutationObserver?.disconnect()
+    }
+  }, [currentStep?.target, measure, tourOpen])
 
   useEffect(() => {
     if (!tourOpen) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        void complete()
+        void closeActiveTour('skip')
       }
       if (event.key === 'ArrowRight') {
         setStepIndex((value) => Math.min(steps.length - 1, value + 1))
@@ -169,35 +416,56 @@ export function OnboardingTour() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [complete, steps.length, tourOpen])
+  }, [closeActiveTour, steps.length, tourOpen])
 
   if (!user) return null
 
-  const tooltipWidth = Math.min(330, viewport.width - 24)
-  const tooltipLeft = rect
-    ? Math.max(
-        12,
-        Math.min(
-          viewport.width - tooltipWidth - 12,
-          rect.right + 16 + tooltipWidth > viewport.width
-            ? rect.left - tooltipWidth - 16
-            : rect.right + 16,
-        ),
-      )
-    : Math.max(12, (viewport.width - tooltipWidth) / 2)
-  const tooltipTop = rect
-    ? Math.max(12, Math.min(viewport.height - 220, rect.top - 8))
-    : Math.max(12, viewport.height / 2 - 150)
+  const tooltipWidth = Math.min(350, viewport.width - 24)
+  let tooltipLeft = Math.max(12, (viewport.width - tooltipWidth) / 2)
+  let tooltipTop = Math.max(12, viewport.height / 2 - 140)
+
+  if (rect) {
+    const spaceRight = viewport.width - rect.right - 16
+    const spaceLeft = rect.left - 16
+    if (spaceRight >= tooltipWidth) {
+      tooltipLeft = rect.right + 16
+      tooltipTop = Math.max(12, Math.min(viewport.height - 250, rect.top - 8))
+    } else if (spaceLeft >= tooltipWidth) {
+      tooltipLeft = rect.left - tooltipWidth - 16
+      tooltipTop = Math.max(12, Math.min(viewport.height - 250, rect.top - 8))
+    } else {
+      tooltipLeft = Math.max(12, Math.min(viewport.width - tooltipWidth - 12, rect.left))
+      const spaceBelow = viewport.height - rect.bottom - 16
+      tooltipTop =
+        spaceBelow >= 230
+          ? rect.bottom + 14
+          : Math.max(12, rect.top - 240)
+    }
+  }
 
   const helpMenu = {
     items: [
+      ...(currentTabTour
+        ? [
+            {
+              key: 'tab-tour',
+              icon: <SolutionOutlined />,
+              label: (
+                <div className="bm-help-menu-item">
+                  <div className="bm-help-menu-title">Hướng dẫn trang này</div>
+                  <div className="bm-help-menu-desc">Chi tiết nút bấm tab {currentTabTour.title}</div>
+                </div>
+              ),
+            },
+          ]
+        : []),
       {
         key: 'tour',
         icon: <CompassOutlined />,
         label: (
           <div className="bm-help-menu-item">
-            <div className="bm-help-menu-title">Hướng dẫn sử dụng</div>
-            <div className="bm-help-menu-desc">Khám phá các chức năng của hệ thống</div>
+            <div className="bm-help-menu-title">Hướng dẫn tổng quan</div>
+            <div className="bm-help-menu-desc">Khám phá bố cục và các nút chính</div>
           </div>
         ),
       },
@@ -207,16 +475,33 @@ export function OnboardingTour() {
         label: (
           <div className="bm-help-menu-item">
             <div className="bm-help-menu-title">Tài liệu hướng dẫn</div>
-            <div className="bm-help-menu-desc">Xem hướng dẫn chi tiết</div>
+            <div className="bm-help-menu-desc">Xem tóm tắt quy trình sử dụng</div>
+          </div>
+        ),
+      },
+      {
+        key: 'reset-tabs',
+        icon: <ReloadOutlined />,
+        label: (
+          <div className="bm-help-menu-item">
+            <div className="bm-help-menu-title">Đặt lại hướng dẫn các tab</div>
+            <div className="bm-help-menu-desc">Hiện lại hướng dẫn khi bấm từng tab</div>
           </div>
         ),
       },
     ],
     onClick: ({ key }: { key: string }) => {
-      if (key === 'tour') startTour()
+      if (key === 'tab-tour' && currentTabTour) startTabTour(currentTabTour)
+      if (key === 'tour') startGlobalTour()
       if (key === 'docs') setDocsOpen(true)
+      if (key === 'reset-tabs') resetTabTours()
     },
   }
+
+  const progressLabel =
+    tourMode === 'tab' && activeTabTour
+      ? `Tab ${activeTabTour.title} · Bước ${stepIndex + 1}/${steps.length}`
+      : `Tổng quan · Bước ${stepIndex + 1}/${steps.length}`
 
   return (
     <>
@@ -233,7 +518,7 @@ export function OnboardingTour() {
         footer={
           <div className="bm-onboarding-footer">
             <Button onClick={snooze}>Để sau</Button>
-            <Button type="primary" onClick={startTour} icon={<RightOutlined />}>
+            <Button type="primary" onClick={startGlobalTour} icon={<RightOutlined />}>
               Bắt đầu hướng dẫn
             </Button>
           </div>
@@ -241,12 +526,12 @@ export function OnboardingTour() {
         width={520}
       >
         <div className="bm-onboarding-welcome">
-          <p className="bm-onboarding-lead">Đây là lần đầu bạn sử dụng hệ thống quản lý chung cư.</p>
-          <p>Chúng tôi sẽ hướng dẫn nhanh các khu vực chính để bạn bắt đầu công việc thuận tiện hơn.</p>
+          <p className="bm-onboarding-lead">Đây là lần đầu bạn đăng nhập vào hệ thống quản lý chung cư.</p>
+          <p>Chúng tôi sẽ hướng dẫn tổng quan giao diện, đồng thời khi bạn mở từng tab lần đầu cũng sẽ có hướng dẫn chi tiết từng nút bấm.</p>
           <ul>
             <li>Di chuyển giữa các phân hệ bằng menu bên trái.</li>
-            <li>Chọn tòa nhà, tầng, căn hộ ngay trong trang cần xem.</li>
-            <li>Xem lại hướng dẫn bất cứ lúc nào qua nút trợ giúp.</li>
+            <li>Mỗi tab khi truy cập lần đầu sẽ tự động hiển thị hướng dẫn sử dụng chi tiết.</li>
+            <li>Xem lại hoặc đặt lại hướng dẫn bất cứ lúc nào qua nút dấu hỏi (?) ở góc dưới bên phải.</li>
           </ul>
         </div>
       </Modal>
@@ -280,13 +565,11 @@ export function OnboardingTour() {
           )}
 
           <div className="bm-tour-tooltip" style={{ width: tooltipWidth, left: tooltipLeft, top: tooltipTop }}>
-            <div className="bm-tour-progress">
-              Bước {stepIndex + 1}/{steps.length}
-            </div>
+            <div className="bm-tour-progress">{progressLabel}</div>
             <h3>{currentStep?.title}</h3>
             <p>{currentStep?.body}</p>
             <div className="bm-tour-actions">
-              <Button type="text" onClick={() => void complete()}>
+              <Button type="text" onClick={() => void closeActiveTour('skip')}>
                 Bỏ qua
               </Button>
               <Button disabled={stepIndex === 0} onClick={() => setStepIndex((value) => Math.max(0, value - 1))}>
@@ -297,7 +580,7 @@ export function OnboardingTour() {
                   Tiếp theo
                 </Button>
               ) : (
-                <Button type="primary" onClick={() => void complete()}>
+                <Button type="primary" onClick={() => void closeActiveTour('finish')}>
                   Hoàn tất
                 </Button>
               )}
@@ -312,28 +595,30 @@ export function OnboardingTour() {
             <>
               <div className="bm-onboarding-doc-title">Hóa đơn và thanh toán</div>
               <ul>
-                <li>Mở mục Hóa đơn để xem chi tiết từng kỳ và trạng thái thanh toán.</li>
+                <li>Mở mục Hóa đơn để xem chi tiết từng kỳ và bấm Chi tiết để kiểm tra từng khoản phí.</li>
                 <li>Theo dõi công nợ và lịch sử giao dịch tại mục Thanh toán.</li>
               </ul>
-              <div className="bm-onboarding-doc-title">Phản ánh và thông báo</div>
+              <div className="bm-onboarding-doc-title">Dịch vụ cư dân</div>
               <ul>
-                <li>Gửi yêu cầu bảo trì kèm mô tả và vị trí cần xử lý.</li>
-                <li>Đọc thông báo mới và đánh dấu đã đọc ngay trong trang thông báo.</li>
+                <li>Gửi yêu cầu bảo trì tại mục Phản ánh bằng nút Gửi yêu cầu.</li>
+                <li>Đăng ký xe mới tại mục Phương tiện và xin cấp thẻ gửi xe tại mục Thẻ của tôi.</li>
+                <li>Đọc thông báo mới và bấm Đánh dấu đã đọc ngay trong trang Thông báo.</li>
               </ul>
             </>
           ) : (
             <>
               <div className="bm-onboarding-doc-title">Quy trình tài chính</div>
               <ul>
-                <li>Tạo hóa đơn theo kỳ, kiểm tra bản nháp rồi phát hành.</li>
-                <li>Ghi nhận thanh toán, phân bổ cho một hoặc nhiều hóa đơn và xác nhận.</li>
-                <li>Theo dõi công nợ, tuổi nợ và xuất báo cáo CSV tại mục Báo cáo.</li>
+                <li>Thiết lập Danh mục phí, Kỳ thanh toán, Công tơ và duyệt Chỉ số điện nước.</li>
+                <li>Tạo hóa đơn theo kỳ, kiểm tra bản nháp rồi Phát hành.</li>
+                <li>Ghi nhận thanh toán, phân bổ cho một hoặc nhiều hóa đơn và Xác nhận.</li>
+                <li>Theo dõi công nợ, chạy Đối soát và xuất báo cáo CSV tại mục Công nợ / Báo cáo.</li>
               </ul>
               <div className="bm-onboarding-doc-title">Mẹo sử dụng</div>
               <ul>
                 <li>Dùng bộ lọc tòa nhà, tầng, căn hộ trong từng trang để thu hẹp dữ liệu.</li>
-                <li>Bấm vào mỗi dòng để mở lớp chi tiết và thao tác nhanh.</li>
-                <li>Mở lại hướng dẫn bằng nút dấu hỏi ở góc dưới bên phải.</li>
+                <li>Bấm vào mỗi dòng trong bảng để mở ngăn chi tiết và thao tác nhanh.</li>
+                <li>Bấm nút dấu hỏi (?) ở góc dưới bên phải để xem lại hướng dẫn của từng tab bất cứ lúc nào.</li>
               </ul>
             </>
           )}

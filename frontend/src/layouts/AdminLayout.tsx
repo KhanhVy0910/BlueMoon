@@ -494,6 +494,7 @@ export function AdminLayout() {
               <button
                 type="button"
                 className="bm-icon-btn"
+                id="tour-lights"
                 onClick={toggleLights}
                 aria-label={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}
               >
