@@ -4,6 +4,8 @@ import { Alert, Button, Checkbox, Form, Input } from 'antd'
 import { CloseOutlined, LockOutlined, MailOutlined } from '@ant-design/icons'
 import { useAuth } from '../../context/AuthContext'
 import { errorMessage } from '../../lib/api'
+import { BrandLogoIcon } from '../BrandIcons'
+import { triggerPostLoginSplash } from '../PostLoginSplash'
 
 const REMEMBER_USERNAME_KEY = 'bm_remember_username'
 
@@ -46,6 +48,7 @@ export function LoginModalCard({
                 localStorage.removeItem(REMEMBER_USERNAME_KEY)
             }
             const result = await login(cleanUsername, values.password)
+            triggerPostLoginSplash(result.user?.fullName)
             navigate(result.redirect, { replace: true })
         } catch (err) {
             setError(errorMessage(err))
@@ -76,7 +79,7 @@ export function LoginModalCard({
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onReplayIntro()}
                 >
                     <span className="bm-brand-mark">
-                        <span style={{ fontSize: 20, lineHeight: 1 }}>◐</span>
+                        <BrandLogoIcon size={24} />
                     </span>
                     <div>
                         <div className="bm-login-modal-brand-name">

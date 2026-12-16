@@ -125,6 +125,47 @@ const BACKGROUND_WINDOW_PATTERNS: readonly (readonly string[])[] = [
     ],
 ]
 
+function createDaylightFacadeTexture(variant: 0 | 1): THREE.CanvasTexture {
+    const canvas = document.createElement('canvas')
+    canvas.width = 256
+    canvas.height = 512
+    const ctx = canvas.getContext('2d')
+
+    if (ctx) {
+        ctx.fillStyle = variant === 0 ? '#CFDCE5' : '#CBD6CF'
+        ctx.fillRect(0, 0, 256, 512)
+
+        const cols = 10
+        const rows = 28
+        const cellW = 256 / cols
+        const cellH = 512 / rows
+
+        for (let r = 1; r < rows - 1; r++) {
+            ctx.fillStyle = 'rgba(53, 30, 40, 0.08)'
+            ctx.fillRect(0, r * cellH, 256, 2)
+
+            for (let c = 1; c < cols - 1; c++) {
+                const shade = (r * 7 + c * 13 + variant * 5) % 4
+                if (shade === 0) {
+                    ctx.fillStyle = 'rgba(215, 239, 255, 0.85)'
+                } else if (shade === 1) {
+                    ctx.fillStyle = 'rgba(174, 184, 160, 0.42)'
+                } else if (shade === 2) {
+                    ctx.fillStyle = 'rgba(130, 162, 184, 0.38)'
+                } else {
+                    ctx.fillStyle = 'rgba(53, 30, 40, 0.14)'
+                }
+                ctx.fillRect(c * cellW + 3, r * cellH + 4, cellW - 6, cellH - 7)
+            }
+        }
+    }
+
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.needsUpdate = true
+    return texture
+}
+
 function createDistantWindowTexture(
     patternIndex: number,
     colShift: number,
@@ -137,7 +178,7 @@ function createDistantWindowTexture(
     const pattern = BACKGROUND_WINDOW_PATTERNS[patternIndex % LIGHT_PATTERN_COUNT]
 
     if (ctx) {
-        ctx.fillStyle = '#0B1426'
+        ctx.fillStyle = '#26151D'
         ctx.fillRect(0, 0, 256, 512)
 
         const cols = 12
@@ -152,13 +193,13 @@ function createDistantWindowTexture(
                 if (code === '.') continue
 
                 if (code === 'B') {
-                    ctx.fillStyle = 'rgba(91, 74, 158, 0.78)'
+                    ctx.fillStyle = 'rgba(233, 240, 86, 0.84)'
                 } else if (code === 'W') {
-                    ctx.fillStyle = 'rgba(91, 74, 158, 0.56)'
+                    ctx.fillStyle = 'rgba(255, 92, 52, 0.72)'
                 } else if (code === 'D') {
-                    ctx.fillStyle = 'rgba(91, 74, 158, 0.36)'
+                    ctx.fillStyle = 'rgba(174, 184, 160, 0.45)'
                 } else {
-                    ctx.fillStyle = 'rgba(169, 221, 242, 0.42)'
+                    ctx.fillStyle = 'rgba(215, 239, 255, 0.52)'
                 }
 
                 ctx.fillRect(
@@ -229,7 +270,7 @@ export function BackgroundCity({
         if (matBRef.current) matBRef.current.emissiveIntensity = baseIntensity * factor
     })
 
-    const { texturesA, texturesB } = useMemo(() => {
+    const { texturesA, texturesB, dayTextureA, dayTextureB } = useMemo(() => {
         return {
             texturesA: Array.from({ length: LIGHT_PATTERN_COUNT }, (_, idx) =>
                 createDistantWindowTexture(idx, 0, 0)
@@ -237,6 +278,8 @@ export function BackgroundCity({
             texturesB: Array.from({ length: LIGHT_PATTERN_COUNT }, (_, idx) =>
                 createDistantWindowTexture(idx, 5, 6)
             ),
+            dayTextureA: createDaylightFacadeTexture(0),
+            dayTextureB: createDaylightFacadeTexture(1),
         }
     }, [])
 
@@ -244,8 +287,10 @@ export function BackgroundCity({
         return () => {
             texturesA.forEach((tex) => tex.dispose())
             texturesB.forEach((tex) => tex.dispose())
+            dayTextureA.dispose()
+            dayTextureB.dispose()
         }
-    }, [texturesA, texturesB])
+    }, [texturesA, texturesB, dayTextureA, dayTextureB])
 
     useEffect(() => {
         const idx = lightPattern % LIGHT_PATTERN_COUNT
@@ -339,13 +384,14 @@ export function BackgroundCity({
                 <boxGeometry args={[1, 1, 1]} />
                 <meshStandardMaterial
                     ref={matARef}
-                    color={lightsOn ? '#AFC9E7' : '#FFFFFF'}
-                    roughness={0.8}
-                    metalness={0.2}
+                    color={lightsOn ? '#E3EEF5' : '#FFFFFF'}
+                    map={lightsOn ? dayTextureA : null}
+                    roughness={0.78}
+                    metalness={0.18}
                     emissive="#FFFFFF"
                     emissiveMap={texturesA[activeIdx]}
                     emissiveIntensity={
-                        (lightsOn ? 0.02 : 0.32) *
+                        (lightsOn ? 0.0 : 0.32) *
                         (introStateRef ? introStateRef.current.backgroundFactor : 1)
                     }
                 />
@@ -356,13 +402,14 @@ export function BackgroundCity({
                 <boxGeometry args={[1, 1, 1]} />
                 <meshStandardMaterial
                     ref={matBRef}
-                    color={lightsOn ? '#AFC9E7' : '#FFFFFF'}
-                    roughness={0.8}
-                    metalness={0.2}
+                    color={lightsOn ? '#DFEAE4' : '#FFFFFF'}
+                    map={lightsOn ? dayTextureB : null}
+                    roughness={0.78}
+                    metalness={0.18}
                     emissive="#FFFFFF"
                     emissiveMap={texturesB[activeIdx]}
                     emissiveIntensity={
-                        (lightsOn ? 0.02 : 0.32) *
+                        (lightsOn ? 0.0 : 0.32) *
                         (introStateRef ? introStateRef.current.backgroundFactor : 1)
                     }
                 />
@@ -371,7 +418,7 @@ export function BackgroundCity({
             {/* Stepped mechanical crowns on taller background towers */}
             <instancedMesh ref={crownRef} args={[undefined, undefined, crownedTowers.length]}>
                 <boxGeometry args={[1, 1, 1]} />
-                <meshStandardMaterial color="#0B1426" roughness={0.68} metalness={0.32} />
+                <meshStandardMaterial color={lightsOn ? '#B5C2B8' : '#26151D'} roughness={0.75} metalness={0.2} />
             </instancedMesh>
 
             {/* Subtle rooftop beacon lights */}

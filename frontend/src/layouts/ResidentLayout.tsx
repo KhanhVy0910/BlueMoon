@@ -34,6 +34,7 @@ import {
 } from '../components/ResidentRouteTransition'
 import { OnboardingTour } from '../components/OnboardingTour'
 import { AssistantWidget } from '../components/AssistantWidget'
+import { BrandLogoIcon } from '../components/BrandIcons'
 import type { Announcement, ResidentHome, UserNotification } from '../types'
 
 const navSections = [
@@ -435,7 +436,7 @@ export function ResidentLayout() {
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate('/')}
           >
             <span className="bm-brand-mark">
-              <span style={{ fontSize: 20, lineHeight: 1 }}>◐</span>
+              <BrandLogoIcon size={22} />
             </span>
             <div className="bm-resident-brand-text">
               <div className="bm-brand-name">
@@ -553,7 +554,7 @@ export function ResidentLayout() {
                   onClick={toggleLights}
                   aria-label={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}
                 >
-                  {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#3155D9' }} />}
+                  {lightsOn ? <BulbFilled style={{ color: '#FF5C34' }} /> : <BulbOutlined style={{ color: '#E9F056' }} />}
                 </button>
               </Tooltip>
 
@@ -570,7 +571,7 @@ export function ResidentLayout() {
                   aria-label="Thông báo"
                 >
                   <Badge count={unreadCount} size="small" offset={[-2, 2]}>
-                    <BellOutlined style={{ color: '#3155D9' }} />
+                    <BellOutlined style={{ color: '#FF5C34' }} />
                   </Badge>
                 </button>
               </Dropdown>
@@ -589,7 +590,8 @@ export function ResidentLayout() {
                   <Avatar
                     size={34}
                     style={{
-                      background: '#3155D9',
+                      background: '#351E28',
+                      color: '#E9F056',
                       fontSize: 12,
                       fontWeight: 700,
                     }}
@@ -606,7 +608,7 @@ export function ResidentLayout() {
                           : roleLabels.RESIDENT}
                     </div>
                   </div>
-                  <DownOutlined style={{ fontSize: 9, color: '#35B98B' }} />
+                  <DownOutlined style={{ fontSize: 9, color: '#FF5C34' }} />
                 </div>
               </Dropdown>
             </div>
@@ -624,7 +626,7 @@ export function ResidentLayout() {
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="bm-brand-mark" style={{ width: 30, height: 30, fontSize: 16 }}>
-              ◐
+              <BrandLogoIcon size={18} />
             </span>
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.15 }}>

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Form, Input, Result, Typography } from 'antd'
 import { api, errorMessage } from '../lib/api'
 import { markBypassIntroOnce } from '../lib/introFlow'
+import { BrandLogoIcon } from '../components/BrandIcons'
 
 export function ResetPasswordPage() {
   const [form] = Form.useForm()
@@ -42,7 +43,7 @@ export function ResetPasswordPage() {
           onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate('/')}
         >
           <span className="bm-brand-mark">
-            <span style={{ fontSize: 20, lineHeight: 1 }}>◐</span>
+            <BrandLogoIcon size={24} />
           </span>
           <div>
             <div className="bm-brand-name">Blue <span>Moon</span></div>

@@ -15,6 +15,7 @@ import { CityTraffic } from './CityTraffic'
 import { AtmosphericParticles } from './AtmosphericParticles'
 import { SkyFireworks, type FireworkSpec } from './SkyFireworks'
 import { BlueMoonLoader } from '../PageLoader'
+import { BrandLogoIcon } from '../BrandIcons'
 import { GRAPHICS_MODE_CONFIGS, type GraphicsMode } from '../../lib/graphicsSettings'
 import {
     CAMERA_PRESETS,
@@ -32,10 +33,10 @@ export type CitySceneMode = 'intro' | 'ambient' | 'interactive' | 'background'
 type ControlsRef = RefObject<ComponentRef<typeof OrbitControls> | null>
 
 const BUILDINGS = [
-    { name: 'Block A', position: [-4, 0, 0] as [number, number, number], width: 2.1, height: 5.5, depth: 1.8, color: '#1B335C' },
-    { name: 'Block B', position: [-1.2, 0, -0.8] as [number, number, number], width: 2.3, height: 7.5, depth: 1.8, color: '#1B335C' },
-    { name: 'Block C', position: [2, 0, 0] as [number, number, number], width: 2.1, height: 6, depth: 1.8, color: '#1B335C' },
-    { name: 'Block D', position: [4.8, 0, -1] as [number, number, number], width: 1.8, height: 4.5, depth: 1.7, color: '#1B335C' },
+    { name: 'Block A', position: [-4, 0, 0] as [number, number, number], width: 2.1, height: 5.5, depth: 1.8, color: '#351E28' },
+    { name: 'Block B', position: [-1.2, 0, -0.8] as [number, number, number], width: 2.3, height: 7.5, depth: 1.8, color: '#351E28' },
+    { name: 'Block C', position: [2, 0, 0] as [number, number, number], width: 2.1, height: 6, depth: 1.8, color: '#351E28' },
+    { name: 'Block D', position: [4.8, 0, -1] as [number, number, number], width: 1.8, height: 4.5, depth: 1.7, color: '#351E28' },
 ]
 
 const ROOF_SNOW_CAPS: readonly { position: [number, number, number]; size: [number, number, number] }[] = [
@@ -352,19 +353,36 @@ function IntroDirector({
     return null
 }
 
+const NIGHT_PALETTE_MAP: Record<string, string> = {
+    '0b1426': '#1E1117',
+    '0e1b2f': '#26161E',
+    '132744': '#2E1A24',
+    '172c4d': '#351E28',
+    '1b335c': '#3F2531',
+    '234a7c': '#543342',
+    '2d5c9e': '#744854',
+    '3155d9': '#D96344',
+    '3f5d4d': '#8A967D',
+    '4c8fd9': '#B8D6E8',
+    '70c9ed': '#DCE465',
+    '8a6a3a': '#D6C96E',
+    '929db0': '#9AA58E',
+}
+
 const DAYLIGHT_COLOR_MAP: Record<string, string> = {
-    '0b1426': '#d6e5f6',
-    '0e1b2f': '#dce9f7',
-    '132744': '#c9ddf2',
-    '172c4d': '#bfd8f1',
-    '1b335c': '#b7d1ee',
-    '234a7c': '#9dc2ea',
-    '2d5c9e': '#7fb2e5',
-    '3155d9': '#4385e8',
-    '3f5d4d': '#6f9b79',
-    '4c8fd9': '#5b9ae8',
-    '8a6a3a': '#b8925a',
-    '929db0': '#a9b8cc',
+    '0b1426': '#4A313C',
+    '0e1b2f': '#5C3F4B',
+    '132744': '#6B4E5A',
+    '172c4d': '#AEB8A0',
+    '1b335c': '#E4E8DF',
+    '234a7c': '#C4D2C2',
+    '2d5c9e': '#9AC4DE',
+    '3155d9': '#D96E52',
+    '351e28': '#E8ECE3',
+    '3f5d4d': '#AEB8A0',
+    '4c8fd9': '#B9DDF2',
+    '8a6a3a': '#D5DC8A',
+    '929db0': '#BCC6B4',
 }
 
 function DaylightMaterialTint({ lightsOn }: { lightsOn: boolean }) {
@@ -384,18 +402,19 @@ function DaylightMaterialTint({ lightsOn }: { lightsOn: boolean }) {
                     mat.userData.__bmOriginalColor = mat.color.getHexString()
                 }
                 const original = mat.userData.__bmOriginalColor as string
-                const dayColor = DAYLIGHT_COLOR_MAP[original]
-                if (!dayColor) return
-
-                mat.color.set(lightsOn ? dayColor : `#${original}`)
+                const mappedColor = lightsOn ? DAYLIGHT_COLOR_MAP[original] : NIGHT_PALETTE_MAP[original]
+                if (mappedColor) {
+                    mat.color.set(mappedColor)
+                }
 
                 if (mat.emissive) {
                     if (mat.userData.__bmOriginalEmissive === undefined) {
                         mat.userData.__bmOriginalEmissive = mat.emissive.getHexString()
                     }
                     const originalEmissive = mat.userData.__bmOriginalEmissive as string
-                    if (DAYLIGHT_COLOR_MAP[originalEmissive]) {
-                        mat.emissive.set(lightsOn ? '#000000' : `#${originalEmissive}`)
+                    const mappedEmissive = NIGHT_PALETTE_MAP[originalEmissive]
+                    if (mappedEmissive) {
+                        mat.emissive.set(lightsOn ? '#000000' : mappedEmissive)
                     }
                 }
 
@@ -571,19 +590,19 @@ function City({
             />
 
             {/* Ambient & Atmospheric Lighting (Daytime vs Nighttime) */}
-            <ambientLight intensity={lightsOn ? 0.95 : 0.55} color={lightsOn ? '#FFFFFF' : '#2D5C9E'} />
+            <ambientLight intensity={lightsOn ? 0.98 : 0.62} color={lightsOn ? '#FFFFFF' : '#AEB8A0'} />
             <hemisphereLight
                 args={[
-                    lightsOn ? '#EAF4FF' : '#1B335C',
-                    lightsOn ? '#BFD8F1' : '#0B1426',
-                    lightsOn ? 0.9 : 0.45,
+                    lightsOn ? '#D7EFFF' : '#523040',
+                    lightsOn ? '#AEB8A0' : '#26151D',
+                    lightsOn ? 0.95 : 0.55,
                 ]}
             />
 
             <directionalLight
                 position={lightsOn ? [14, 22, 16] : [8, 13, 8]}
-                intensity={lightsOn ? 1.8 : 1.45}
-                color={lightsOn ? '#FFFFFF' : '#4C8FD9'}
+                intensity={lightsOn ? 1.85 : 1.5}
+                color={lightsOn ? '#FFFDF5' : '#FFD4C7'}
                 castShadow
                 shadow-mapSize={[2048, 2048]}
                 shadow-camera-left={-15}
@@ -599,16 +618,22 @@ function City({
                 <>
                     <pointLight
                         position={[-4, 7, 3]}
-                        color="#1B335C"
-                        intensity={10}
-                        distance={20}
+                        color="#FF5C34"
+                        intensity={9}
+                        distance={22}
+                    />
+                    <pointLight
+                        position={[5, 6, 4]}
+                        color="#E9F056"
+                        intensity={5}
+                        distance={18}
                     />
                     <Stars
                         radius={70}
                         depth={40}
                         count={1200}
                         factor={3}
-                        saturation={0.2}
+                        saturation={0.25}
                         fade
                         speed={pauseAmbient ? 0 : 0.5}
                     />
@@ -622,7 +647,7 @@ function City({
                 receiveShadow
             >
                 <planeGeometry args={[200, 200]} />
-                <meshStandardMaterial color={lightsOn ? '#C9DDF2' : '#0B1426'} roughness={0.9} />
+                <meshStandardMaterial color={lightsOn ? '#D6E0CF' : '#1E1117'} roughness={0.92} />
             </mesh>
 
             {/* Invisible Sky Click Dome for Fireworks */}
@@ -684,7 +709,7 @@ function City({
                         <mesh key={idx} position={cap.position}>
                             <boxGeometry args={cap.size} />
                             <meshStandardMaterial
-                                color="#4C8FD9"
+                                color="#D7EFFF"
                                 roughness={0.95}
                                 transparent
                                 opacity={0.38}
@@ -793,8 +818,8 @@ export function CityScene({
                 camera={{ position: HOME_CAMERA_POSITION, fov: 48 }}
                 onCreated={handleCanvasCreated}
             >
-                <color attach="background" args={[lightsOn ? '#DCEEFF' : '#0B1426']} />
-                <fog attach="fog" args={[lightsOn ? '#DCEEFF' : '#0B1426', lightsOn ? 42 : 30, lightsOn ? 110 : 84]} />
+                <color attach="background" args={[lightsOn ? '#D7EFFF' : '#26151D']} />
+                <fog attach="fog" args={[lightsOn ? '#D7EFFF' : '#26151D', lightsOn ? 42 : 30, lightsOn ? 110 : 84]} />
 
                 <City
                     controlsRef={controlsRef}
@@ -824,7 +849,7 @@ export function CityScene({
                 <>
                     <div className="bm-intro-brand-pill" aria-hidden="true">
                         <span className="bm-brand-mark bm-intro-mark">
-                            <span>◐</span>
+                            <BrandLogoIcon size={22} />
                         </span>
                         <div>
                             <div className="bm-intro-brand-title">

@@ -133,13 +133,13 @@ export function getFixedWindowGlowColor(
 
     switch (code) {
         case 'B':
-            return highlighted ? '#EAF7FF' : '#70C9ED'
+            return highlighted ? '#F2F6A8' : '#E5EA7A'
         case 'W':
-            return highlighted ? '#A9DDF2' : '#4385E8'
+            return highlighted ? '#F5A088' : '#E07A5F'
         case 'D':
-            return highlighted ? '#25C5D9' : '#3155D9'
+            return highlighted ? '#EBF7FF' : '#CFE9FA'
         default:
-            return highlighted ? '#172C4D' : '#0E1B2F'
+            return highlighted ? '#4A313C' : '#2E1C25'
     }
 }
 

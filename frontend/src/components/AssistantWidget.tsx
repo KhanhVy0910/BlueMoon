@@ -6,9 +6,9 @@ import {
   MessageOutlined,
   MoreOutlined,
   PlusOutlined,
-  RobotOutlined,
   SearchOutlined,
 } from '@ant-design/icons'
+import { AiSparkIcon } from './BrandIcons'
 import { useAuth } from '../context/AuthContext'
 import { useAssistant } from '../context/AssistantContext'
 import { AssistantChatBody } from './AssistantChatBody'
@@ -79,7 +79,7 @@ export function AssistantWidget() {
         <header className="bm-ai-popup-header">
           <div className="bm-ai-popup-brand">
             <span className="bm-ai-popup-badge">
-              <RobotOutlined />
+              <AiSparkIcon size={20} />
             </span>
             <div>
               <div className="bm-ai-popup-title">Blue Moon AI</div>
@@ -213,7 +213,7 @@ export function AssistantWidget() {
           onClick={() => setPopupOpen(true)}
           aria-label="Mở trợ lý AI"
         >
-          <RobotOutlined />
+          <AiSparkIcon size={24} />
           <span className="bm-ai-fab-dot" />
         </button>
       </Tooltip>

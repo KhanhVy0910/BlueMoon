@@ -1,5 +1,6 @@
 import { ArrowRightOutlined, CompassOutlined, InfoCircleOutlined, MoonOutlined, SunFilled } from '@ant-design/icons'
 import { GraphicsSettingsControl } from './GraphicsSettingsControl'
+import { BrandLogoIcon } from '../BrandIcons'
 
 export function WelcomeOverlay({
     loading,
@@ -34,7 +35,7 @@ export function WelcomeOverlay({
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onReplayIntro()}
                 >
                     <span className="bm-brand-mark bm-intro-mark">
-                        <span>◐</span>
+                        <BrandLogoIcon size={20} />
                     </span>
                     <span className="bm-welcome-topbar-name">
                         Blue <span>Moon</span>
@@ -83,7 +84,7 @@ export function WelcomeOverlay({
                         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onReplayIntro()}
                     >
                         <span className="bm-brand-mark">
-                            <span style={{ fontSize: 20, lineHeight: 1 }}>◐</span>
+                            <BrandLogoIcon size={22} />
                         </span>
                         <div>
                             <div className="bm-welcome-brand-name">

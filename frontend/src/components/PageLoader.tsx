@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { BrandLogoIcon } from './BrandIcons'
 
 export function BlueMoonLoader({
     visible = true,
@@ -34,7 +35,7 @@ export function BlueMoonLoader({
                 <div className="bm-loader-emblem">
                     <span className="bm-loader-ring" aria-hidden="true" />
                     <span className="bm-brand-mark bm-loader-mark">
-                        <span>◐</span>
+                        <BrandLogoIcon size={24} />
                     </span>
                 </div>
 

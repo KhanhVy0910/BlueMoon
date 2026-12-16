@@ -14,6 +14,7 @@ import { useAuth } from '../context/AuthContext'
 import { HOME_BY_ROLE } from '../lib/access'
 import { api, errorMessage } from '../lib/api'
 import { markBypassIntroOnce } from '../lib/introFlow'
+import { BrandLogoIcon } from '../components/BrandIcons'
 import { useEntryScene } from '../components/login/EntrySceneLayout'
 
 interface RegisterApartmentOption {
@@ -154,7 +155,7 @@ export function RegisterPage() {
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate('/')}
           >
             <span className="bm-brand-mark">
-              <span style={{ fontSize: 20, lineHeight: 1 }}>◐</span>
+              <BrandLogoIcon size={24} />
             </span>
             <div>
               <div className="bm-login-modal-brand-name">

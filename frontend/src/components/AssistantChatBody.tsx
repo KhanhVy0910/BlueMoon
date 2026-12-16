@@ -7,9 +7,9 @@ import {
   CloseOutlined,
   CompassOutlined,
   EyeOutlined,
-  RobotOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons'
+import { AiSparkIcon } from './BrandIcons'
 import { useAuth } from '../context/AuthContext'
 import { useAssistant } from '../context/AssistantContext'
 import {
@@ -267,7 +267,7 @@ export function AssistantChatBody({
           {messages.length === 0 ? (
             <div className={`bm-ai-empty${compact ? '' : ' is-fullpage'}`}>
               <div className="bm-ai-empty-icon">
-                <RobotOutlined />
+                <AiSparkIcon size={26} />
               </div>
               <div className="bm-ai-empty-title">
                 {compact ? `Xin chào, ${user?.fullName || 'bạn'}!` : 'Tôi có thể giúp gì cho bạn hôm nay?'}
@@ -320,7 +320,7 @@ export function AssistantChatBody({
                   >
                     {msg.role === 'assistant' ? (
                       <div className="bm-ai-msg-avatar">
-                        <RobotOutlined />
+                        <AiSparkIcon size={17} />
                       </div>
                     ) : null}
                     <div className="bm-ai-msg-bubble">
@@ -342,7 +342,7 @@ export function AssistantChatBody({
               {sending ? (
                 <div className="bm-ai-msg bm-ai-msg--assistant">
                   <div className="bm-ai-msg-avatar">
-                    <RobotOutlined />
+                    <AiSparkIcon size={17} />
                   </div>
                   <div className="bm-ai-msg-bubble bm-ai-typing">
                     <span />

@@ -21,6 +21,7 @@ import {
 } from '../components/AdminRouteTransition'
 import { OnboardingTour } from '../components/OnboardingTour'
 import { AssistantWidget } from '../components/AssistantWidget'
+import { BrandLogoIcon } from '../components/BrandIcons'
 import type { Announcement } from '../types'
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -339,7 +340,7 @@ export function AdminLayout() {
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate('/')}
       >
         <span className="bm-brand-mark">
-          <span style={{ fontSize: 20, lineHeight: 1 }}>◐</span>
+          <BrandLogoIcon size={22} />
         </span>
         <div className="bm-brand-text">
           <div className="bm-brand-name">Blue <span>Moon</span></div>
@@ -486,8 +487,8 @@ export function AdminLayout() {
               popupRender={() => notificationMenu}
             >
               <button type="button" className="bm-icon-btn" id="tour-notifications" aria-label="Thông báo">
-                <Badge dot color="#3155D9" offset={[-2, 2]}>
-                  <BellOutlined style={{ color: '#3155D9' }} />
+                <Badge dot color="#FF5C34" offset={[-2, 2]}>
+                  <BellOutlined style={{ color: '#FF5C34' }} />
                 </Badge>
               </button>
             </Dropdown>
@@ -499,7 +500,7 @@ export function AdminLayout() {
                 onClick={toggleLights}
                 aria-label={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}
               >
-                {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#3155D9' }} />}
+                {lightsOn ? <BulbFilled style={{ color: '#FF5C34' }} /> : <BulbOutlined style={{ color: '#E9F056' }} />}
               </button>
             </Tooltip>
             <Dropdown menu={{ items: userMenu, onClick: ({ key }) => {
@@ -508,12 +509,12 @@ export function AdminLayout() {
               if (key === 'logout') handleLogout()
             } }} trigger={['click']}>
               <div className="bm-header-user" id="tour-profile">
-                <Avatar size={34} style={{ background: '#3155D9', fontSize: 12, fontWeight: 700 }}>{fullNameInitials(user?.fullName)}</Avatar>
+                <Avatar size={34} style={{ background: '#351E28', color: '#E9F056', fontSize: 12, fontWeight: 700 }}>{fullNameInitials(user?.fullName)}</Avatar>
                 <div style={{ minWidth: 0 }}>
                   <div className="bm-header-user-name">{user?.fullName}</div>
                   <div className="bm-header-user-role">{roleLabels[user?.role ?? ''] ?? user?.role}</div>
                 </div>
-                <DownOutlined style={{ fontSize: 9, color: '#35B98B' }} />
+                <DownOutlined style={{ fontSize: 9, color: '#FF5C34' }} />
               </div>
             </Dropdown>
           </div>

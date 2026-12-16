@@ -6,6 +6,7 @@ import { canAccess, HOME_BY_ROLE, STAFF_ROLES } from './lib/access'
 import { markBypassIntroOnce } from './lib/introFlow'
 import './lib/lightTheme'
 import { BlueMoonLoader, RouteProgressBar } from './components/PageLoader'
+import { PostLoginSplash } from './components/PostLoginSplash'
 import type { Role } from './types'
 import { AdminLayout } from './layouts/AdminLayout'
 import { ResidentLayout } from './layouts/ResidentLayout'
@@ -121,6 +122,7 @@ export default function App() {
   return (
     <AssistantProvider>
       <RouteProgressBar />
+      <PostLoginSplash />
       <Routes>
       <Route element={<EntrySceneLayout />}>
         <Route path="/" element={<LoginPage initialStage="intro" />} />

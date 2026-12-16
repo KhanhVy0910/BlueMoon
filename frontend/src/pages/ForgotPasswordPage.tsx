@@ -4,6 +4,7 @@ import { Alert, Button, Form, Input, Space, Typography } from 'antd'
 import { ArrowLeftOutlined, MailOutlined } from '@ant-design/icons'
 import { api, errorMessage } from '../lib/api'
 import { markBypassIntroOnce } from '../lib/introFlow'
+import { BrandLogoIcon } from '../components/BrandIcons'
 
 export function ForgotPasswordPage() {
   const [form] = Form.useForm()
@@ -40,7 +41,7 @@ export function ForgotPasswordPage() {
           onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && navigate('/')}
         >
           <span className="bm-brand-mark">
-            <span style={{ fontSize: 20, lineHeight: 1 }}>◐</span>
+            <BrandLogoIcon size={24} />
           </span>
           <div>
             <div className="bm-brand-name">Blue <span>Moon</span></div>
