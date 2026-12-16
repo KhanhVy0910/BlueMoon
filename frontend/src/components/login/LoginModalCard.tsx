@@ -123,7 +123,7 @@ export function LoginModalCard({
                     >
                         <Input
                             size="large"
-                            prefix={<MailOutlined style={{ color: '#8FA6B2' }} />}
+                            prefix={<MailOutlined style={{ color: 'var(--bm-muted)' }} />}
                             placeholder="admin hoặc admin@bluemoon.vn"
                             autoComplete="username"
                         />
@@ -136,7 +136,7 @@ export function LoginModalCard({
                     >
                         <Input.Password
                             size="large"
-                            prefix={<LockOutlined style={{ color: '#8FA6B2' }} />}
+                            prefix={<LockOutlined style={{ color: 'var(--bm-muted)' }} />}
                             placeholder="••••••••"
                             autoComplete="current-password"
                         />
@@ -162,7 +162,7 @@ export function LoginModalCard({
                             textAlign: 'center',
                             marginTop: 14,
                             fontSize: 12.5,
-                            color: 'rgba(203, 224, 234, 0.85)',
+                            color: 'rgba(216, 212, 227, 0.85)',
                         }}
                     >
                         Chưa có tài khoản cư dân?{' '}

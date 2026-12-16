@@ -9,18 +9,22 @@ import { BlueMoonLoader, RouteProgressBar } from './components/PageLoader'
 import type { Role } from './types'
 import { AdminLayout } from './layouts/AdminLayout'
 import { ResidentLayout } from './layouts/ResidentLayout'
+import { EntrySceneLayout } from './components/login/EntrySceneLayout'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { DashboardPage } from './pages/admin/DashboardPage'
-import { BuildingsPage } from './pages/admin/BuildingsPage'
-import { FloorsPage } from './pages/admin/FloorsPage'
-import { ApartmentsPage } from './pages/admin/ApartmentsPage'
-import { HouseholdsPage } from './pages/admin/HouseholdsPage'
-import { ResidentsPage } from './pages/admin/ResidentsPage'
+import { PropertyBuildingsPage } from './pages/admin/PropertyBuildingsPage'
+import { PropertyFloorsPage } from './pages/admin/PropertyFloorsPage'
+import { PropertyFloorApartmentsPage } from './pages/admin/PropertyFloorApartmentsPage'
+import { PropertyApartmentDetailPage } from './pages/admin/PropertyApartmentDetailPage'
+import { ResidentsHierarchyPage } from './pages/admin/ResidentsHierarchyPage'
+import { HouseholdDetailPage } from './pages/admin/HouseholdDetailPage'
+import { ResidentProfilePage as AdminResidentProfilePage } from './pages/admin/ResidentProfilePage'
 import { ResidentRecordsPage } from './pages/admin/ResidentRecordsPage'
+import { FinanceOverviewPage } from './pages/admin/FinanceOverviewPage'
 import { FeeTypesPage } from './pages/admin/FeeTypesPage'
 import { BillingPeriodsPage } from './pages/admin/BillingPeriodsPage'
 import { MetersPage } from './pages/admin/MetersPage'
@@ -28,11 +32,11 @@ import { MeterReadingsPage } from './pages/admin/MeterReadingsPage'
 import { InvoicesPage } from './pages/admin/InvoicesPage'
 import { PaymentsPage } from './pages/admin/PaymentsPage'
 import { DebtsPage } from './pages/admin/DebtsPage'
+import { ReconciliationPage } from './pages/admin/ReconciliationPage'
 import { VehiclesPage } from './pages/admin/VehiclesPage'
-import { VehicleRegistrationsPage } from './pages/admin/VehicleRegistrationsPage'
 import { AccessCardsPage } from './pages/admin/AccessCardsPage'
-import { CardAssignmentsPage } from './pages/admin/CardAssignmentsPage'
 import { MaintenancePage } from './pages/admin/MaintenancePage'
+import { OperationsOverviewPage } from './pages/admin/OperationsOverviewPage'
 import { AnnouncementsPage } from './pages/admin/AnnouncementsPage'
 import { ReportsPage } from './pages/admin/ReportsPage'
 import { UsersPage } from './pages/admin/UsersPage'
@@ -117,9 +121,11 @@ export default function App() {
     <>
       <RouteProgressBar />
       <Routes>
-      <Route path="/" element={<LoginPage initialStage="intro" />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+      <Route element={<EntrySceneLayout />}>
+        <Route path="/" element={<LoginPage initialStage="intro" />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
@@ -134,23 +140,31 @@ export default function App() {
         <Route element={<AccessGate />}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="buildings" element={<BuildingsPage />} />
-          <Route path="floors" element={<FloorsPage />} />
-          <Route path="apartments" element={<ApartmentsPage />} />
-          <Route path="households" element={<HouseholdsPage />} />
-          <Route path="residents" element={<ResidentsPage />} />
+          <Route path="buildings" element={<PropertyBuildingsPage />} />
+          <Route path="buildings/:buildingId" element={<PropertyFloorsPage />} />
+          <Route path="buildings/:buildingId/floors/:floorId" element={<PropertyFloorApartmentsPage />} />
+          <Route path="floors" element={<Navigate to="buildings" replace />} />
+          <Route path="apartments" element={<Navigate to="buildings" replace />} />
+          <Route path="apartments/:apartmentId" element={<PropertyApartmentDetailPage />} />
+          <Route path="households" element={<Navigate to="residents" replace />} />
+          <Route path="residents" element={<ResidentsHierarchyPage />} />
+          <Route path="residents/households/:householdId" element={<HouseholdDetailPage />} />
+          <Route path="residents/:residentId" element={<AdminResidentProfilePage />} />
           <Route path="resident-records" element={<ResidentRecordsPage />} />
+          <Route path="finance" element={<FinanceOverviewPage />} />
           <Route path="finance/fee-types" element={<FeeTypesPage />} />
           <Route path="finance/billing-periods" element={<BillingPeriodsPage />} />
           <Route path="finance/invoices" element={<InvoicesPage />} />
           <Route path="finance/payments" element={<PaymentsPage />} />
           <Route path="finance/debts" element={<DebtsPage />} />
+          <Route path="finance/reconciliation" element={<ReconciliationPage />} />
           <Route path="meters" element={<MetersPage />} />
           <Route path="meter-readings" element={<MeterReadingsPage />} />
           <Route path="vehicles" element={<VehiclesPage />} />
-          <Route path="vehicle-registrations" element={<VehicleRegistrationsPage />} />
+          <Route path="vehicle-registrations" element={<Navigate to="vehicles" replace />} />
           <Route path="access-cards" element={<AccessCardsPage />} />
-          <Route path="card-assignments" element={<CardAssignmentsPage />} />
+          <Route path="card-assignments" element={<Navigate to="access-cards" replace />} />
+          <Route path="operations" element={<OperationsOverviewPage />} />
           <Route path="maintenance" element={<MaintenancePage />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
           <Route path="reports" element={<ReportsPage />} />

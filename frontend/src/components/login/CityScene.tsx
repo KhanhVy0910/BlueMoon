@@ -32,10 +32,10 @@ export type CitySceneMode = 'intro' | 'ambient' | 'interactive' | 'background'
 type ControlsRef = RefObject<ComponentRef<typeof OrbitControls> | null>
 
 const BUILDINGS = [
-    { name: 'Block A', position: [-4, 0, 0] as [number, number, number], width: 2.1, height: 5.5, depth: 1.8, color: '#174957' },
-    { name: 'Block B', position: [-1.2, 0, -0.8] as [number, number, number], width: 2.3, height: 7.5, depth: 1.8, color: '#1C5260' },
-    { name: 'Block C', position: [2, 0, 0] as [number, number, number], width: 2.1, height: 6, depth: 1.8, color: '#174957' },
-    { name: 'Block D', position: [4.8, 0, -1] as [number, number, number], width: 1.8, height: 4.5, depth: 1.7, color: '#205B67' },
+    { name: 'Block A', position: [-4, 0, 0] as [number, number, number], width: 2.1, height: 5.5, depth: 1.8, color: '#3F3758' },
+    { name: 'Block B', position: [-1.2, 0, -0.8] as [number, number, number], width: 2.3, height: 7.5, depth: 1.8, color: '#3F3758' },
+    { name: 'Block C', position: [2, 0, 0] as [number, number, number], width: 2.1, height: 6, depth: 1.8, color: '#3F3758' },
+    { name: 'Block D', position: [4.8, 0, -1] as [number, number, number], width: 1.8, height: 4.5, depth: 1.7, color: '#3F3758' },
 ]
 
 const ROOF_SNOW_CAPS: readonly { position: [number, number, number]; size: [number, number, number] }[] = [
@@ -517,19 +517,19 @@ function City({
             />
 
             {/* Ambient & Atmospheric Lighting (Daytime vs Nighttime) */}
-            <ambientLight intensity={lightsOn ? 1.48 : 0.68} color={lightsOn ? '#EDF7FF' : '#A6CDD9'} />
+            <ambientLight intensity={lightsOn ? 0.88 : 0.55} color={lightsOn ? '#CFC9DE' : '#9D96B3'} />
             <hemisphereLight
                 args={[
-                    lightsOn ? '#BDE8FF' : '#1A4E5E',
-                    lightsOn ? '#5A7684' : '#061720',
-                    lightsOn ? 1.05 : 0.45,
+                    lightsOn ? '#CFC9DE' : '#3F3758',
+                    lightsOn ? '#6B5E9F' : '#2B2A3A',
+                    lightsOn ? 0.85 : 0.45,
                 ]}
             />
 
             <directionalLight
                 position={lightsOn ? [14, 22, 16] : [8, 13, 8]}
-                intensity={lightsOn ? 2.95 : 1.95}
-                color={lightsOn ? '#FFF8EB' : '#D8ECF2'}
+                intensity={lightsOn ? 1.6 : 1.45}
+                color={lightsOn ? '#CFC9DE' : '#B8B2C8'}
                 castShadow
                 shadow-mapSize={[2048, 2048]}
                 shadow-camera-left={-15}
@@ -545,8 +545,8 @@ function City({
                 <>
                     <pointLight
                         position={[-4, 7, 3]}
-                        color="#F46B35"
-                        intensity={25}
+                        color="#3F3758"
+                        intensity={10}
                         distance={20}
                     />
                     <Stars
@@ -568,7 +568,7 @@ function City({
                 receiveShadow
             >
                 <planeGeometry args={[200, 200]} />
-                <meshStandardMaterial color={lightsOn ? '#264350' : '#071B25'} roughness={0.9} />
+                <meshStandardMaterial color={lightsOn ? '#4A407E' : '#2B2A3A'} roughness={0.9} />
             </mesh>
 
             {/* Invisible Sky Click Dome for Fireworks */}
@@ -629,7 +629,7 @@ function City({
                         <mesh key={idx} position={cap.position}>
                             <boxGeometry args={cap.size} />
                             <meshStandardMaterial
-                                color="#EAF4FA"
+                                color="#B8B2C8"
                                 roughness={0.95}
                                 transparent
                                 opacity={0.38}
@@ -738,8 +738,8 @@ export function CityScene({
                 camera={{ position: HOME_CAMERA_POSITION, fov: 48 }}
                 onCreated={handleCanvasCreated}
             >
-                <color attach="background" args={[lightsOn ? '#8ECEF0' : '#071B25']} />
-                <fog attach="fog" args={[lightsOn ? '#B6E2F8' : '#071B25', lightsOn ? 36 : 30, lightsOn ? 94 : 84]} />
+                <color attach="background" args={[lightsOn ? '#A8A2BF' : '#2B2A3A']} />
+                <fog attach="fog" args={[lightsOn ? '#BAB4CC' : '#2B2A3A', lightsOn ? 36 : 30, lightsOn ? 94 : 84]} />
 
                 <City
                     controlsRef={controlsRef}

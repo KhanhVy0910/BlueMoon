@@ -14,8 +14,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api")
@@ -66,14 +69,37 @@ public class InvoiceController {
     @GetMapping("/invoices")
     public List<Map<String, Object>> invoices(@RequestParam(required = false) Long billingPeriodId,
                                               @RequestParam(required = false) Long apartmentId,
+                                              @RequestParam(required = false) Long buildingId,
+                                              @RequestParam(required = false) Long floorId,
                                               @RequestParam(required = false) String status) {
         List<Invoice> list;
         if (apartmentId != null) list = invoiceRepository.findByApartmentIdOrderByCreatedAtDesc(apartmentId);
         else if (billingPeriodId != null) list = invoiceRepository.findByBillingPeriodId(billingPeriodId);
         else list = invoiceRepository.findAllByOrderByCreatedAtDesc();
+        Set<Long> scope = scopeApartmentIds(buildingId, floorId, apartmentId);
         return list.stream()
+                .filter(i -> scope == null || scope.contains(i.apartmentId))
                 .filter(i -> status == null || status.isBlank() || status.equals(i.status))
                 .map(viewService::invoiceView).toList();
+    }
+
+    private Set<Long> scopeApartmentIds(Long buildingId, Long floorId, Long apartmentId) {
+        if (buildingId == null && floorId == null && apartmentId == null) return null;
+        if (apartmentId != null) {
+            Set<Long> one = new HashSet<>();
+            one.add(apartmentId);
+            return one;
+        }
+        List<Long> floorIds;
+        if (floorId != null) {
+            floorIds = List.of(floorId);
+        } else {
+            floorIds = floorRepository.findByBuildingIdOrderByFloorNumberAsc(buildingId)
+                    .stream().map(f -> f.id).toList();
+        }
+        if (floorIds.isEmpty()) return new HashSet<>();
+        return apartmentRepository.findByFloorIdIn(floorIds).stream()
+                .map(a -> a.id).collect(Collectors.toSet());
     }
 
     @GetMapping("/invoices/{id}")
@@ -97,9 +123,7 @@ public class InvoiceController {
         BillingPeriod period = periodRepository.findById(req.billingPeriodId())
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy kỳ thanh toán"));
         invoiceService.validatePeriod(period);
-        if ("CLOSED".equals(period.status)) {
-            throw ApiException.badRequest("Kỳ thanh toán đã đóng");
-        }
+        ensurePeriodOpen(period);
         return invoiceService.generate(period, apartmentsFor(req.buildingId()), user.id());
     }
 
@@ -110,6 +134,7 @@ public class InvoiceController {
         if (!"DRAFT".equals(invoice.status)) {
             throw ApiException.badRequest("Chỉ có thể phát hành hóa đơn ở trạng thái nháp");
         }
+        ensureInvoicePeriodOpen(invoice);
         invoice.status = "ISSUED";
         invoice.issuedBy = user.id();
         invoice.issuedAt = LocalDateTime.now();
@@ -127,8 +152,19 @@ public class InvoiceController {
         if (req.reason() == null || req.reason().isBlank()) {
             throw ApiException.badRequest("Vui lòng nhập lý do hủy hóa đơn");
         }
+        if ("CANCELLED".equals(invoice.status)) {
+            throw ApiException.badRequest("Hóa đơn này đã được hủy");
+        }
         if ("PAID".equals(invoice.status)) {
             throw ApiException.badRequest("Không thể hủy hóa đơn đã thanh toán đủ");
+        }
+        ensureInvoicePeriodOpen(invoice);
+        boolean hasOpenPayment = allocationRepository.findByIdInvoiceId(invoice.id).stream()
+                .anyMatch(a -> paymentRepository.findById(a.id.paymentId)
+                        .map(p -> "CONFIRMED".equals(p.status) || "PENDING".equals(p.status))
+                        .orElse(false));
+        if (hasOpenPayment) {
+            throw ApiException.badRequest("Hóa đơn đang có thanh toán chờ hoặc đã xác nhận, không thể hủy");
         }
         invoice.status = "CANCELLED";
         invoice.cancelledBy = user.id();
@@ -149,11 +185,31 @@ public class InvoiceController {
         return floorIds.isEmpty() ? new ArrayList<>() : apartmentRepository.findByFloorIdIn(floorIds);
     }
 
+    private void ensureInvoicePeriodOpen(Invoice invoice) {
+        BillingPeriod period = periodRepository.findById(invoice.billingPeriodId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy kỳ thanh toán"));
+        ensurePeriodOpen(period);
+    }
+
+    private void ensurePeriodOpen(BillingPeriod period) {
+        if ("CLOSED".equals(period.status)) {
+            throw ApiException.badRequest("Kỳ " + period.name + " đã đóng. Mở lại kỳ trước khi thay đổi.");
+        }
+    }
+
     // ---------- Payments ----------
     @GetMapping("/payments")
-    public List<Map<String, Object>> payments(@RequestParam(required = false) String status) {
+    public List<Map<String, Object>> payments(@RequestParam(required = false) String status,
+                                              @RequestParam(required = false) Long buildingId,
+                                              @RequestParam(required = false) Long floorId,
+                                              @RequestParam(required = false) Long apartmentId) {
+        Set<Long> scope = scopeApartmentIds(buildingId, floorId, apartmentId);
         return paymentRepository.findAllByOrderByCreatedAtDesc().stream()
                 .filter(p -> status == null || status.isBlank() || status.equals(p.status))
+                .filter(p -> scope == null || allocationRepository.findByIdPaymentId(p.id).stream()
+                        .map(a -> invoiceRepository.findById(a.id.invoiceId).orElse(null))
+                        .filter(inv -> inv != null)
+                        .anyMatch(inv -> scope.contains(inv.apartmentId)))
                 .map(viewService::paymentView).toList();
     }
 
@@ -212,6 +268,13 @@ public class InvoiceController {
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy thanh toán"));
         if (!"PENDING".equals(payment.status)) {
             throw ApiException.badRequest("Chỉ có thể xác nhận thanh toán đang chờ");
+        }
+        for (PaymentAllocation allocation : allocationRepository.findByIdPaymentId(payment.id)) {
+            Invoice invoice = invoiceRepository.findById(allocation.id.invoiceId)
+                    .orElseThrow(() -> ApiException.notFound("Không tìm thấy hóa đơn"));
+            if ("CANCELLED".equals(invoice.status) || "DRAFT".equals(invoice.status)) {
+                throw ApiException.badRequest("Hóa đơn đã hủy hoặc chưa phát hành, không thể xác nhận thanh toán");
+            }
         }
         payment.status = "CONFIRMED";
         payment.confirmedBy = user.id();

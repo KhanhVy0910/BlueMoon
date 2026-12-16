@@ -21,32 +21,8 @@ export function WelcomeOverlay({
             {/* Soft left & right atmospheric edge feathering */}
             <div className="bm-welcome-edge-fade" aria-hidden="true" />
 
-            {/* Top bar with About Us trigger & Christmas snow cover */}
+            {/* Top bar with About Us trigger */}
             <header className="bm-welcome-topbar">
-                <svg
-                    className="bm-topbar-snow"
-                    viewBox="0 0 1440 28"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                >
-                    <defs>
-                        <linearGradient id="bmSnowGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-                            <stop offset="65%" stopColor="#E0F4FF" stopOpacity="0.88" />
-                            <stop offset="100%" stopColor="#B8E4FA" stopOpacity="0.65" />
-                        </linearGradient>
-                    </defs>
-                    <path
-                        d="M0,0 L1440,0 L1440,12 C1395,18 1355,8 1310,15 C1265,22 1215,9 1165,16 C1115,23 1070,10 1020,14 C970,18 920,25 865,15 C815,7 770,20 715,14 C660,8 615,22 560,16 C505,10 455,21 405,13 C355,6 310,19 255,14 C205,9 155,22 105,15 C60,9 25,18 0,11 Z"
-                        fill="url(#bmSnowGrad)"
-                    />
-                    <path
-                        d="M0,0 L1440,0 L1440,7 C1370,12 1300,5 1230,10 C1150,15 1080,6 1000,11 C920,16 840,7 760,10 C680,14 600,5 520,11 C440,16 360,6 280,10 C200,14 100,6 0,9 Z"
-                        fill="#FFFFFF"
-                        opacity="0.95"
-                    />
-                </svg>
-
                 <div
                     className="bm-welcome-topbar-brand bm-clickable-brand"
                     onClick={onReplayIntro}

@@ -8,6 +8,8 @@ import java.util.Optional;
 
 public interface AccessCardRepository extends JpaRepository<AccessCard, Long> {
     Optional<AccessCard> findByCardCode(String cardCode);
+    Optional<AccessCard> findByCardCodeIgnoreCase(String cardCode);
     boolean existsByCardCodeIgnoreCase(String cardCode);
     List<AccessCard> findAllByOrderByCardCodeAsc();
+    Optional<AccessCard> findFirstByCardTypeAndStatusOrderByCardCodeAsc(String cardType, String status);
 }

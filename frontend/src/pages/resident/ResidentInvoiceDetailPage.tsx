@@ -28,7 +28,7 @@ export function ResidentInvoiceDetailPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginBottom: 16 }}>
             <Panel title="Tổng tiền"><div style={{ fontSize: 20, fontWeight: 700 }}>{money(data.totalAmount)}</div></Panel>
             <Panel title="Đã thanh toán"><div style={{ fontSize: 20, fontWeight: 700 }}>{money(data.paidAmount)}</div></Panel>
-            <Panel title="Còn nợ"><div style={{ fontSize: 20, fontWeight: 700, color: '#E45151' }}>{money(data.debt)}</div></Panel>
+            <Panel title="Còn nợ"><div style={{ fontSize: 20, fontWeight: 700, color: '#A0A3B1' }}>{money(data.debt)}</div></Panel>
             <Panel title="Trạng thái / Hạn"><StatusTag status={data.status} /><div style={{ marginTop: 6 }}>{date(data.dueDate)}</div></Panel>
           </div>
           <Panel title="Chi tiết khoản phí" noPadding>

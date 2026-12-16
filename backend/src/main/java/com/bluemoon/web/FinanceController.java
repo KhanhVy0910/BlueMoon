@@ -14,8 +14,11 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api")
@@ -77,7 +80,7 @@ public class FinanceController {
     }
 
     @PostMapping("/fee-types")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
     public Map<String, Object> createFeeType(@AuthenticationPrincipal AuthUser user, @RequestBody FeeTypeRequest req) {
         validateFeeType(req);
         if (feeTypeRepository.existsByCodeIgnoreCase(req.code())) {
@@ -91,7 +94,7 @@ public class FinanceController {
     }
 
     @PutMapping("/fee-types/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
     public Map<String, Object> updateFeeType(@AuthenticationPrincipal AuthUser user,
                                              @PathVariable Long id, @RequestBody FeeTypeRequest req) {
         FeeType f = feeTypeRepository.findById(id)
@@ -108,7 +111,7 @@ public class FinanceController {
     }
 
     @PatchMapping("/fee-types/{id}/status")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
     public Map<String, Object> feeTypeStatus(@AuthenticationPrincipal AuthUser user,
                                              @PathVariable Long id, @RequestBody Map<String, Object> body) {
         FeeType f = feeTypeRepository.findById(id)
@@ -194,7 +197,7 @@ public class FinanceController {
         if (req.startDate() != null) p.startDate = req.startDate();
         if (req.endDate() != null) p.endDate = req.endDate();
         if (req.dueDate() != null) p.dueDate = req.dueDate();
-        if (req.status() != null) p.status = req.status();
+        if (req.status() != null) applyPeriodStatus(p, req.status());
         if (req.note() != null) p.note = req.note();
         p.updatedAt = LocalDateTime.now();
         periodRepository.save(p);
@@ -208,20 +211,63 @@ public class FinanceController {
                                             @PathVariable Long id, @RequestBody Map<String, Object> body) {
         BillingPeriod p = periodRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy kỳ thanh toán"));
-        p.status = String.valueOf(body.get("status"));
+        applyPeriodStatus(p, String.valueOf(body.get("status")));
         p.updatedAt = LocalDateTime.now();
         periodRepository.save(p);
         auditService.log(user.id(), "Đổi trạng thái kỳ", "BILLING_PERIOD", p.id, "Trạng thái: " + p.status);
         return viewService.periodView(p);
     }
 
+    private void applyPeriodStatus(BillingPeriod p, String status) {
+        if (status == null || !List.of("DRAFT", "OPEN", "CLOSED").contains(status)) {
+            throw ApiException.badRequest("Trạng thái kỳ thanh toán không hợp lệ");
+        }
+        if ("CLOSED".equals(status) && !"CLOSED".equals(p.status)) {
+            long pending = readingRepository.countByBillingPeriodIdAndStatus(p.id, "PENDING");
+            if (pending > 0) {
+                throw ApiException.badRequest("Còn " + pending + " chỉ số điện nước chờ duyệt, không thể đóng kỳ");
+            }
+        }
+        p.status = status;
+    }
+
+    private void ensurePeriodOpen(BillingPeriod period) {
+        if ("CLOSED".equals(period.status)) {
+            throw ApiException.badRequest("Kỳ " + period.name + " đã đóng. Mở lại kỳ trước khi thay đổi.");
+        }
+    }
+
     // ---------- Meters ----------
     @GetMapping("/meters")
-    public List<Map<String, Object>> meters(@RequestParam(required = false) Long apartmentId) {
+    public List<Map<String, Object>> meters(@RequestParam(required = false) Long apartmentId,
+                                            @RequestParam(required = false) Long buildingId,
+                                            @RequestParam(required = false) Long floorId) {
         List<Meter> list = apartmentId == null
                 ? meterRepository.findAllByOrderByMeterCodeAsc()
                 : meterRepository.findByApartmentId(apartmentId);
-        return list.stream().map(viewService::meterView).toList();
+        Set<Long> scope = scopeApartmentIds(buildingId, floorId, apartmentId);
+        return list.stream()
+                .filter(m -> scope == null || scope.contains(m.apartmentId))
+                .map(viewService::meterView).toList();
+    }
+
+    private Set<Long> scopeApartmentIds(Long buildingId, Long floorId, Long apartmentId) {
+        if (buildingId == null && floorId == null && apartmentId == null) return null;
+        if (apartmentId != null) {
+            Set<Long> one = new HashSet<>();
+            one.add(apartmentId);
+            return one;
+        }
+        List<Long> floorIds;
+        if (floorId != null) {
+            floorIds = List.of(floorId);
+        } else {
+            floorIds = floorRepository.findByBuildingIdOrderByFloorNumberAsc(buildingId)
+                    .stream().map(f -> f.id).toList();
+        }
+        if (floorIds.isEmpty()) return new HashSet<>();
+        return apartmentRepository.findByFloorIdIn(floorIds).stream()
+                .map(a -> a.id).collect(Collectors.toSet());
     }
 
     @PostMapping("/meters")
@@ -271,6 +317,9 @@ public class FinanceController {
     @GetMapping("/meter-readings")
     public List<Map<String, Object>> readings(@RequestParam(required = false) Long billingPeriodId,
                                               @RequestParam(required = false) Long apartmentId,
+                                              @RequestParam(required = false) Long buildingId,
+                                              @RequestParam(required = false) Long floorId,
+                                              @RequestParam(required = false) Long meterId,
                                               @RequestParam(required = false) String status) {
         List<MeterReading> list;
         if (billingPeriodId != null) {
@@ -278,8 +327,10 @@ public class FinanceController {
         } else {
             list = readingRepository.findAllByOrderByReadingDateDesc();
         }
+        Set<Long> scope = scopeApartmentIds(buildingId, floorId, apartmentId);
         return list.stream()
-                .filter(r -> apartmentId == null || apartmentId.equals(
+                .filter(r -> meterId == null || meterId.equals(r.meterId))
+                .filter(r -> scope == null || scope.contains(
                         meterRepository.findById(r.meterId).map(m -> m.apartmentId).orElse(null)))
                 .filter(r -> status == null || status.isBlank() || status.equals(r.status))
                 .map(viewService::meterReadingView).toList();
@@ -303,26 +354,38 @@ public class FinanceController {
         }
         meterRepository.findById(req.meterId())
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy công tơ"));
-        periodRepository.findById(req.billingPeriodId())
+        BillingPeriod period = periodRepository.findById(req.billingPeriodId())
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy kỳ thanh toán"));
-        if (readingRepository.findByMeterIdAndBillingPeriodId(req.meterId(), req.billingPeriodId()).isPresent()) {
-            throw ApiException.conflict("Công tơ đã có chỉ số trong kỳ này");
-        }
-        if (req.endReading().compareTo(req.startReading()) < 0) {
+        ensurePeriodOpen(period);
+        if (req.endReading().compareTo(req.startReading) < 0) {
             throw ApiException.badRequest("Chỉ số cuối phải lớn hơn hoặc bằng chỉ số đầu");
         }
-        MeterReading r = new MeterReading();
-        r.meterId = req.meterId();
-        r.billingPeriodId = req.billingPeriodId();
+        MeterReading r = readingRepository
+                .findByMeterIdAndBillingPeriodId(req.meterId(), req.billingPeriodId).orElse(null);
+        String action = "Ghi chỉ số công tơ";
+        if (r != null) {
+            if (!"REJECTED".equals(r.status)) {
+                throw ApiException.conflict("Công tơ đã có chỉ số trong kỳ này");
+            }
+            action = "Ghi lại chỉ số công tơ bị từ chối";
+            r.verifiedBy = null;
+            r.verifiedAt = null;
+            r.rejectionReason = null;
+        } else {
+            r = new MeterReading();
+            r.meterId = req.meterId();
+            r.billingPeriodId = req.billingPeriodId();
+        }
         r.startReading = req.startReading();
         r.endReading = req.endReading();
-        r.consumption = req.endReading().subtract(req.startReading()).setScale(2, RoundingMode.HALF_UP);
+        r.consumption = req.endReading().subtract(req.startReading).setScale(2, RoundingMode.HALF_UP);
         r.readingDate = req.readingDate() == null ? LocalDate.now() : req.readingDate();
         r.status = "PENDING";
         r.recordedBy = user.id();
         r.note = req.note();
+        r.updatedAt = LocalDateTime.now();
         readingRepository.save(r);
-        auditService.log(user.id(), "Ghi chỉ số công tơ", "METER_READING", r.id, "Ghi chỉ số công tơ " + r.meterId);
+        auditService.log(user.id(), action, "METER_READING", r.id, action + " " + r.meterId);
         return viewService.meterReadingView(r);
     }
 
@@ -331,9 +394,12 @@ public class FinanceController {
                                              @PathVariable Long id, @RequestBody ReadingRequest req) {
         MeterReading r = readingRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy chỉ số"));
-        if (!"PENDING".equals(r.status)) {
-            throw ApiException.badRequest("Chỉ có thể sửa chỉ số đang chờ duyệt");
+        if (!"PENDING".equals(r.status) && !"REJECTED".equals(r.status)) {
+            throw ApiException.badRequest("Chỉ có thể sửa chỉ số đang chờ duyệt hoặc bị từ chối");
         }
+        BillingPeriod period = periodRepository.findById(r.billingPeriodId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy kỳ thanh toán"));
+        ensurePeriodOpen(period);
         if (req.startReading() != null) r.startReading = req.startReading();
         if (req.endReading() != null) r.endReading = req.endReading();
         if (r.endReading.compareTo(r.startReading) < 0) {
@@ -342,8 +408,14 @@ public class FinanceController {
         r.consumption = r.endReading.subtract(r.startReading).setScale(2, RoundingMode.HALF_UP);
         if (req.readingDate() != null) r.readingDate = req.readingDate();
         if (req.note() != null) r.note = req.note();
+        r.status = "PENDING";
+        r.recordedBy = user.id();
+        r.verifiedBy = null;
+        r.verifiedAt = null;
+        r.rejectionReason = null;
         r.updatedAt = LocalDateTime.now();
         readingRepository.save(r);
+        auditService.log(user.id(), "Cập nhật chỉ số công tơ", "METER_READING", r.id, "Cập nhật chỉ số công tơ " + r.meterId);
         return viewService.meterReadingView(r);
     }
 
@@ -351,6 +423,12 @@ public class FinanceController {
     public Map<String, Object> verifyReading(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
         MeterReading r = readingRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy chỉ số"));
+        if (!"PENDING".equals(r.status)) {
+            throw ApiException.badRequest("Chỉ có thể duyệt chỉ số đang chờ");
+        }
+        BillingPeriod period = periodRepository.findById(r.billingPeriodId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy kỳ thanh toán"));
+        ensurePeriodOpen(period);
         r.status = "VERIFIED";
         r.verifiedBy = user.id();
         r.verifiedAt = LocalDateTime.now();
@@ -369,6 +447,12 @@ public class FinanceController {
         if (req.reason() == null || req.reason().isBlank()) {
             throw ApiException.badRequest("Vui lòng nhập lý do từ chối");
         }
+        if (!"PENDING".equals(r.status)) {
+            throw ApiException.badRequest("Chỉ có thể từ chối chỉ số đang chờ");
+        }
+        BillingPeriod period = periodRepository.findById(r.billingPeriodId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy kỳ thanh toán"));
+        ensurePeriodOpen(period);
         r.status = "REJECTED";
         r.verifiedBy = user.id();
         r.verifiedAt = LocalDateTime.now();
@@ -381,16 +465,23 @@ public class FinanceController {
 
     // ---------- Overview & debts ----------
     @GetMapping("/finance/overview")
-    public Map<String, Object> overview(@RequestParam(required = false) Long billingPeriodId) {
+    public Map<String, Object> overview(@RequestParam(required = false) Long billingPeriodId,
+                                        @RequestParam(required = false) Long buildingId,
+                                        @RequestParam(required = false) Long floorId,
+                                        @RequestParam(required = false) Long apartmentId) {
         List<Invoice> invoices = billingPeriodId == null
                 ? invoiceRepository.findAll()
                 : invoiceRepository.findByBillingPeriodId(billingPeriodId);
+        Set<Long> scope = scopeApartmentIds(buildingId, floorId, apartmentId);
         BigDecimal total = BigDecimal.ZERO;
         BigDecimal paid = BigDecimal.ZERO;
         long unpaid = 0;
         long overdue = 0;
+        long effectiveCount = 0;
         for (Invoice i : invoices) {
-            if ("CANCELLED".equals(i.status)) continue;
+            if ("CANCELLED".equals(i.status) || "DRAFT".equals(i.status)) continue;
+            if (scope != null && !scope.contains(i.apartmentId)) continue;
+            effectiveCount++;
             BigDecimal itemTotal = Common.nz(i.totalAmount);
             BigDecimal itemPaid = viewService.invoicePaid(i.id);
             total = total.add(itemTotal);
@@ -400,28 +491,36 @@ public class FinanceController {
                 if (i.dueDate != null && i.dueDate.isBefore(LocalDate.now())) overdue++;
             }
         }
-        long apartments = apartmentRepository.count();
-        long occupied = apartmentRepository.countByStatus("OCCUPIED");
+        long apartments;
+        long occupied;
+        if (scope == null) {
+            apartments = apartmentRepository.count();
+            occupied = apartmentRepository.countByStatus("OCCUPIED");
+        } else {
+            List<Apartment> inScope = apartmentRepository.findAllById(scope);
+            apartments = inScope.size();
+            occupied = inScope.stream().filter(a -> "OCCUPIED".equals(a.status)).count();
+        }
         long pendingPayments = paymentRepository.countByStatus("PENDING");
         long pendingReadings = billingPeriodId == null
                 ? readingRepository.countByStatus("PENDING")
                 : readingRepository.countByBillingPeriodIdAndStatus(billingPeriodId, "PENDING");
         return Common.map(
                 "apartmentCount", apartments, "occupied", occupied, "vacant", apartments - occupied,
-                "invoiceCount", invoices.size(), "totalAmount", total, "paidAmount", paid,
+                "invoiceCount", effectiveCount, "totalAmount", total, "paidAmount", paid,
                 "debt", total.subtract(paid).max(BigDecimal.ZERO), "unpaidInvoices", unpaid,
                 "overdueInvoices", overdue, "pendingPayments", pendingPayments,
                 "pendingReadings", pendingReadings);
     }
 
     @GetMapping("/finance/debts")
-    public List<Map<String, Object>> debts(@RequestParam(required = false) Long buildingId) {
-        List<Apartment> apartments;
-        if (buildingId == null) {
-            apartments = apartmentRepository.findAllByOrderByApartmentCodeAsc();
-        } else {
-            List<Long> floorIds = floorIdsOf(buildingId);
-            apartments = floorIds.isEmpty() ? new ArrayList<>() : apartmentRepository.findByFloorIdIn(floorIds);
+    public List<Map<String, Object>> debts(@RequestParam(required = false) Long buildingId,
+                                           @RequestParam(required = false) Long floorId,
+                                           @RequestParam(required = false) Long apartmentId) {
+        List<Apartment> apartments = apartmentRepository.findAllByOrderByApartmentCodeAsc();
+        Set<Long> scope = scopeApartmentIds(buildingId, floorId, apartmentId);
+        if (scope != null) {
+            apartments = apartments.stream().filter(a -> scope.contains(a.id)).toList();
         }
         List<Map<String, Object>> result = new ArrayList<>();
         for (Apartment a : apartments) {
@@ -434,8 +533,4 @@ public class FinanceController {
         return result;
     }
 
-    private List<Long> floorIdsOf(Long buildingId) {
-        return floorRepository.findByBuildingIdOrderByFloorNumberAsc(buildingId)
-                .stream().map(f -> f.id).toList();
-    }
 }

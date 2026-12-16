@@ -9,9 +9,9 @@ export type FireworkSpec = {
 }
 
 const PALETTES: readonly [string, string, string][] = [
-    ['#FFF3C4', '#FFB36C', '#F46B35'], // Champagne gold & BlueMoon coral
-    ['#E0F7FF', '#67E8F9', '#0EA5B7'], // Ice cyan & teal
-    ['#FFE8B8', '#F9A8D4', '#FB7185'], // Warm gold & rose ember
+    ['#3F3758', '#3F3758', '#3F3758'], // Champagne gold & BlueMoon coral
+    ['#B8B2C8', '#9D96B3', '#554C6E'], // Ice cyan & teal
+    ['#3F3758', '#A0A3B1', '#A0A3B1'], // Warm gold & rose ember
 ]
 
 function FireworkBurst({
@@ -103,20 +103,20 @@ function FireworkBurst({
 
         if (matRef.current) {
             // Hold bright during bloom, then fade gracefully
-            matRef.current.opacity = progress < 0.3 ? 1 : Math.max(0, 1 - (progress - 0.3) / 0.7)
+            matRef.current.opacity = progress < 0.3 ? 0.7 : Math.max(0, 0.7 - (progress - 0.3) / 0.7)
         }
 
         if (flashRef.current && flashMatRef.current) {
             const flashT = Math.min(t / 0.28, 1)
             flashRef.current.scale.setScalar(1 + flashT * 2.2)
-            flashMatRef.current.opacity = (1 - flashT) * 0.9
+            flashMatRef.current.opacity = (1 - flashT) * 0.55
         }
 
         if (ringRef.current && ringMatRef.current) {
             const ringT = Math.min(t / 0.65, 1)
             ringRef.current.quaternion.copy(state.camera.quaternion)
             ringRef.current.scale.setScalar(0.4 + ringT * 2.4)
-            ringMatRef.current.opacity = (1 - ringT) * 0.55
+            ringMatRef.current.opacity = (1 - ringT) * 0.35
         }
 
         if (progress >= 1 && !finishedRef.current) {

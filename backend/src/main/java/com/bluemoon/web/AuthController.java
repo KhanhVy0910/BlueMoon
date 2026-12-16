@@ -79,6 +79,9 @@ public class AuthController {
     public record ProfileRequest(String fullName, String phone, String email) {
     }
 
+    public record OnboardingRequest(Boolean completed) {
+    }
+
     public record ForgotRequest(String account) {
     }
 
@@ -204,6 +207,17 @@ public class AuthController {
         Resident resident = residentRepository.findByUserId(user.id).orElse(null);
         return Common.map("user", viewService.userView(user),
                 "residentId", resident == null ? null : resident.id);
+    }
+
+    @PatchMapping("/onboarding")
+    public Map<String, Object> updateOnboarding(@AuthenticationPrincipal AuthUser authUser,
+                                                @RequestBody OnboardingRequest request) {
+        UserAccount user = userRepository.findById(authUser.id())
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy tài khoản"));
+        user.hasCompletedOnboarding = request.completed() == null || request.completed();
+        user.updatedAt = LocalDateTime.now();
+        userRepository.save(user);
+        return Common.map("message", "Đã cập nhật trạng thái hướng dẫn", "user", viewService.userView(user));
     }
 
     @PostMapping("/logout")

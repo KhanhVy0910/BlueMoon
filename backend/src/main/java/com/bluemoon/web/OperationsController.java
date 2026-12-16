@@ -4,6 +4,7 @@ import com.bluemoon.domain.*;
 import com.bluemoon.repo.*;
 import com.bluemoon.security.AuthUser;
 import com.bluemoon.service.AuditService;
+import com.bluemoon.service.NotificationService;
 import com.bluemoon.service.ViewService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,9 +25,12 @@ public class OperationsController {
     private final CardAssignmentRepository assignmentRepository;
     private final MaintenanceRequestRepository maintenanceRepository;
     private final ResidentRepository residentRepository;
+    private final HouseholdRepository householdRepository;
     private final ApartmentRepository apartmentRepository;
     private final UserAccountRepository userRepository;
     private final RoleRepository roleRepository;
+    private final CardRequestRepository cardRequestRepository;
+    private final NotificationService notificationService;
     private final ViewService viewService;
     private final AuditService auditService;
 
@@ -36,9 +40,12 @@ public class OperationsController {
                                 CardAssignmentRepository assignmentRepository,
                                 MaintenanceRequestRepository maintenanceRepository,
                                 ResidentRepository residentRepository,
+                                HouseholdRepository householdRepository,
                                 ApartmentRepository apartmentRepository,
                                 UserAccountRepository userRepository,
                                 RoleRepository roleRepository,
+                                CardRequestRepository cardRequestRepository,
+                                NotificationService notificationService,
                                 ViewService viewService, AuditService auditService) {
         this.roleRepository = roleRepository;
         this.vehicleRepository = vehicleRepository;
@@ -47,20 +54,27 @@ public class OperationsController {
         this.assignmentRepository = assignmentRepository;
         this.maintenanceRepository = maintenanceRepository;
         this.residentRepository = residentRepository;
+        this.householdRepository = householdRepository;
         this.apartmentRepository = apartmentRepository;
         this.userRepository = userRepository;
+        this.cardRequestRepository = cardRequestRepository;
+        this.notificationService = notificationService;
         this.viewService = viewService;
         this.auditService = auditService;
     }
 
-    public record VehicleRequest(String licensePlate, String vehicleType, String brand, String color) {
+    public record VehicleRequest(String licensePlate, String vehicleType, String brand, String color,
+                                  Long apartmentId, Long residentId) {
+    }
+
+    public record RejectRequest(String reason) {
     }
 
     public record RegistrationRequest(Long vehicleId, Long residentId, Long apartmentId,
                                       LocalDate startDate, String note) {
     }
 
-    public record CardRequest(String cardCode, String status, String note) {
+    public record AccessCardRequest(String cardCode, String status, String cardType, String note) {
     }
 
     public record AssignmentRequest(Long cardId, Long residentId, Long apartmentId, String usageType,
@@ -95,6 +109,15 @@ public class OperationsController {
         if (req.licensePlate() == null || req.licensePlate().isBlank() || req.vehicleType() == null) {
             throw ApiException.badRequest("Vui lòng nhập biển số và loại xe");
         }
+        if (req.apartmentId() == null) {
+            throw ApiException.badRequest("Vui lòng chọn tòa nhà, tầng và căn hộ cho xe");
+        }
+        Apartment apartment = apartmentRepository.findById(req.apartmentId())
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy căn hộ"));
+        Resident owner = resolveOwner(apartment, req.residentId());
+        if (owner == null) {
+            throw ApiException.badRequest("Căn hộ chưa có cư dân để gắn xe");
+        }
         String plate = req.licensePlate().trim().toUpperCase();
         if (vehicleRepository.existsByLicensePlateIgnoreCase(plate)) {
             throw ApiException.conflict("Biển số xe đã tồn tại");
@@ -105,7 +128,8 @@ public class OperationsController {
         v.brand = req.brand();
         v.color = req.color();
         vehicleRepository.save(v);
-        auditService.log(user.id(), "Thêm phương tiện", "VEHICLE", v.id, "Thêm xe " + v.licensePlate);
+        createActiveRegistration(v, owner, apartment, user.id(), null);
+        auditService.log(user.id(), "Thêm phương tiện", "VEHICLE", v.id, "Thêm xe " + v.licensePlate + " căn hộ " + apartment.apartmentCode);
         return viewService.vehicleView(v);
     }
 
@@ -125,10 +149,71 @@ public class OperationsController {
         if (req.vehicleType() != null) v.vehicleType = req.vehicleType();
         if (req.brand() != null) v.brand = req.brand();
         if (req.color() != null) v.color = req.color();
+        if (req.apartmentId() != null) {
+            Apartment apartment = apartmentRepository.findById(req.apartmentId())
+                    .orElseThrow(() -> ApiException.notFound("Không tìm thấy căn hộ"));
+            Resident owner = resolveOwner(apartment, req.residentId());
+            if (owner == null) {
+                throw ApiException.badRequest("Căn hộ chưa có cư dân để gắn xe");
+            }
+            VehicleRegistration registration = registrationRepository
+                    .findFirstByVehicleIdAndStatusIn(v.id, List.of("ACTIVE", "PENDING")).orElse(null);
+            if (registration != null) {
+                if ("ACTIVE".equals(registration.status)
+                        && registration.apartmentId != null
+                        && !registration.apartmentId.equals(apartment.id)
+                        && assignmentRepository.findFirstByVehicleRegistrationIdAndEndedAtIsNull(registration.id).isPresent()) {
+                    throw ApiException.conflict("Xe đang có thẻ gửi xe, vui lòng thu hồi thẻ trước khi đổi căn hộ");
+                }
+                registration.apartmentId = apartment.id;
+                registration.residentId = owner.id;
+                registration.updatedAt = LocalDateTime.now();
+                registrationRepository.save(registration);
+            } else {
+                createActiveRegistration(v, owner, apartment, user.id(), null);
+            }
+        }
         v.updatedAt = LocalDateTime.now();
         vehicleRepository.save(v);
         auditService.log(user.id(), "Cập nhật phương tiện", "VEHICLE", v.id, "Cập nhật xe " + v.licensePlate);
         return viewService.vehicleView(v);
+    }
+
+    private VehicleRegistration createActiveRegistration(Vehicle vehicle, Resident owner, Apartment apartment,
+                                                         Long actorId, String note) {
+        VehicleRegistration registration = new VehicleRegistration();
+        registration.vehicleId = vehicle.id;
+        registration.residentId = owner.id;
+        registration.apartmentId = apartment.id;
+        registration.startDate = LocalDate.now();
+        registration.status = "ACTIVE";
+        registration.createdBy = actorId;
+        registration.approvedBy = actorId;
+        registration.approvedAt = LocalDateTime.now();
+        registration.note = note;
+        registrationRepository.save(registration);
+        return registration;
+    }
+
+    private Resident resolveOwner(Apartment apartment, Long residentId) {
+        if (residentId != null) {
+            return residentRepository.findById(residentId)
+                    .orElseThrow(() -> ApiException.notFound("Không tìm thấy cư dân"));
+        }
+        return primaryResident(apartment);
+    }
+
+    private Resident primaryResident(Apartment apartment) {
+        Household household = householdRepository.findByApartmentIdAndStatus(apartment.id, "ACTIVE").orElse(null);
+        if (household == null) return null;
+        List<Resident> members = residentRepository.findByHouseholdId(household.id);
+        for (Resident member : members) {
+            if ("HEAD".equals(member.relationshipToHead)) return member;
+        }
+        for (Resident member : members) {
+            if ("ACTIVE".equals(member.status)) return member;
+        }
+        return members.isEmpty() ? null : members.get(0);
     }
 
     // ---------- Vehicle registrations ----------
@@ -154,8 +239,9 @@ public class OperationsController {
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy cư dân"));
         apartmentRepository.findById(req.apartmentId())
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy căn hộ"));
-        registrationRepository.findByVehicleIdAndStatus(req.vehicleId(), "ACTIVE").ifPresent(r -> {
-            throw ApiException.conflict("Xe đang có đăng ký hoạt động");
+        registrationRepository.findFirstByVehicleIdAndStatusIn(
+                req.vehicleId(), List.of("PENDING", "ACTIVE")).ifPresent(r -> {
+            throw ApiException.conflict("Xe đang có đăng ký chờ duyệt hoặc đang hoạt động");
         });
         VehicleRegistration r = new VehicleRegistration();
         r.vehicleId = req.vehicleId();
@@ -178,12 +264,45 @@ public class OperationsController {
         if (!"PENDING".equals(r.status)) {
             throw ApiException.badRequest("Chỉ có thể duyệt đăng ký đang chờ");
         }
+        registrationRepository.findByVehicleIdAndStatus(r.vehicleId, "ACTIVE").ifPresent(other -> {
+            if (!other.id.equals(r.id)) {
+                throw ApiException.conflict("Xe đã có đăng ký đang hoạt động");
+            }
+        });
         r.status = "ACTIVE";
+        r.approvedBy = user.id();
+        r.approvedAt = LocalDateTime.now();
+        r.rejectionReason = null;
+        r.updatedAt = LocalDateTime.now();
+        registrationRepository.save(r);
+        auditService.log(user.id(), "Duyệt đăng ký phương tiện", "VEHICLE_REGISTRATION", r.id, "Đã duyệt");
+        notificationService.notifyResident(r.residentId, "Đăng ký xe thành công",
+                "Yêu cầu đăng ký xe của bạn đã được duyệt và có hiệu lực.", "VEHICLE", "/resident/vehicles");
+        return viewService.vehicleRegistrationView(r);
+    }
+
+    @PatchMapping("/vehicle-registrations/{id}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> rejectRegistration(@AuthenticationPrincipal AuthUser user,
+                                                  @PathVariable Long id,
+                                                  @RequestBody(required = false) RejectRequest req) {
+        VehicleRegistration r = registrationRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy đăng ký"));
+        if (!"PENDING".equals(r.status)) {
+            throw ApiException.badRequest("Chỉ có thể từ chối đăng ký đang chờ duyệt");
+        }
+        String reason = req == null || req.reason() == null || req.reason().isBlank()
+                ? "Không đáp ứng điều kiện đăng ký" : req.reason().trim();
+        r.status = "REJECTED";
+        r.rejectionReason = reason;
+        r.endDate = LocalDate.now();
         r.approvedBy = user.id();
         r.approvedAt = LocalDateTime.now();
         r.updatedAt = LocalDateTime.now();
         registrationRepository.save(r);
-        auditService.log(user.id(), "Duyệt đăng ký phương tiện", "VEHICLE_REGISTRATION", r.id, "Đã duyệt");
+        auditService.log(user.id(), "Từ chối đăng ký phương tiện", "VEHICLE_REGISTRATION", r.id, reason);
+        notificationService.notifyResident(r.residentId, "Yêu cầu đăng ký xe bị từ chối",
+                "Lý do: " + reason, "VEHICLE", "/resident/vehicles");
         return viewService.vehicleRegistrationView(r);
     }
 
@@ -200,6 +319,18 @@ public class OperationsController {
         }
         r.updatedAt = LocalDateTime.now();
         registrationRepository.save(r);
+        assignmentRepository.findFirstByVehicleRegistrationIdAndEndedAtIsNull(r.id).ifPresent(a -> {
+            a.endedAt = LocalDateTime.now();
+            a.endReason = "CANCELLED";
+            a.endedBy = user.id();
+            a.updatedAt = LocalDateTime.now();
+            assignmentRepository.save(a);
+            cardRepository.findById(a.cardId).ifPresent(card -> {
+                card.status = "AVAILABLE";
+                card.updatedAt = LocalDateTime.now();
+                cardRepository.save(card);
+            });
+        });
         auditService.log(user.id(), "Kết thúc đăng ký phương tiện", "VEHICLE_REGISTRATION", r.id, "Đã kết thúc");
         return viewService.vehicleRegistrationView(r);
     }
@@ -212,7 +343,7 @@ public class OperationsController {
 
     @PostMapping("/access-cards")
     @PreAuthorize("hasRole('ADMIN')")
-    public Map<String, Object> createCard(@AuthenticationPrincipal AuthUser user, @RequestBody CardRequest req) {
+    public Map<String, Object> createCard(@AuthenticationPrincipal AuthUser user, @RequestBody AccessCardRequest req) {
         if (req.cardCode() == null || req.cardCode().isBlank()) {
             throw ApiException.badRequest("Vui lòng nhập mã thẻ");
         }
@@ -222,19 +353,40 @@ public class OperationsController {
         AccessCard card = new AccessCard();
         card.cardCode = req.cardCode().trim();
         card.status = req.status() == null ? "AVAILABLE" : req.status();
+        card.cardType = normalizeCardType(req.cardType());
         card.note = req.note();
         cardRepository.save(card);
         auditService.log(user.id(), "Tạo thẻ", "ACCESS_CARD", card.id, "Tạo thẻ " + card.cardCode);
         return viewService.cardView(card);
     }
 
+    private String normalizeCardType(String value) {
+        if (value == null || value.isBlank()) return "ELEVATOR";
+        if (!List.of("ELEVATOR", "VEHICLE").contains(value)) {
+            throw ApiException.badRequest("Loại thẻ không hợp lệ");
+        }
+        return value;
+    }
+
     @PutMapping("/access-cards/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public Map<String, Object> updateCard(@AuthenticationPrincipal AuthUser user,
-                                          @PathVariable Long id, @RequestBody CardRequest req) {
+                                          @PathVariable Long id, @RequestBody AccessCardRequest req) {
         AccessCard card = cardRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy thẻ"));
         if (req.status() != null) card.status = req.status();
+        if (req.cardType() != null && !req.cardType().isBlank()) {
+            String nextType = normalizeCardType(req.cardType());
+            CardAssignment current = assignmentRepository.findFirstByCardIdAndEndedAtIsNull(card.id).orElse(null);
+            if (current != null) {
+                boolean requiresVehicle = "PARKING".equals(current.usageType) || "MULTI_PURPOSE".equals(current.usageType);
+                boolean vehicleCard = "VEHICLE".equals(nextType);
+                if (vehicleCard != requiresVehicle) {
+                    throw ApiException.badRequest("Không thể đổi loại thẻ khi thẻ đang được sử dụng không tương thích");
+                }
+            }
+            card.cardType = nextType;
+        }
         if (req.note() != null) card.note = req.note();
         card.updatedAt = LocalDateTime.now();
         cardRepository.save(card);
@@ -242,10 +394,130 @@ public class OperationsController {
         return viewService.cardView(card);
     }
 
+    // ---------- Card capacity & requests ----------
+    @GetMapping("/access-cards/capacity")
+    public Map<String, Object> cardCapacity(@RequestParam Long apartmentId) {
+        Apartment apartment = apartmentRepository.findById(apartmentId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy căn hộ"));
+        int elevatorLimit = elevatorLimit(apartment);
+        int vehicleLimit = registrationRepository.findByApartmentIdAndStatus(apartment.id, "ACTIVE").size();
+        Resident primary = primaryResident(apartment);
+        return Common.map(
+                "apartmentId", apartment.id, "apartmentCode", apartment.apartmentCode,
+                "elevatorLimit", elevatorLimit,
+                "elevatorUsed", activeCardCount(apartment.id, false),
+                "vehicleLimit", vehicleLimit,
+                "vehicleUsed", activeCardCount(apartment.id, true),
+                "primaryResidentId", primary == null ? null : primary.id,
+                "primaryResidentName", primary == null ? "" : primary.fullName);
+    }
+
+    private int elevatorLimit(Apartment apartment) {
+        Household household = householdRepository.findByApartmentIdAndStatus(apartment.id, "ACTIVE").orElse(null);
+        if (household == null) return 0;
+        return (int) residentRepository.findByHouseholdId(household.id).stream()
+                .filter(resident -> "ACTIVE".equals(resident.status) || "HEAD".equals(resident.relationshipToHead))
+                .map(resident -> resident.id)
+                .distinct()
+                .count();
+    }
+
+    private long activeCardCount(Long apartmentId, boolean vehicleCard) {
+        return assignmentRepository.findByApartmentId(apartmentId).stream()
+                .filter(assignment -> assignment.endedAt == null)
+                .filter(assignment -> {
+                    AccessCard card = cardRepository.findById(assignment.cardId).orElse(null);
+                    boolean cardIsVehicle = card != null
+                            ? "VEHICLE".equals(card.cardType)
+                            : ("PARKING".equals(assignment.usageType) || "MULTI_PURPOSE".equals(assignment.usageType));
+                    return cardIsVehicle == vehicleCard;
+                })
+                .count();
+    }
+
+    @GetMapping("/card-requests")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<Map<String, Object>> cardRequests(@RequestParam(required = false) String status) {
+        return cardRequestRepository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(request -> status == null || status.isBlank() || status.equals(request.status))
+                .map(viewService::cardRequestView).toList();
+    }
+
+    @PatchMapping("/card-requests/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> approveCardRequest(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
+        CardRequest request = cardRequestRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy yêu cầu thẻ"));
+        if (!"PENDING".equals(request.status)) {
+            throw ApiException.badRequest("Chỉ có thể duyệt yêu cầu đang chờ");
+        }
+        Apartment apartment = apartmentRepository.findById(request.apartmentId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy căn hộ"));
+        VehicleRegistration registration = registrationRepository.findById(request.vehicleRegistrationId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy đăng ký phương tiện"));
+        if (!"ACTIVE".equals(registration.status)) {
+            throw ApiException.badRequest("Đăng ký phương tiện không còn hiệu lực");
+        }
+        if (!apartment.id.equals(registration.apartmentId)) {
+            throw ApiException.badRequest("Xe không còn thuộc căn hộ của yêu cầu");
+        }
+        if (assignmentRepository.findFirstByVehicleRegistrationIdAndEndedAtIsNull(registration.id).isPresent()) {
+            throw ApiException.conflict("Xe đã được cấp thẻ gửi xe");
+        }
+        int vehicleLimit = registrationRepository.findByApartmentIdAndStatus(apartment.id, "ACTIVE").size();
+        long used = activeCardCount(apartment.id, true);
+        if (used >= vehicleLimit) {
+            throw ApiException.conflict("Căn hộ đã dùng hết số thẻ gửi xe (" + used + "/" + vehicleLimit + ")");
+        }
+        AccessCard card = cardRepository.findFirstByCardTypeAndStatusOrderByCardCodeAsc("VEHICLE", "AVAILABLE")
+                .orElseThrow(() -> ApiException.conflict("Kho không còn thẻ xe trống. Vui lòng nhập thêm thẻ vào kho trước khi duyệt."));
+        Resident resident = residentRepository.findById(registration.residentId)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy cư dân"));
+        CardAssignment assignment = issueCard(card, apartment, "PARKING", registration, resident, user.id(), request.note);
+        request.status = "APPROVED";
+        request.assignmentId = assignment.id;
+        request.approvedBy = user.id();
+        request.approvedAt = LocalDateTime.now();
+        request.updatedAt = LocalDateTime.now();
+        cardRequestRepository.save(request);
+        auditService.log(user.id(), "Duyệt yêu cầu thẻ gửi xe", "CARD_REQUEST", request.id,
+                "Cấp thẻ " + card.cardCode + " cho xe " + registration.id);
+        notificationService.notifyResident(request.residentId, "Yêu cầu thẻ gửi xe đã được duyệt",
+                "Yêu cầu thẻ gửi xe của bạn đã được duyệt. Hệ thống đang hoàn thành thẻ vật lý.",
+                "CARD", "/resident/cards");
+        return viewService.cardRequestView(request);
+    }
+
+    @PatchMapping("/card-requests/{id}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> rejectCardRequest(@AuthenticationPrincipal AuthUser user,
+                                                 @PathVariable Long id,
+                                                 @RequestBody(required = false) RejectRequest req) {
+        CardRequest request = cardRequestRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy yêu cầu thẻ"));
+        if (!"PENDING".equals(request.status)) {
+            throw ApiException.badRequest("Chỉ có thể từ chối yêu cầu đang chờ");
+        }
+        String reason = req == null || req.reason() == null || req.reason().isBlank()
+                ? "Không đáp ứng điều kiện cấp thẻ" : req.reason().trim();
+        request.status = "REJECTED";
+        request.rejectionReason = reason;
+        request.approvedBy = user.id();
+        request.approvedAt = LocalDateTime.now();
+        request.updatedAt = LocalDateTime.now();
+        cardRequestRepository.save(request);
+        auditService.log(user.id(), "Từ chối yêu cầu thẻ gửi xe", "CARD_REQUEST", request.id, reason);
+        notificationService.notifyResident(request.residentId, "Yêu cầu thẻ gửi xe bị từ chối",
+                "Lý do: " + reason, "CARD", "/resident/cards");
+        return viewService.cardRequestView(request);
+    }
+
     // ---------- Card assignments ----------
     @GetMapping("/card-assignments")
-    public List<Map<String, Object>> assignments() {
+    public List<Map<String, Object>> assignments(@RequestParam(required = false) String fulfillmentStatus) {
         return assignmentRepository.findAllByOrderByIssuedAtDesc().stream()
+                .filter(assignment -> fulfillmentStatus == null || fulfillmentStatus.isBlank()
+                        || fulfillmentStatus.equals(assignment.fulfillmentStatus))
                 .map(viewService::cardAssignmentView).toList();
     }
 
@@ -253,9 +525,8 @@ public class OperationsController {
     @PreAuthorize("hasRole('ADMIN')")
     public Map<String, Object> createAssignment(@AuthenticationPrincipal AuthUser user,
                                                 @RequestBody AssignmentRequest req) {
-        if (req.cardId() == null || req.residentId() == null || req.apartmentId() == null
-                || req.usageType() == null) {
-            throw ApiException.badRequest("Vui lòng chọn thẻ, cư dân, căn hộ và mục đích sử dụng");
+        if (req.cardId() == null || req.apartmentId() == null) {
+            throw ApiException.badRequest("Vui lòng chọn thẻ và căn hộ");
         }
         AccessCard card = cardRepository.findById(req.cardId())
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy thẻ"));
@@ -265,38 +536,117 @@ public class OperationsController {
         if (assignmentRepository.findFirstByCardIdAndEndedAtIsNull(card.id).isPresent()) {
             throw ApiException.conflict("Thẻ đang được cấp cho người khác");
         }
-        residentRepository.findById(req.residentId())
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy cư dân"));
-        apartmentRepository.findById(req.apartmentId())
+        Apartment apartment = apartmentRepository.findById(req.apartmentId())
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy căn hộ"));
-        boolean requiresVehicle = "PARKING".equals(req.usageType()) || "MULTI_PURPOSE".equals(req.usageType());
-        if (requiresVehicle) {
+        boolean vehicleCard = "VEHICLE".equals(card.cardType);
+        String usageType;
+        Resident resident;
+        VehicleRegistration registration = null;
+        if (vehicleCard) {
+            usageType = req.usageType() == null || req.usageType().isBlank() ? "PARKING" : req.usageType();
+            if (!List.of("PARKING", "MULTI_PURPOSE").contains(usageType)) {
+                throw ApiException.badRequest("Thẻ xe chỉ có thể phân với mục đích gửi xe");
+            }
             if (req.vehicleRegistrationId() == null) {
-                throw ApiException.badRequest("Thẻ gửi xe cần gắn với đăng ký phương tiện");
+                throw ApiException.badRequest("Thẻ gửi xe cần gắn với xe đăng ký của căn hộ");
             }
-            VehicleRegistration vr = registrationRepository.findById(req.vehicleRegistrationId())
+            registration = registrationRepository.findById(req.vehicleRegistrationId())
                     .orElseThrow(() -> ApiException.notFound("Không tìm thấy đăng ký phương tiện"));
-            if (!"ACTIVE".equals(vr.status)) {
-                throw ApiException.badRequest("Đăng ký phương tiện chưa được duyệt");
+            if (!"ACTIVE".equals(registration.status)) {
+                throw ApiException.badRequest("Xe chưa được duyệt đăng ký");
             }
-            if (assignmentRepository.findFirstByVehicleRegistrationIdAndEndedAtIsNull(vr.id).isPresent()) {
-                throw ApiException.conflict("Đăng ký xe đã được cấp thẻ gửi xe");
+            if (!apartment.id.equals(registration.apartmentId)) {
+                throw ApiException.badRequest("Xe không thuộc căn hộ đã chọn");
+            }
+            if (assignmentRepository.findFirstByVehicleRegistrationIdAndEndedAtIsNull(registration.id).isPresent()) {
+                throw ApiException.conflict("Xe đã được cấp thẻ gửi xe");
+            }
+            int vehicleLimit = registrationRepository.findByApartmentIdAndStatus(apartment.id, "ACTIVE").size();
+            long used = activeCardCount(apartment.id, true);
+            if (used >= vehicleLimit) {
+                throw ApiException.conflict("Căn hộ đã dùng hết số thẻ gửi xe (" + used + "/" + vehicleLimit + ")");
+            }
+            resident = residentRepository.findById(registration.residentId)
+                    .orElseThrow(() -> ApiException.notFound("Không tìm thấy cư dân"));
+        } else {
+            usageType = "ELEVATOR";
+            resident = primaryResident(apartment);
+            if (resident == null) {
+                throw ApiException.badRequest("Căn hộ chưa có cư dân để cấp thẻ thang máy");
+            }
+            int limit = elevatorLimit(apartment);
+            long used = activeCardCount(apartment.id, false);
+            if (used >= limit) {
+                throw ApiException.conflict("Căn hộ đã dùng hết số thẻ thang máy (" + used + "/" + limit + ")");
             }
         }
-        CardAssignment a = new CardAssignment();
-        a.cardId = card.id;
-        a.residentId = req.residentId();
-        a.apartmentId = req.apartmentId();
-        a.usageType = req.usageType();
-        a.vehicleRegistrationId = requiresVehicle ? req.vehicleRegistrationId() : null;
-        a.issuedBy = user.id();
-        a.note = req.note();
-        assignmentRepository.save(a);
+        CardAssignment assignment = issueCard(card, apartment, usageType, registration, resident, user.id(), req.note());
+        auditService.log(user.id(), "Cấp thẻ", "CARD_ASSIGNMENT", assignment.id, "Cấp thẻ " + card.cardCode);
+        return viewService.cardAssignmentView(assignment);
+    }
+
+    private CardAssignment issueCard(AccessCard card, Apartment apartment, String usageType,
+                                     VehicleRegistration registration, Resident resident, Long actorId, String note) {
+        CardAssignment assignment = new CardAssignment();
+        assignment.cardId = card.id;
+        assignment.residentId = resident.id;
+        assignment.apartmentId = apartment.id;
+        assignment.usageType = usageType;
+        assignment.vehicleRegistrationId = registration == null ? null : registration.id;
+        assignment.issuedBy = actorId;
+        assignment.note = note;
+        assignment.fulfillmentStatus = "PENDING_PHYSICAL";
+        assignmentRepository.save(assignment);
         card.status = "ACTIVE";
         card.updatedAt = LocalDateTime.now();
         cardRepository.save(card);
-        auditService.log(user.id(), "Cấp thẻ", "CARD_ASSIGNMENT", a.id, "Cấp thẻ " + card.cardCode);
-        return viewService.cardAssignmentView(a);
+        return assignment;
+    }
+
+    @PatchMapping("/card-assignments/{id}/physical-complete")
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
+    public Map<String, Object> markPhysicalComplete(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
+        CardAssignment assignment = assignmentRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy phân thẻ"));
+        if (assignment.endedAt != null) {
+            throw ApiException.badRequest("Phân thẻ đã kết thúc");
+        }
+        if (!"PENDING_PHYSICAL".equals(assignment.fulfillmentStatus)) {
+            throw ApiException.badRequest("Phân thẻ không ở trạng thái chờ xác nhận thẻ vật lý");
+        }
+        assignment.fulfillmentStatus = "READY_FOR_PICKUP";
+        assignment.physicalConfirmedBy = user.id();
+        assignment.physicalConfirmedAt = LocalDateTime.now();
+        assignment.updatedAt = LocalDateTime.now();
+        assignmentRepository.save(assignment);
+        auditService.log(user.id(), "Xác nhận thẻ vật lý hoàn thành", "CARD_ASSIGNMENT", assignment.id,
+                "Thẻ sẵn sàng nhận");
+        notificationService.notifyResident(assignment.residentId, "Thẻ đã sẵn sàng",
+                "Thẻ của bạn đã được hoàn thành. Vui lòng đến phòng kế toán để nhận thẻ.",
+                "CARD", "/resident/cards");
+        return viewService.cardAssignmentView(assignment);
+    }
+
+    @PatchMapping("/card-assignments/{id}/deliver")
+    @PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
+    public Map<String, Object> markCardDelivered(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
+        CardAssignment assignment = assignmentRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy phân thẻ"));
+        if (assignment.endedAt != null) {
+            throw ApiException.badRequest("Phân thẻ đã kết thúc");
+        }
+        if (!"READY_FOR_PICKUP".equals(assignment.fulfillmentStatus)) {
+            throw ApiException.badRequest("Thẻ chưa sẵn sàng để giao");
+        }
+        assignment.fulfillmentStatus = "ACTIVE";
+        assignment.deliveredBy = user.id();
+        assignment.deliveredAt = LocalDateTime.now();
+        assignment.updatedAt = LocalDateTime.now();
+        assignmentRepository.save(assignment);
+        auditService.log(user.id(), "Xác nhận đã giao thẻ", "CARD_ASSIGNMENT", assignment.id, "Đã giao thẻ");
+        notificationService.notifyResident(assignment.residentId, "Đã giao thẻ",
+                "Thẻ của bạn đã được giao thành công.", "CARD", "/resident/cards");
+        return viewService.cardAssignmentView(assignment);
     }
 
     @PatchMapping("/card-assignments/{id}/end")
@@ -315,6 +665,7 @@ public class OperationsController {
         a.endedAt = LocalDateTime.now();
         a.endReason = reason;
         a.endedBy = user.id();
+        a.fulfillmentStatus = "CANCELLED";
         a.updatedAt = LocalDateTime.now();
         assignmentRepository.save(a);
         AccessCard card = cardRepository.findById(a.cardId).orElse(null);

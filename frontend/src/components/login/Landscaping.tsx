@@ -371,23 +371,23 @@ export function Landscaping({
             {/* Green Courtyard Lawn Areas */}
             <mesh position={[-5.95, 0.004, -0.45]} receiveShadow>
                 <boxGeometry args={[1.05, 0.012, 4.9]} />
-                <meshStandardMaterial color="#0D2F2D" roughness={0.92} />
+                <meshStandardMaterial color="#2B2A3A" roughness={0.92} />
             </mesh>
             <mesh position={[6.35, 0.004, -0.45]} receiveShadow>
                 <boxGeometry args={[1.05, 0.012, 4.9]} />
-                <meshStandardMaterial color="#0D2F2D" roughness={0.92} />
+                <meshStandardMaterial color="#2B2A3A" roughness={0.92} />
             </mesh>
             <mesh position={[0.2, 0.004, -2.6]} receiveShadow>
                 <boxGeometry args={[11.4, 0.012, 1.1]} />
-                <meshStandardMaterial color="#0D2F2D" roughness={0.92} />
+                <meshStandardMaterial color="#2B2A3A" roughness={0.92} />
             </mesh>
             <mesh position={[-4.0, 0.004, 1.55]} receiveShadow>
                 <boxGeometry args={[2.1, 0.012, 0.55]} />
-                <meshStandardMaterial color="#0F3532" roughness={0.92} />
+                <meshStandardMaterial color="#2B2A3A" roughness={0.92} />
             </mesh>
             <mesh position={[2.1, 0.004, 1.55]} receiveShadow>
                 <boxGeometry args={[1.9, 0.012, 0.55]} />
-                <meshStandardMaterial color="#0F3532" roughness={0.92} />
+                <meshStandardMaterial color="#2B2A3A" roughness={0.92} />
             </mesh>
 
             {/* Light Snow Dusting on Lawns */}
@@ -419,21 +419,21 @@ export function Landscaping({
             {/* Broad-canopy Architectural Trees */}
             <instancedMesh ref={trunkRef} args={[undefined, undefined, trees.length]} castShadow>
                 <cylinderGeometry args={[0.04, 0.065, 0.65, 7]} />
-                <meshStandardMaterial color="#2C2623" roughness={0.9} />
+                <meshStandardMaterial color="#3F3758" roughness={0.9} />
             </instancedMesh>
             <instancedMesh ref={canopyLowerRef} args={[undefined, undefined, trees.length]} castShadow receiveShadow>
                 <dodecahedronGeometry args={[0.38, 1]} />
-                <meshStandardMaterial color="#13423D" roughness={0.82} />
+                <meshStandardMaterial color="#3F3758" roughness={0.82} />
             </instancedMesh>
             <instancedMesh ref={canopyUpperRef} args={[undefined, undefined, trees.length]} castShadow receiveShadow>
                 <dodecahedronGeometry args={[0.32, 1]} />
-                <meshStandardMaterial color="#1A544C" roughness={0.8} />
+                <meshStandardMaterial color="#3F3758" roughness={0.8} />
             </instancedMesh>
             {snowEnabled ? (
                 <instancedMesh ref={canopyUpperSnowRef} args={[undefined, undefined, trees.length]}>
                     <dodecahedronGeometry args={[0.32, 1]} />
                     <meshStandardMaterial
-                        color="#EAF4FA"
+                        color="#B8B2C8"
                         roughness={0.95}
                         transparent
                         opacity={0.44}
@@ -445,17 +445,17 @@ export function Landscaping({
             {/* Ornamental Entrance Cypresses */}
             <instancedMesh ref={cypressTrunkRef} args={[undefined, undefined, cypresses.length]} castShadow>
                 <cylinderGeometry args={[0.03, 0.045, 0.36, 6]} />
-                <meshStandardMaterial color="#2C2623" roughness={0.9} />
+                <meshStandardMaterial color="#3F3758" roughness={0.9} />
             </instancedMesh>
             <instancedMesh ref={cypressConeRef} args={[undefined, undefined, cypresses.length]} castShadow>
                 <coneGeometry args={[0.2, 1.05, 8]} />
-                <meshStandardMaterial color="#164B44" roughness={0.8} />
+                <meshStandardMaterial color="#3F3758" roughness={0.8} />
             </instancedMesh>
             {snowEnabled ? (
                 <instancedMesh ref={cypressSnowRef} args={[undefined, undefined, cypresses.length]}>
                     <coneGeometry args={[0.135, 0.5, 8]} />
                     <meshStandardMaterial
-                        color="#EAF4FA"
+                        color="#B8B2C8"
                         roughness={0.95}
                         transparent
                         opacity={0.42}
@@ -467,23 +467,23 @@ export function Landscaping({
             {/* Raised Concrete Planters + Warm LED Underglow */}
             <instancedMesh ref={planterBoxRef} args={[undefined, undefined, planters.length]} castShadow receiveShadow>
                 <boxGeometry args={[1, 1, 1]} />
-                <meshStandardMaterial color="#1C3744" roughness={0.62} metalness={0.18} />
+                <meshStandardMaterial color="#3F3758" roughness={0.62} metalness={0.18} />
             </instancedMesh>
             <instancedMesh ref={planterGlowRef} args={[undefined, undefined, planters.length]}>
                 <boxGeometry args={[1, 1, 1]} />
-                <meshBasicMaterial color="#F46B35" />
+                <meshBasicMaterial color="#3F3758" />
             </instancedMesh>
 
             {/* Trimmed Shrubs & Hedges */}
             <instancedMesh ref={bushRef} args={[undefined, undefined, bushes.length]} castShadow receiveShadow>
                 <dodecahedronGeometry args={[0.6, 1]} />
-                <meshStandardMaterial color="#174D45" roughness={0.85} />
+                <meshStandardMaterial color="#3F3758" roughness={0.85} />
             </instancedMesh>
             {snowEnabled ? (
                 <instancedMesh ref={bushSnowRef} args={[undefined, undefined, bushes.length]}>
                     <dodecahedronGeometry args={[0.6, 1]} />
                     <meshStandardMaterial
-                        color="#EAF4FA"
+                        color="#B8B2C8"
                         roughness={0.95}
                         transparent
                         opacity={0.4}
@@ -495,11 +495,11 @@ export function Landscaping({
             {/* Landscape Bollard Lights */}
             <instancedMesh ref={bollardPostRef} args={[undefined, undefined, bollards.length]} castShadow>
                 <cylinderGeometry args={[0.032, 0.036, 0.2, 8]} />
-                <meshStandardMaterial color="#1B323E" metalness={0.7} roughness={0.32} />
+                <meshStandardMaterial color="#3F3758" metalness={0.7} roughness={0.32} />
             </instancedMesh>
             <instancedMesh ref={bollardHeadRef} args={[undefined, undefined, bollards.length]}>
                 <cylinderGeometry args={[0.034, 0.034, 0.045, 8]} />
-                <meshBasicMaterial color="#F46B35" />
+                <meshBasicMaterial color="#3F3758" />
             </instancedMesh>
         </group>
     )

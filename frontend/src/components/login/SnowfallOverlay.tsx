@@ -62,8 +62,8 @@ function buildClumpSprites(): HTMLCanvasElement[] {
             const cy = half + lobe.dy
             const grad = ctx.createRadialGradient(cx, cy, lobe.r * 0.12, cx, cy, lobe.r)
             grad.addColorStop(0, `rgba(255, 255, 255, ${lobe.a})`)
-            grad.addColorStop(0.58, `rgba(246, 248, 250, ${lobe.a * 0.72})`)
-            grad.addColorStop(1, 'rgba(240, 243, 247, 0)')
+            grad.addColorStop(0.58, `rgba(216, 212, 227, ${lobe.a * 0.72})`)
+            grad.addColorStop(1, 'rgba(216, 212, 227, 0)')
             ctx.fillStyle = grad
             ctx.beginPath()
             ctx.arc(cx, cy, lobe.r, 0, Math.PI * 2)
@@ -100,9 +100,9 @@ function buildBokehSprites(): HTMLCanvasElement[] {
             const cy = half + layer.dy
             const grad = ctx.createRadialGradient(cx, cy, layer.r * 0.1, cx, cy, layer.r)
             grad.addColorStop(0, `rgba(255, 255, 255, ${layer.a})`)
-            grad.addColorStop(0.45, `rgba(250, 251, 253, ${layer.a * 0.68})`)
-            grad.addColorStop(0.78, `rgba(242, 245, 248, ${layer.a * 0.25})`)
-            grad.addColorStop(1, 'rgba(240, 244, 248, 0)')
+            grad.addColorStop(0.45, `rgba(255, 255, 255, ${layer.a * 0.68})`)
+            grad.addColorStop(0.78, `rgba(216, 212, 227, ${layer.a * 0.25})`)
+            grad.addColorStop(1, 'rgba(216, 212, 227, 0)')
             ctx.fillStyle = grad
             ctx.beginPath()
             ctx.arc(cx, cy, layer.r, 0, Math.PI * 2)

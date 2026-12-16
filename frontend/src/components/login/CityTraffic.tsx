@@ -21,7 +21,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 4.2,
         initialOffset: -13.5,
         range: 34,
-        bodyColor: '#1B3947',
+        bodyColor: '#3F3758',
     },
     // Second Eastbound vehicle further along avenue
     {
@@ -31,7 +31,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 3.8,
         initialOffset: 11.0,
         range: 34,
-        bodyColor: '#254856',
+        bodyColor: '#3F3758',
     },
     // Westbound vehicles on inner avenue lane
     {
@@ -41,7 +41,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 4.0,
         initialOffset: 8.5,
         range: 34,
-        bodyColor: '#152E3A',
+        bodyColor: '#2B2A3A',
     },
     {
         axis: 'x',
@@ -50,7 +50,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 3.6,
         initialOffset: -18.0,
         range: 34,
-        bodyColor: '#294957',
+        bodyColor: '#3F3758',
     },
     // Cross street vehicles adding depth on left and right roads
     {
@@ -60,7 +60,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 3.1,
         initialOffset: -14.0,
         range: 26,
-        bodyColor: '#1E3C49',
+        bodyColor: '#3F3758',
     },
     {
         axis: 'z',
@@ -69,7 +69,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 3.3,
         initialOffset: 10.0,
         range: 26,
-        bodyColor: '#173440',
+        bodyColor: '#3F3758',
     },
 ]
 
@@ -80,9 +80,9 @@ function createHeadlightGlowTexture(): THREE.CanvasTexture {
     const ctx = canvas.getContext('2d')
     if (ctx) {
         const grad = ctx.createRadialGradient(32, 48, 2, 32, 32, 32)
-        grad.addColorStop(0, 'rgba(255, 240, 200, 0.72)')
-        grad.addColorStop(0.45, 'rgba(255, 214, 145, 0.25)')
-        grad.addColorStop(1, 'rgba(255, 200, 120, 0)')
+        grad.addColorStop(0, 'rgba(91, 74, 158, 0.72)')
+        grad.addColorStop(0.45, 'rgba(91, 74, 158, 0.25)')
+        grad.addColorStop(1, 'rgba(91, 74, 158, 0)')
         ctx.fillStyle = grad
         ctx.fillRect(0, 0, 64, 64)
     }
@@ -160,7 +160,7 @@ export function CityTraffic({ reducedMotion = false }: { reducedMotion?: boolean
                         <mesh position={[0, 0.175, -0.04]}>
                             <boxGeometry args={[0.24, 0.085, 0.34]} />
                             <meshPhysicalMaterial
-                                color="#4D8996"
+                                color="#554C6E"
                                 roughness={0.12}
                                 metalness={0.4}
                                 transparent
@@ -171,11 +171,11 @@ export function CityTraffic({ reducedMotion = false }: { reducedMotion?: boolean
                         {/* Warm Headlights */}
                         <mesh position={[-0.09, 0.095, 0.315]}>
                             <boxGeometry args={[0.055, 0.028, 0.014]} />
-                            <meshBasicMaterial color="#FFF1CC" />
+                            <meshBasicMaterial color="#3F3758" />
                         </mesh>
                         <mesh position={[0.09, 0.095, 0.315]}>
                             <boxGeometry args={[0.055, 0.028, 0.014]} />
-                            <meshBasicMaterial color="#FFF1CC" />
+                            <meshBasicMaterial color="#3F3758" />
                         </mesh>
 
                         {/* Headlight road projection pool */}
@@ -196,11 +196,11 @@ export function CityTraffic({ reducedMotion = false }: { reducedMotion?: boolean
                         {/* Crimson Taillights */}
                         <mesh position={[-0.09, 0.095, -0.315]}>
                             <boxGeometry args={[0.055, 0.024, 0.014]} />
-                            <meshBasicMaterial color="#FF453A" />
+                            <meshBasicMaterial color="#A0A3B1" />
                         </mesh>
                         <mesh position={[0.09, 0.095, -0.315]}>
                             <boxGeometry args={[0.055, 0.024, 0.014]} />
-                            <meshBasicMaterial color="#FF453A" />
+                            <meshBasicMaterial color="#A0A3B1" />
                         </mesh>
                     </group>
                 )

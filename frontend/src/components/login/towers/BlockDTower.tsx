@@ -215,9 +215,9 @@ function BlockDContent({
                 width={width}
                 depth={depth}
                 podiumHeight={podiumH}
-                stoneColor="#284B57"
-                canopyColor="#112832"
-                accentColor="#F46B35"
+                stoneColor="#3F3758"
+                canopyColor="#2B2A3A"
+                accentColor="#3F3758"
                 highlighted={highlighted}
                 canopyDepth={0.28}
                 canopyWidthRatio={0.55}
@@ -232,10 +232,10 @@ function BlockDContent({
             >
                 <boxGeometry args={[geometryData.coreW, height - shaftStart, geometryData.coreD]} />
                 <meshStandardMaterial
-                    color={highlighted ? '#2B6E7D' : color}
+                    color={highlighted ? '#554C6E' : color}
                     roughness={0.44}
                     metalness={0.34}
-                    emissive="#0F3A47"
+                    emissive="#3F3758"
                     emissiveIntensity={highlighted ? 0.55 : 0.12}
                 />
             </mesh>
@@ -243,7 +243,7 @@ function BlockDContent({
             {/* Recessed Spandrel Bands */}
             <InstancedBoxes
                 items={geometryData.spandrels}
-                color="#12313C"
+                color="#2B2A3A"
                 roughness={0.55}
                 metalness={0.3}
             />
@@ -251,7 +251,7 @@ function BlockDContent({
             {/* Strong Continuous Vertical Architectural Fins */}
             <InstancedBoxes
                 items={geometryData.verticalFins}
-                color={highlighted ? '#A9C2C9' : '#869FA6'}
+                color={highlighted ? '#554C6E' : '#9D96B3'}
                 roughness={0.36}
                 metalness={0.52}
                 castShadow
@@ -260,7 +260,7 @@ function BlockDContent({
             {/* Flush Minimalist Loggia Metal Railings */}
             <InstancedBoxes
                 items={geometryData.railings}
-                color="#1C3D4A"
+                color="#3F3758"
                 roughness={0.3}
                 metalness={0.78}
             />
@@ -272,12 +272,13 @@ function BlockDContent({
                 unlit
                 ambientLife={ambientLife}
                 introStateRef={introStateRef}
+                forceLit={highlighted}
             />
 
             {/* Deep-Recessed Blue-Green Glass */}
             <InstancedBoxes
                 items={geometryData.glassPanes}
-                color="#5CA1B0"
+                color="#554C6E"
                 glass
                 opacity={0.46}
                 roughness={0.08}
@@ -287,19 +288,19 @@ function BlockDContent({
             {/* Minimalist Cantilevered Roof Blade & Shadow Reveal */}
             <mesh position={[0, height - 0.01, 0]}>
                 <boxGeometry args={[width - 0.04, 0.06, depth - 0.04]} />
-                <meshStandardMaterial color="#0D252F" roughness={0.6} />
+                <meshStandardMaterial color="#2B2A3A" roughness={0.6} />
             </mesh>
             <mesh position={[0, height + 0.06, 0]} castShadow receiveShadow>
                 <boxGeometry args={[width + 0.2, 0.075, depth + 0.2]} />
-                <meshStandardMaterial color="#234F5D" roughness={0.38} metalness={0.48} />
+                <meshStandardMaterial color="#3F3758" roughness={0.38} metalness={0.48} />
             </mesh>
             <mesh position={[0, height + 0.21, 0]} castShadow>
                 <boxGeometry args={[width * 0.46, 0.22, depth * 0.5]} />
-                <meshStandardMaterial color="#163844" roughness={0.48} metalness={0.4} />
+                <meshStandardMaterial color="#3F3758" roughness={0.48} metalness={0.4} />
             </mesh>
             <mesh position={[0, height + 0.38, 0]}>
                 <sphereGeometry args={[0.055, 12, 12]} />
-                <meshBasicMaterial color="#F46B35" />
+                <meshBasicMaterial color="#3F3758" />
             </mesh>
         </>
     )

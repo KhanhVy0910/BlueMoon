@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { App as AntApp, Avatar, Badge, Button, Dropdown, Form, Input, Modal, Select, Tooltip, type MenuProps } from 'antd'
+import { App as AntApp, Avatar, Badge, Button, Dropdown, Form, Input, Modal, Tooltip, type MenuProps } from 'antd'
 import {
   AuditOutlined, BankOutlined, BarChartOutlined, BellOutlined, BulbFilled, BulbOutlined,
-  CaretRightOutlined, DashboardOutlined, DownOutlined, LockOutlined, LogoutOutlined,
+  CaretRightOutlined, DashboardOutlined, DatabaseOutlined, DownOutlined, LockOutlined, LogoutOutlined,
   MenuFoldOutlined, MenuUnfoldOutlined, QuestionCircleOutlined, SafetyCertificateOutlined,
   SettingOutlined, TeamOutlined, ToolOutlined, UserOutlined, WalletOutlined,
 } from '@ant-design/icons'
 import { useAuth } from '../context/AuthContext'
-import { useUi } from '../context/UiContext'
 import { navigation, routeTitles, systemNavigation } from '../lib/access'
 import { api, errorMessage } from '../lib/api'
 import { dateTime, fullNameInitials, roleLabels } from '../lib/format'
@@ -20,6 +19,7 @@ import {
   SIDEBAR_TRANSITION_EASING,
   SIDEBAR_TRANSITION_MS,
 } from '../components/AdminRouteTransition'
+import { OnboardingTour } from '../components/OnboardingTour'
 import type { Announcement } from '../types'
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -32,13 +32,13 @@ const iconMap: Record<string, React.ReactNode> = {
   bell: <BellOutlined />,
   user: <UserOutlined />,
   audit: <AuditOutlined />,
+  database: <DatabaseOutlined />,
   safety: <SafetyCertificateOutlined />,
   setting: <SettingOutlined />,
 }
 
 export function AdminLayout() {
   const { user, logout } = useAuth()
-  const { buildings, periods, buildingId, setBuildingId, periodId, setPeriodId } = useUi()
   const { lightsOn, toggleLights } = useLightTheme()
   const navigate = useNavigate()
   const location = useLocation()
@@ -194,7 +194,9 @@ export function AdminLayout() {
   }, [])
 
   useEffect(() => {
-    const group = navigation.find((g) => g.children?.some((c) => location.pathname.startsWith(c.path)))
+    const group = navigation.find((g) =>
+      g.children?.some((c) => location.pathname === c.path || location.pathname.startsWith(`${c.path}/`)),
+    )
     if (group) setOpenGroups((prev) => ({ ...prev, [group.key]: true }))
   }, [location.pathname])
 
@@ -240,6 +242,29 @@ export function AdminLayout() {
     }
   }
 
+  const isPathActive = useCallback(
+    (itemPath: string) => {
+      const allPaths = [
+        ...navigation.flatMap((group) =>
+          group.children ? group.children.map((child) => child.path) : group.path ? [group.path] : [],
+        ),
+        ...systemNavigation.map((item) => item.path),
+      ]
+      const best = allPaths
+        .filter((path) => location.pathname === path || location.pathname.startsWith(`${path}/`))
+        .sort((a, b) => b.length - a.length)[0]
+      if (itemPath === '/admin/buildings') {
+        return (
+          best === itemPath ||
+          location.pathname.startsWith('/admin/apartments') ||
+          location.pathname.startsWith('/admin/floors')
+        )
+      }
+      return best === itemPath
+    },
+    [location.pathname],
+  )
+
   const title = useMemo(() => {
     const key = Object.keys(routeTitles).filter((p) => location.pathname.startsWith(p)).sort((a, b) => b.length - a.length)[0]
     return key ? routeTitles[key] : 'Blue Moon'
@@ -258,10 +283,10 @@ export function AdminLayout() {
       {(announcements ?? []).slice(0, 5).map((item) => (
         <div key={item.id} className="bm-notification-item" style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => { setNotificationsOpen(false); navigate('/admin/announcements') }}>
           <div style={{ fontSize: 11.5, fontWeight: 600 }}>{item.title}</div>
-          <div style={{ fontSize: 10, color: '#7C8492', marginTop: 2 }}>{dateTime(item.publishedAt)}</div>
+          <div style={{ fontSize: 10, color: '#24B47E', marginTop: 2 }}>{dateTime(item.publishedAt)}</div>
         </div>
       ))}
-      {!announcements?.length ? <div style={{ padding: 24, textAlign: 'center', color: '#7C8492', fontSize: 11 }}>Chưa có thông báo</div> : null}
+      {!announcements?.length ? <div style={{ padding: 24, textAlign: 'center', color: '#24B47E', fontSize: 11 }}>Chưa có thông báo</div> : null}
       <div style={{ padding: '8px 14px', textAlign: 'center', borderTop: '1px solid var(--bm-border)' }}>
         <Button type="link" size="small" onClick={() => { setNotificationsOpen(false); navigate('/admin/announcements') }}>
           Xem tất cả thông báo
@@ -272,7 +297,7 @@ export function AdminLayout() {
 
   const renderNavItem = (item: { key: string; label: string; path: string; roles: string[]; icon?: string }) => {
     if (!user || !item.roles.includes(user.role)) return null
-    const active = location.pathname === item.path
+    const active = isPathActive(item.path)
     const link = (
       <Link
         key={item.key}
@@ -320,7 +345,7 @@ export function AdminLayout() {
           <div className="bm-brand-sub">Apartment Management</div>
         </div>
       </div>
-      <nav ref={adminNavRef} className="bm-nav">
+      <nav ref={adminNavRef} className="bm-nav" id="tour-nav">
         {!sidebarCollapsed ? (
           <div className="bm-nav-section">Main menu</div>
         ) : (
@@ -331,7 +356,7 @@ export function AdminLayout() {
           if (group.children) {
             const visible = group.children.filter((c) => user && c.roles.includes(user.role))
             if (!visible.length) return null
-            const groupActive = visible.some((child) => location.pathname === child.path)
+            const groupActive = visible.some((child) => isPathActive(child.path))
             const isOpen = !sidebarCollapsed && Boolean(openGroups[group.key] || hoveredGroup === group.key)
             const groupHead = (
               <button
@@ -352,13 +377,13 @@ export function AdminLayout() {
                 {sidebarCollapsed && groupActive ? (
                   <span ref={activePillRef} className="bm-nav-active-bg" aria-hidden="true" />
                 ) : null}
-                <span className="bm-nav-icon" style={{ color: groupActive ? '#F46B35' : undefined }}>
+                <span className="bm-nav-icon" style={{ color: groupActive ? 'var(--bm-primary)' : undefined }}>
                   {iconMap[group.icon ?? '']}
                 </span>
                 <span
                   className="bm-nav-label"
                   style={{
-                    color: groupActive ? '#FFFFFF' : undefined,
+                    color: groupActive ? 'var(--bm-primary)' : undefined,
                     fontWeight: groupActive ? 650 : 500,
                   }}
                 >
@@ -432,7 +457,7 @@ export function AdminLayout() {
       {renderSidebar()}
       {isMobile && mobileOpen ? (
         <div
-          style={{ position: 'fixed', inset: 0, background: 'rgba(16,24,40,.35)', zIndex: 90 }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(32, 33, 43,.35)', zIndex: 90 }}
           onClick={() => setMobileOpen(false)}
         />
       ) : null}
@@ -453,14 +478,6 @@ export function AdminLayout() {
             <div className="bm-breadcrumb-path">Blue Moon / {title}</div>
           </div>
           <div className="bm-header-actions">
-            <div className="bm-header-filters">
-              <Select size="small" value={buildingId ?? 'ALL'} onChange={(v) => setBuildingId(v === 'ALL' ? null : Number(v))} style={{ width: 150 }}
-                options={[{ label: 'Tất cả tòa nhà', value: 'ALL' }, ...buildings.map((b) => ({ label: `Tòa ${b.code}`, value: b.id }))]} />
-              {periods.length ? (
-                <Select size="small" value={periodId ?? undefined} onChange={(v) => setPeriodId(Number(v))} style={{ width: 150 }} placeholder="Kỳ báo cáo"
-                  options={periods.map((p) => ({ label: p.name, value: p.id }))} />
-              ) : null}
-            </div>
             <Dropdown
               open={notificationsOpen}
               onOpenChange={setNotificationsOpen}
@@ -468,8 +485,8 @@ export function AdminLayout() {
               popupRender={() => notificationMenu}
             >
               <button type="button" className="bm-icon-btn" id="tour-notifications" aria-label="Thông báo">
-                <Badge dot color="#F46B35" offset={[-2, 2]}>
-                  <BellOutlined style={{ color: '#F46B35' }} />
+                <Badge dot color="#4F2AE8" offset={[-2, 2]}>
+                  <BellOutlined style={{ color: '#4F2AE8' }} />
                 </Badge>
               </button>
             </Dropdown>
@@ -480,7 +497,7 @@ export function AdminLayout() {
                 onClick={toggleLights}
                 aria-label={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}
               >
-                {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#F46B35' }} />}
+                {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#4F2AE8' }} />}
               </button>
             </Tooltip>
             <Dropdown menu={{ items: userMenu, onClick: ({ key }) => {
@@ -488,18 +505,20 @@ export function AdminLayout() {
               if (key === 'password') { passwordForm.resetFields(); setPasswordOpen(true) }
               if (key === 'logout') handleLogout()
             } }} trigger={['click']}>
-              <div className="bm-header-user">
-                <Avatar size={34} style={{ background: 'linear-gradient(145deg,#0F5964,#147886)', fontSize: 12, fontWeight: 700 }}>{fullNameInitials(user?.fullName)}</Avatar>
+              <div className="bm-header-user" id="tour-profile">
+                <Avatar size={34} style={{ background: 'linear-gradient(145deg,#4F2AE8,#4F2AE8)', fontSize: 12, fontWeight: 700 }}>{fullNameInitials(user?.fullName)}</Avatar>
                 <div style={{ minWidth: 0 }}>
                   <div className="bm-header-user-name">{user?.fullName}</div>
                   <div className="bm-header-user-role">{roleLabels[user?.role ?? ''] ?? user?.role}</div>
                 </div>
-                <DownOutlined style={{ fontSize: 9, color: '#8A919E' }} />
+                <DownOutlined style={{ fontSize: 9, color: '#24B47E' }} />
               </div>
             </Dropdown>
           </div>
         </header>
-        <main className="bm-content"><AdminRouteTransition /></main>
+        <main className="bm-content">
+          <AdminRouteTransition />
+        </main>
       </div>
 
       <Modal open={passwordOpen} title="Đổi mật khẩu" onCancel={() => setPasswordOpen(false)} onOk={submitPassword} okText="Cập nhật" cancelText="Hủy" confirmLoading={passwordLoading} destroyOnHidden>
@@ -509,6 +528,8 @@ export function AdminLayout() {
           <Form.Item name="confirmPassword" label="Nhập lại mật khẩu mới" rules={[{ required: true, message: 'Nhập lại mật khẩu' }]}><Input.Password /></Form.Item>
         </Form>
       </Modal>
+
+      <OnboardingTour />
     </div>
   )
 }

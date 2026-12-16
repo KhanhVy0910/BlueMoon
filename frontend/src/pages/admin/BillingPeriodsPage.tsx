@@ -1,12 +1,48 @@
+import { useNavigate } from 'react-router-dom'
 import { App as AntApp, Select } from 'antd'
 import { EntityPage } from '../../components/EntityPage'
 import { StatusTag } from '../../components/StatusTag'
+import { useAuth } from '../../context/AuthContext'
 import { api, errorMessage } from '../../lib/api'
+import { useFetch } from '../../lib/hooks'
 import { date, money } from '../../lib/format'
-import type { BillingPeriod } from '../../types'
+import type { BillingPeriod, Invoice } from '../../types'
+
+function PeriodInvoices({ period }: { period: BillingPeriod }) {
+  const navigate = useNavigate()
+  const { data } = useFetch<Invoice[]>(`/invoices?billingPeriodId=${period.id}`, [period.id])
+  const list = data ?? []
+  if (!list.length) return <div className="bm-level-empty">Kỳ này chưa có hóa đơn.</div>
+  return (
+    <div>
+      <div className="bm-detail-list">
+        {list.slice(0, 10).map((invoice) => (
+          <div className="bm-detail-line" key={invoice.id}>
+            <div>
+              <strong>{invoice.invoiceNumber}</strong>
+              <div><span>Căn {invoice.apartmentCode} · {invoice.periodName}</span></div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <strong>{money(invoice.debt)}</strong>
+              <div><StatusTag status={invoice.status} /></div>
+            </div>
+          </div>
+        ))}
+      </div>
+      {list.length > 10 ? (
+        <div className="bm-detail-line"><span>…và {list.length - 10} hóa đơn khác</span></div>
+      ) : null}
+      <div style={{ paddingTop: 10 }}>
+        <a onClick={() => navigate('/admin/finance/invoices')}>Mở danh sách hóa đơn</a>
+      </div>
+    </div>
+  )
+}
 
 export function BillingPeriodsPage() {
   const { message } = AntApp.useApp()
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'ADMIN'
 
   const changeStatus = async (record: BillingPeriod, status: string, reload: () => void) => {
     try {
@@ -23,8 +59,10 @@ export function BillingPeriodsPage() {
       title="Kỳ thanh toán"
       subtitle="Lập kỳ hóa đơn và theo dõi tiến độ thu"
       listUrl="/billing-periods"
-      createUrl="/billing-periods"
-      updateUrl={(id) => `/billing-periods/${id}`}
+      createUrl={isAdmin ? '/billing-periods' : undefined}
+      updateUrl={isAdmin ? (id) => `/billing-periods/${id}` : undefined}
+      canCreate={isAdmin}
+      canEdit={isAdmin}
       fields={[
         { name: 'code', label: 'Mã kỳ', required: true },
         { name: 'name', label: 'Tên kỳ', required: true },
@@ -50,7 +88,7 @@ export function BillingPeriodsPage() {
         { title: 'Đã thu', dataIndex: 'paidAmount', key: 'paidAmount', render: (v: number) => money(v) },
         { title: 'Trạng thái', dataIndex: 'status', key: 'status', render: (v: string) => <StatusTag status={v} /> },
       ]}
-      extraActions={(record, reload) => (
+      extraActions={isAdmin ? (record, reload) => (
         <Select
           size="small"
           value={record.status}
@@ -62,7 +100,8 @@ export function BillingPeriodsPage() {
             { label: 'Đóng', value: 'CLOSED' },
           ]}
         />
-      )}
+      ) : undefined}
+      detailExtra={(record) => <PeriodInvoices period={record} />}
     />
   )
 }

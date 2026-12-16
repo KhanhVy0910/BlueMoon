@@ -188,18 +188,18 @@ public class AdminController {
         if (!"PENDING".equals(user.approvalStatus)) {
             throw ApiException.badRequest("Tài khoản này không ở trạng thái chờ duyệt");
         }
-        String linkNote = "";
-        if (request != null && request.residentId() != null) {
-            Resident resident = residentRepository.findById(request.residentId())
-                    .orElseThrow(() -> ApiException.notFound("Không tìm thấy hồ sơ cư dân"));
-            if (resident.userId != null) {
-                throw ApiException.conflict("Hồ sơ cư dân này đã được liên kết với tài khoản khác");
-            }
-            resident.userId = user.id;
-            resident.updatedAt = LocalDateTime.now();
-            residentRepository.save(resident);
-            linkNote = " và liên kết cư dân " + resident.residentCode;
+        if (request == null || request.residentId() == null) {
+            throw ApiException.badRequest("Phải liên kết tài khoản với hồ sơ cư dân trước khi duyệt");
         }
+        Resident resident = residentRepository.findById(request.residentId())
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy hồ sơ cư dân"));
+        if (resident.userId != null) {
+            throw ApiException.conflict("Hồ sơ cư dân này đã được liên kết với tài khoản khác");
+        }
+        resident.userId = user.id;
+        resident.updatedAt = LocalDateTime.now();
+        residentRepository.save(resident);
+        String linkNote = " và liên kết cư dân " + resident.residentCode;
         user.approvalStatus = "APPROVED";
         user.rejectionReason = null;
         user.approvedBy = authUser.id();

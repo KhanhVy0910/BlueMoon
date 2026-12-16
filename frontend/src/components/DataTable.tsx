@@ -15,6 +15,7 @@ export function DataTable<T extends object>({
   size = 'small',
   scrollX = true,
   skeletonRows = 5,
+  rowSelection,
 }: {
   columns: TableProps<T>['columns']
   data: T[]
@@ -27,6 +28,7 @@ export function DataTable<T extends object>({
   size?: 'small' | 'middle' | 'large'
   scrollX?: boolean
   skeletonRows?: number
+  rowSelection?: TableProps<T>['rowSelection']
 }) {
   if (loading) {
     const resolvedColumns = (columns ?? []).map((column, colIdx) => ({
@@ -65,9 +67,10 @@ export function DataTable<T extends object>({
       loading={false}
       rowKey={rowKey}
       onRow={onRow}
-      rowClassName={rowClassName}
-      size={size}
-      scroll={scrollX ? { x: 'max-content' } : undefined}
+        rowClassName={rowClassName}
+        size={size}
+        scroll={scrollX ? { x: 'max-content' } : undefined}
+        rowSelection={rowSelection}
       locale={{
         emptyText: (
           <div className="bm-empty">

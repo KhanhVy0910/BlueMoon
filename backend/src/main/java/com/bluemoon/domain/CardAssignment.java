@@ -27,6 +27,16 @@ public class CardAssignment extends BaseEntity {
     @Column(name = "ended_by")
     public Long endedBy;
     public String note;
+    @Column(name = "fulfillment_status", nullable = false)
+    public String fulfillmentStatus = "ACTIVE";
+    @Column(name = "physical_confirmed_by")
+    public Long physicalConfirmedBy;
+    @Column(name = "physical_confirmed_at")
+    public LocalDateTime physicalConfirmedAt;
+    @Column(name = "delivered_by")
+    public Long deliveredBy;
+    @Column(name = "delivered_at")
+    public LocalDateTime deliveredAt;
     @Column(name = "created_at", nullable = false)
     public LocalDateTime createdAt = LocalDateTime.now();
     @Column(name = "updated_at", nullable = false)

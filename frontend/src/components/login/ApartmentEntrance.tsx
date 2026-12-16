@@ -11,33 +11,33 @@ function createSignTexture(): THREE.CanvasTexture {
     const ctx = canvas.getContext('2d')
     if (ctx) {
         // Dark brushed metal background
-        ctx.fillStyle = '#0B222D'
+        ctx.fillStyle = '#2B2A3A'
         ctx.fillRect(0, 0, 512, 192)
 
         // Subtle border accent
-        ctx.strokeStyle = '#D97B48'
+        ctx.strokeStyle = '#3F3758'
         ctx.lineWidth = 4
         ctx.strokeRect(10, 10, 492, 172)
 
         // Crescent moon emblem on left
-        ctx.fillStyle = '#F46B35'
+        ctx.fillStyle = '#3F3758'
         ctx.beginPath()
         ctx.arc(82, 96, 36, 0, Math.PI * 2)
         ctx.fill()
 
-        ctx.fillStyle = '#0B222D'
+        ctx.fillStyle = '#2B2A3A'
         ctx.beginPath()
         ctx.arc(96, 86, 30, 0, Math.PI * 2)
         ctx.fill()
 
         // Main title
-        ctx.fillStyle = '#FFE8C2'
+        ctx.fillStyle = '#3F3758'
         ctx.font = 'bold 50px "Segoe UI", Arial, sans-serif'
         ctx.textBaseline = 'middle'
         ctx.fillText('BLUE MOON', 140, 82)
 
         // Subtitle
-        ctx.fillStyle = '#8CC2CC'
+        ctx.fillStyle = '#9D96B3'
         ctx.font = '600 20px "Segoe UI", Arial, sans-serif'
         ctx.fillText('LUXURY RESIDENCES', 142, 132)
     }
@@ -82,25 +82,25 @@ export function ApartmentEntrance({
             {/* Entrance Driveway Apron connecting Main Boulevard to Drop-Off Court */}
             <mesh position={[0.35, -0.025, 2.7]} receiveShadow>
                 <boxGeometry args={[1.92, 0.022, 1.32]} />
-                <meshStandardMaterial color="#10212D" roughness={0.55} metalness={0.14} />
+                <meshStandardMaterial color="#2B2A3A" roughness={0.55} metalness={0.14} />
             </mesh>
 
             {/* Drop-Off Plaza Paving between Block B and Block C */}
             <mesh position={[0.35, -0.015, 1.75]} receiveShadow>
                 <boxGeometry args={[4.4, 0.022, 1.05]} />
-                <meshStandardMaterial color="#162F3B" roughness={0.62} metalness={0.12} />
+                <meshStandardMaterial color="#2B2A3A" roughness={0.62} metalness={0.12} />
             </mesh>
 
             {/* Central Drop-Off Island Curb & Warm LED Perimeter */}
             <mesh position={[0.35, 0.025, 1.75]} castShadow receiveShadow>
                 <boxGeometry args={[1.15, 0.06, 0.45]} />
-                <meshStandardMaterial color="#1F3E4C" roughness={0.55} metalness={0.2} />
+                <meshStandardMaterial color="#3F3758" roughness={0.55} metalness={0.2} />
             </mesh>
             {snowEnabled ? (
                 <mesh position={[0.35, 0.058, 1.75]}>
                     <boxGeometry args={[1.08, 0.008, 0.39]} />
                     <meshStandardMaterial
-                        color="#EAF4FA"
+                        color="#B8B2C8"
                         roughness={0.95}
                         transparent
                         opacity={0.36}
@@ -110,7 +110,7 @@ export function ApartmentEntrance({
             ) : null}
             <mesh position={[0.35, 0.004, 1.75]}>
                 <boxGeometry args={[1.19, 0.014, 0.49]} />
-                <meshBasicMaterial color="#F46B35" />
+                <meshBasicMaterial color="#3F3758" />
             </mesh>
 
             {/* Entrance Portal Pillars */}
@@ -119,13 +119,13 @@ export function ApartmentEntrance({
                     {/* Stone Pillar Core */}
                     <mesh position={[0, 0.52, 0]} castShadow receiveShadow>
                         <boxGeometry args={[0.24, 1.04, 0.44]} />
-                        <meshStandardMaterial color="#193946" roughness={0.45} metalness={0.35} />
+                        <meshStandardMaterial color="#3F3758" roughness={0.45} metalness={0.35} />
                     </mesh>
                     {snowEnabled ? (
                         <mesh position={[0, 1.044, 0]}>
                             <boxGeometry args={[0.21, 0.008, 0.4]} />
                             <meshStandardMaterial
-                                color="#EAF4FA"
+                                color="#B8B2C8"
                                 roughness={0.95}
                                 transparent
                                 opacity={0.38}
@@ -136,12 +136,12 @@ export function ApartmentEntrance({
                     {/* Pillar Base Plinth */}
                     <mesh position={[0, 0.05, 0]} receiveShadow>
                         <boxGeometry args={[0.3, 0.1, 0.5]} />
-                        <meshStandardMaterial color="#112833" metalness={0.4} />
+                        <meshStandardMaterial color="#2B2A3A" metalness={0.4} />
                     </mesh>
                     {/* Vertical Warm Accent Strip on Front Face */}
                     <mesh position={[0, 0.52, 0.225]}>
                         <boxGeometry args={[0.04, 0.84, 0.015]} />
-                        <meshBasicMaterial color="#FFB36C" />
+                        <meshBasicMaterial color="#3F3758" />
                     </mesh>
                 </group>
             ))}
@@ -151,13 +151,13 @@ export function ApartmentEntrance({
                 {/* Main Canopy Roof */}
                 <mesh castShadow receiveShadow>
                     <boxGeometry args={[3.1, 0.11, 1.02]} />
-                    <meshStandardMaterial color="#153340" roughness={0.38} metalness={0.55} />
+                    <meshStandardMaterial color="#3F3758" roughness={0.38} metalness={0.55} />
                 </mesh>
                 {snowEnabled ? (
                     <mesh position={[0, 0.059, 0]}>
                         <boxGeometry args={[3.02, 0.01, 0.94]} />
                         <meshStandardMaterial
-                            color="#EAF4FA"
+                            color="#B8B2C8"
                             roughness={0.95}
                             transparent
                             opacity={0.42}
@@ -168,14 +168,14 @@ export function ApartmentEntrance({
                 {/* Brushed Copper/Orange Trim Band */}
                 <mesh position={[0, 0.01, 0.515]}>
                     <boxGeometry args={[3.12, 0.032, 0.02]} />
-                    <meshBasicMaterial color="#F46B35" />
+                    <meshBasicMaterial color="#3F3758" />
                 </mesh>
                 {/* Recessed Under-Canopy Warm Lighting Panel */}
                 <mesh position={[0, -0.058, 0]}>
                     <boxGeometry args={[2.3, 0.01, 0.58]} />
                     <meshBasicMaterial
                         ref={canopyLightMatRef}
-                        color="#FFE1A6"
+                        color="#3F3758"
                         transparent
                         opacity={introStateRef ? introStateRef.current.entranceFactor : 1}
                     />
@@ -188,17 +188,17 @@ export function ApartmentEntrance({
                     {/* Pedestal */}
                     <mesh position={[0, 0.17, 0]} castShadow>
                         <boxGeometry args={[0.1, 0.34, 0.12]} />
-                        <meshStandardMaterial color="#1E3F4D" metalness={0.6} roughness={0.35} />
+                        <meshStandardMaterial color="#3F3758" metalness={0.6} roughness={0.35} />
                     </mesh>
                     {/* Boom Arm extending inward */}
                     <mesh position={[idx === 0 ? 0.38 : -0.38, 0.29, 0]}>
                         <boxGeometry args={[0.72, 0.025, 0.025]} />
-                        <meshStandardMaterial color="#E6EEF2" roughness={0.4} />
+                        <meshStandardMaterial color="#B8B2C8" roughness={0.4} />
                     </mesh>
                     {/* Glowing Safety Strip on Boom Arm */}
                     <mesh position={[idx === 0 ? 0.38 : -0.38, 0.29, 0.015]}>
                         <boxGeometry args={[0.64, 0.012, 0.008]} />
-                        <meshBasicMaterial color="#F46B35" />
+                        <meshBasicMaterial color="#3F3758" />
                     </mesh>
                 </group>
             ))}
@@ -208,18 +208,18 @@ export function ApartmentEntrance({
                 {/* Concrete Base */}
                 <mesh position={[0, 0.13, 0]} castShadow receiveShadow>
                     <boxGeometry args={[0.88, 0.26, 0.84]} />
-                    <meshStandardMaterial color="#16303C" roughness={0.55} metalness={0.25} />
+                    <meshStandardMaterial color="#3F3758" roughness={0.55} metalness={0.25} />
                 </mesh>
                 {/* Interior Warm Glow Core */}
                 <mesh position={[0, 0.45, 0]}>
                     <boxGeometry args={[0.68, 0.36, 0.64]} />
-                    <meshBasicMaterial color="#FFCC88" transparent opacity={0.42} />
+                    <meshBasicMaterial color="#3F3758" transparent opacity={0.42} />
                 </mesh>
                 {/* Wrap-around Glazing */}
                 <mesh position={[0, 0.46, 0]}>
                     <boxGeometry args={[0.8, 0.42, 0.76]} />
                     <meshPhysicalMaterial
-                        color="#8CCAD4"
+                        color="#9D96B3"
                         transparent
                         opacity={0.48}
                         roughness={0.12}
@@ -235,18 +235,18 @@ export function ApartmentEntrance({
                 ].map(([mx, mz], i) => (
                     <mesh key={i} position={[mx, 0.46, mz]}>
                         <boxGeometry args={[0.05, 0.44, 0.05]} />
-                        <meshStandardMaterial color="#102732" metalness={0.7} />
+                        <meshStandardMaterial color="#2B2A3A" metalness={0.7} />
                     </mesh>
                 ))}
                 {/* Overhanging Booth Roof */}
                 <mesh position={[0, 0.71, 0]} castShadow>
                     <boxGeometry args={[1.08, 0.08, 1.04]} />
-                    <meshStandardMaterial color="#1B3C49" metalness={0.55} roughness={0.35} />
+                    <meshStandardMaterial color="#3F3758" metalness={0.55} roughness={0.35} />
                 </mesh>
                 {/* Roof Warm Trim */}
                 <mesh position={[0, 0.665, 0]}>
                     <boxGeometry args={[0.96, 0.015, 0.92]} />
-                    <meshBasicMaterial color="#F46B35" />
+                    <meshBasicMaterial color="#3F3758" />
                 </mesh>
             </group>
 
@@ -255,12 +255,12 @@ export function ApartmentEntrance({
                 {/* Plinth */}
                 <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
                     <boxGeometry args={[1.66, 0.1, 0.3]} />
-                    <meshStandardMaterial color="#112732" roughness={0.6} />
+                    <meshStandardMaterial color="#2B2A3A" roughness={0.6} />
                 </mesh>
                 {/* Main Stone Wall */}
                 <mesh position={[0, 0.36, 0]} castShadow receiveShadow>
                     <boxGeometry args={[1.54, 0.56, 0.16]} />
-                    <meshStandardMaterial color="#173845" roughness={0.45} metalness={0.3} />
+                    <meshStandardMaterial color="#3F3758" roughness={0.45} metalness={0.3} />
                 </mesh>
                 {/* Front Backlit Signage Faceplate */}
                 <mesh position={[0, 0.37, 0.085]}>
@@ -277,7 +277,7 @@ export function ApartmentEntrance({
                     <boxGeometry args={[1.38, 0.018, 0.03]} />
                     <meshBasicMaterial
                         ref={uplightMatRef}
-                        color="#FFB36C"
+                        color="#3F3758"
                         transparent
                         opacity={introStateRef ? introStateRef.current.entranceFactor : 1}
                     />
@@ -288,7 +288,7 @@ export function ApartmentEntrance({
             <pointLight
                 ref={entranceLightRef}
                 position={[0.35, 0.92, 2.75]}
-                color="#FFC27C"
+                color="#3F3758"
                 intensity={introStateRef ? 3.6 * introStateRef.current.entranceFactor : 3.6}
                 distance={7}
                 decay={2}

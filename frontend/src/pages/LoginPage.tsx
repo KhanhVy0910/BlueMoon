@@ -5,23 +5,19 @@ import { HOME_BY_ROLE } from '../lib/access'
 import { consumeBypassIntroOnce } from '../lib/introFlow'
 import { useLightTheme } from '../lib/lightTheme'
 import { useGraphicsSettings } from '../lib/graphicsSettings'
-import { CityScene, type CitySceneMode } from '../components/login/CityScene'
+import type { CitySceneMode } from '../components/login/CityScene'
+import { useEntryScene } from '../components/login/EntrySceneLayout'
 import { IntroSlides } from '../components/login/IntroSlides'
 import { WelcomeOverlay } from '../components/login/WelcomeOverlay'
 import { LoginModalCard } from '../components/login/LoginModalCard'
-import { SnowfallOverlay } from '../components/login/SnowfallOverlay'
 
 type ExperienceStage = 'intro' | 'slides' | 'welcome' | 'login'
 
 export function LoginPage({ initialStage }: { initialStage?: 'intro' | 'login' }) {
   const { user, loading: authLoading } = useAuth()
   const { lightsOn, toggleLights } = useLightTheme()
-  const {
-    mode: graphicsMode,
-    config: graphicsConfig,
-    isMobile,
-    snowfallEnabled,
-  } = useGraphicsSettings()
+  const { config: graphicsConfig } = useGraphicsSettings()
+  const { setSceneMode, setIntroHandlers } = useEntryScene()
   const navigate = useNavigate()
   const [params] = useSearchParams()
 
@@ -29,11 +25,6 @@ export function LoginPage({ initialStage }: { initialStage?: 'intro' | 'login' }
     if (initialStage === 'login') return true
     if (params.get('expired')) return true
     return consumeBypassIntroOnce()
-  })
-
-  const [reducedMotion] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
   })
 
   const [stage, setStage] = useState<ExperienceStage>(() => {
@@ -114,19 +105,20 @@ export function LoginPage({ initialStage }: { initialStage?: 'intro' | 'login' }
           ? 'interactive'
           : 'background'
 
-  return (
-    <div className="bm-entry-viewport">
-      <CityScene
-        mode={sceneMode}
-        lightsOn={lightsOn}
-        snowEnabled={snowfallEnabled}
-        compactMode={isMobile}
-        graphicsMode={graphicsMode}
-        reducedMotion={reducedMotion}
-        onIntroComplete={handleIntroComplete}
-        onSkipIntro={handleSkipIntro}
-      />
+  useEffect(() => {
+    setSceneMode(sceneMode)
+  }, [sceneMode, setSceneMode])
 
+  useEffect(() => {
+    setIntroHandlers({
+      onIntroComplete: handleIntroComplete,
+      onSkipIntro: handleSkipIntro,
+    })
+    return () => setIntroHandlers({})
+  }, [handleIntroComplete, handleSkipIntro, setIntroHandlers])
+
+  return (
+    <>
       {stage === 'slides' ? <IntroSlides onComplete={handleSlidesComplete} /> : null}
 
       {stage === 'welcome' ? (
@@ -143,13 +135,6 @@ export function LoginPage({ initialStage }: { initialStage?: 'intro' | 'login' }
       {stage === 'login' ? (
         <LoginModalCard onClose={handleCloseLogin} onReplayIntro={handleReplayIntro} />
       ) : null}
-
-      <SnowfallOverlay
-        count={graphicsConfig.snowfallCount}
-        maxDpr={graphicsConfig.snowfallMaxDpr}
-        enabled={snowfallEnabled}
-        reducedMotion={reducedMotion}
-      />
-    </div>
+    </>
   )
 }

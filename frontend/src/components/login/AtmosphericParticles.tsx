@@ -66,7 +66,7 @@ export function AtmosphericParticles({
     return (
         <points ref={pointsRef} geometry={geometry} name="atmospheric-particles">
             <pointsMaterial
-                color="#FFD9A0"
+                color="#3F3758"
                 size={0.075}
                 transparent
                 opacity={0.32}

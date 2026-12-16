@@ -18,10 +18,10 @@ function createLightPoolTexture(): THREE.CanvasTexture {
     const ctx = canvas.getContext('2d')
     if (ctx) {
         const gradient = ctx.createRadialGradient(64, 64, 4, 64, 64, 64)
-        gradient.addColorStop(0, 'rgba(255, 206, 138, 0.72)')
-        gradient.addColorStop(0.35, 'rgba(255, 174, 96, 0.34)')
-        gradient.addColorStop(0.7, 'rgba(244, 132, 66, 0.1)')
-        gradient.addColorStop(1, 'rgba(244, 107, 53, 0)')
+        gradient.addColorStop(0, 'rgba(91, 74, 158, 0.72)')
+        gradient.addColorStop(0.35, 'rgba(91, 74, 158, 0.34)')
+        gradient.addColorStop(0.7, 'rgba(91, 74, 158, 0.1)')
+        gradient.addColorStop(1, 'rgba(91, 74, 158, 0)')
         ctx.fillStyle = gradient
         ctx.fillRect(0, 0, 128, 128)
     }
@@ -175,25 +175,25 @@ export function StreetLights({
             {/* Base plinths */}
             <instancedMesh ref={baseRef} args={[undefined, undefined, lamps.length]} castShadow>
                 <cylinderGeometry args={[0.045, 0.06, 0.12, 10]} />
-                <meshStandardMaterial color="#182D38" metalness={0.65} roughness={0.35} />
+                <meshStandardMaterial color="#2B2A3A" metalness={0.65} roughness={0.35} />
             </instancedMesh>
 
             {/* Tapered poles */}
             <instancedMesh ref={poleRef} args={[undefined, undefined, lamps.length]} castShadow>
                 <cylinderGeometry args={[0.02, 0.032, 1.38, 10]} />
-                <meshStandardMaterial color="#1D3642" metalness={0.7} roughness={0.3} />
+                <meshStandardMaterial color="#3F3758" metalness={0.7} roughness={0.3} />
             </instancedMesh>
 
             {/* Cantilevered arms */}
             <instancedMesh ref={armRef} args={[undefined, undefined, lamps.length]}>
                 <boxGeometry args={[0.032, 0.028, 0.44]} />
-                <meshStandardMaterial color="#23414F" metalness={0.7} roughness={0.3} />
+                <meshStandardMaterial color="#3F3758" metalness={0.7} roughness={0.3} />
             </instancedMesh>
 
             {/* Luminaire heads */}
             <instancedMesh ref={headRef} args={[undefined, undefined, lamps.length]}>
                 <boxGeometry args={[0.11, 0.036, 0.22]} />
-                <meshStandardMaterial color="#1A333F" metalness={0.75} roughness={0.28} />
+                <meshStandardMaterial color="#3F3758" metalness={0.75} roughness={0.28} />
             </instancedMesh>
 
             {/* Emissive LED lenses */}
@@ -201,7 +201,7 @@ export function StreetLights({
                 <boxGeometry args={[0.08, 0.012, 0.17]} />
                 <meshBasicMaterial
                     ref={lensMatRef}
-                    color="#FFD58E"
+                    color="#3F3758"
                     transparent
                     opacity={introStateRef ? introStateRef.current.streetFactor : 1}
                 />
@@ -224,7 +224,7 @@ export function StreetLights({
             <pointLight
                 ref={lightLeftRef}
                 position={[-3.2, 1.5, 4.1]}
-                color="#FFB668"
+                color="#3F3758"
                 intensity={introStateRef ? 4.5 * introStateRef.current.streetFactor : 4.5}
                 distance={10}
                 decay={2}
@@ -232,7 +232,7 @@ export function StreetLights({
             <pointLight
                 ref={lightRightRef}
                 position={[4.0, 1.5, 4.1]}
-                color="#FFB668"
+                color="#3F3758"
                 intensity={introStateRef ? 4.5 * introStateRef.current.streetFactor : 4.5}
                 distance={10}
                 decay={2}

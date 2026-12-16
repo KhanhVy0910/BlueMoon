@@ -33,6 +33,8 @@ public class UserAccount extends BaseEntity {
     public LocalDateTime approvedAt;
     @Column(name = "last_login_at")
     public LocalDateTime lastLoginAt;
+    @Column(name = "has_completed_onboarding", nullable = false)
+    public boolean hasCompletedOnboarding = false;
     @Column(name = "created_at", nullable = false)
     public LocalDateTime createdAt = LocalDateTime.now();
     @Column(name = "updated_at", nullable = false)

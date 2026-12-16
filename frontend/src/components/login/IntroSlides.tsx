@@ -24,10 +24,10 @@ const SLIDES: readonly SlideData[] = [
         eyebrow: 'BlueMoon Platform',
         title: 'Welcome to BlueMoon',
         description:
-            'Nền tảng quản lý và vận hành khu chung cư hiện đại — kết nối Ban quản lý, đội ngũ vận hành và từng hộ cư dân trên một hệ thống thống nhất.',
+            'Nền tảng quản lý và vận hành khu chung cư hiện đại — kết nối Quản trị viên, Kế toán và Cư dân trên một hệ thống thống nhất.',
         highlights: [
             { label: 'Quản trị thống nhất', detail: 'Tòa nhà, căn hộ, tài chính và dịch vụ tập trung một nơi' },
-            { label: 'Phân quyền 6 vai trò', detail: 'Quản trị, Ban quản lý, Kế toán, Kỹ thuật, Bảo vệ và Cư dân' },
+            { label: 'Phân quyền 3 vai trò', detail: 'Quản trị viên, Kế toán và Cư dân' },
             { label: 'Trải nghiệm đồng bộ', detail: 'Giao diện chuyên biệt cho cả nhân sự vận hành lẫn cư dân' },
         ],
         icon: <BankOutlined />,
@@ -82,20 +82,20 @@ function SlideIllustration({ index }: { index: number }) {
             <svg viewBox="0 0 280 220" className="bm-slide-svg" aria-hidden="true">
                 <defs>
                     <linearGradient id="bmTowerGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.48" />
-                        <stop offset="100%" stopColor="#0F5964" stopOpacity="0.14" />
+                        <stop offset="0%" stopColor="#554C6E" stopOpacity="0.48" />
+                        <stop offset="100%" stopColor="#3F3758" stopOpacity="0.14" />
                     </linearGradient>
                 </defs>
-                <rect x="24" y="182" width="232" height="4" rx="2" fill="rgba(56,189,248,0.32)" />
-                <rect x="44" y="92" width="42" height="90" rx="4" fill="url(#bmTowerGrad)" stroke="rgba(56,189,248,0.5)" />
-                <rect x="104" y="54" width="54" height="128" rx="4" fill="url(#bmTowerGrad)" stroke="rgba(56,189,248,0.72)" />
-                <rect x="174" y="76" width="46" height="106" rx="4" fill="url(#bmTowerGrad)" stroke="rgba(56,189,248,0.5)" />
-                <circle cx="226" cy="44" r="16" fill="#F46B35" opacity="0.92" />
-                <circle cx="233" cy="39" r="13" fill="rgba(7, 25, 35, 0.85)" />
+                <rect x="24" y="182" width="232" height="4" rx="2" fill="rgba(201, 196, 216,0.32)" />
+                <rect x="44" y="92" width="42" height="90" rx="4" fill="url(#bmTowerGrad)" stroke="rgba(201, 196, 216,0.5)" />
+                <rect x="104" y="54" width="54" height="128" rx="4" fill="url(#bmTowerGrad)" stroke="rgba(201, 196, 216,0.72)" />
+                <rect x="174" y="76" width="46" height="106" rx="4" fill="url(#bmTowerGrad)" stroke="rgba(201, 196, 216,0.5)" />
+                <circle cx="226" cy="44" r="16" fill="#3F3758" opacity="0.92" />
+                <circle cx="233" cy="39" r="13" fill="rgba(43, 42, 58, 0.85)" />
                 {[0, 1, 2, 3, 4].map((r) => (
                     <g key={r}>
-                        <rect x="115" y={70 + r * 20} width="12" height="9" rx="1.5" fill="#FFE1A6" opacity="0.88" />
-                        <rect x="135" y={70 + r * 20} width="12" height="9" rx="1.5" fill="#7DD3FC" opacity="0.65" />
+                        <rect x="115" y={70 + r * 20} width="12" height="9" rx="1.5" fill="#3F3758" opacity="0.88" />
+                        <rect x="135" y={70 + r * 20} width="12" height="9" rx="1.5" fill="#9D96B3" opacity="0.65" />
                     </g>
                 ))}
             </svg>
@@ -104,38 +104,38 @@ function SlideIllustration({ index }: { index: number }) {
     if (index === 1) {
         return (
             <svg viewBox="0 0 280 220" className="bm-slide-svg" aria-hidden="true">
-                <rect x="34" y="42" width="212" height="136" rx="12" fill="rgba(14,45,58,0.45)" stroke="rgba(56,189,248,0.4)" />
-                <rect x="52" y="62" width="84" height="46" rx="7" fill="rgba(34,211,238,0.16)" stroke="rgba(34,211,238,0.5)" />
-                <rect x="148" y="62" width="80" height="46" rx="7" fill="rgba(244,107,53,0.18)" stroke="rgba(244,107,53,0.55)" />
-                <rect x="52" y="120" width="176" height="16" rx="4" fill="rgba(255,255,255,0.1)" />
-                <rect x="52" y="146" width="128" height="14" rx="4" fill="rgba(56,189,248,0.22)" />
-                <circle cx="72" cy="85" r="9" fill="#22D3EE" opacity="0.9" />
-                <circle cx="168" cy="85" r="9" fill="#F46B35" opacity="0.9" />
+                <rect x="34" y="42" width="212" height="136" rx="12" fill="rgba(43, 42, 58,0.45)" stroke="rgba(201, 196, 216,0.4)" />
+                <rect x="52" y="62" width="84" height="46" rx="7" fill="rgba(125, 109, 184,0.16)" stroke="rgba(125, 109, 184,0.5)" />
+                <rect x="148" y="62" width="80" height="46" rx="7" fill="rgba(91, 74, 158,0.18)" stroke="rgba(91, 74, 158,0.55)" />
+                <rect x="52" y="120" width="176" height="16" rx="4" fill="rgba(255, 255, 255,0.1)" />
+                <rect x="52" y="146" width="128" height="14" rx="4" fill="rgba(201, 196, 216,0.22)" />
+                <circle cx="72" cy="85" r="9" fill="#554C6E" opacity="0.9" />
+                <circle cx="168" cy="85" r="9" fill="#3F3758" opacity="0.9" />
             </svg>
         )
     }
     if (index === 2) {
         return (
             <svg viewBox="0 0 280 220" className="bm-slide-svg" aria-hidden="true">
-                <circle cx="140" cy="110" r="68" fill="none" stroke="rgba(56,189,248,0.28)" strokeDasharray="6 6" />
-                <circle cx="140" cy="110" r="34" fill="rgba(15,89,100,0.42)" stroke="#22D3EE" strokeWidth="1.5" />
-                <circle cx="140" cy="42" r="16" fill="rgba(244,107,53,0.26)" stroke="#F46B35" />
-                <circle cx="78" cy="144" r="16" fill="rgba(34,211,238,0.24)" stroke="#22D3EE" />
-                <circle cx="202" cy="144" r="16" fill="rgba(34,211,238,0.24)" stroke="#22D3EE" />
-                <line x1="140" y1="58" x2="140" y2="76" stroke="rgba(255,255,255,0.4)" />
-                <line x1="92" y1="136" x2="112" y2="125" stroke="rgba(255,255,255,0.4)" />
-                <line x1="188" y1="136" x2="168" y2="125" stroke="rgba(255,255,255,0.4)" />
+                <circle cx="140" cy="110" r="68" fill="none" stroke="rgba(201, 196, 216,0.28)" strokeDasharray="6 6" />
+                <circle cx="140" cy="110" r="34" fill="rgba(91, 74, 158,0.42)" stroke="#554C6E" strokeWidth="1.5" />
+                <circle cx="140" cy="42" r="16" fill="rgba(91, 74, 158,0.26)" stroke="#3F3758" />
+                <circle cx="78" cy="144" r="16" fill="rgba(125, 109, 184,0.24)" stroke="#554C6E" />
+                <circle cx="202" cy="144" r="16" fill="rgba(125, 109, 184,0.24)" stroke="#554C6E" />
+                <line x1="140" y1="58" x2="140" y2="76" stroke="rgba(255, 255, 255,0.4)" />
+                <line x1="92" y1="136" x2="112" y2="125" stroke="rgba(255, 255, 255,0.4)" />
+                <line x1="188" y1="136" x2="168" y2="125" stroke="rgba(255, 255, 255,0.4)" />
             </svg>
         )
     }
     return (
         <svg viewBox="0 0 280 220" className="bm-slide-svg" aria-hidden="true">
-            <rect x="34" y="44" width="212" height="132" rx="12" fill="rgba(14,45,58,0.45)" stroke="rgba(56,189,248,0.4)" />
-            <rect x="60" y="122" width="22" height="36" rx="4" fill="#22D3EE" opacity="0.7" />
-            <rect x="96" y="102" width="22" height="56" rx="4" fill="#22D3EE" opacity="0.85" />
-            <rect x="132" y="84" width="22" height="74" rx="4" fill="#F46B35" opacity="0.92" />
-            <rect x="168" y="96" width="22" height="62" rx="4" fill="#38BDF8" opacity="0.78" />
-            <rect x="204" y="68" width="22" height="90" rx="4" fill="#22D3EE" opacity="0.95" />
+            <rect x="34" y="44" width="212" height="132" rx="12" fill="rgba(43, 42, 58,0.45)" stroke="rgba(201, 196, 216,0.4)" />
+            <rect x="60" y="122" width="22" height="36" rx="4" fill="#554C6E" opacity="0.7" />
+            <rect x="96" y="102" width="22" height="56" rx="4" fill="#554C6E" opacity="0.85" />
+            <rect x="132" y="84" width="22" height="74" rx="4" fill="#3F3758" opacity="0.92" />
+            <rect x="168" y="96" width="22" height="62" rx="4" fill="#9D96B3" opacity="0.78" />
+            <rect x="204" y="68" width="22" height="90" rx="4" fill="#554C6E" opacity="0.95" />
         </svg>
     )
 }

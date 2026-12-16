@@ -52,6 +52,9 @@ export const statusLabels: Record<string, string> = {
   OVERDUE: 'Quá hạn',
   CANCELLED: 'Đã hủy',
   PENDING: 'Chờ xử lý',
+  APPROVED: 'Đã duyệt',
+  PENDING_PHYSICAL: 'Chờ kế toán xác nhận thẻ vật lý',
+  READY_FOR_PICKUP: 'Sẵn sàng nhận thẻ',
   IN_PROGRESS: 'Đang xử lý',
   COMPLETED: 'Đã hoàn thành',
   PUBLISHED: 'Đã đăng',
@@ -83,6 +86,9 @@ export const statusColors: Record<string, string> = {
   OVERDUE: 'error',
   CANCELLED: 'default',
   PENDING: 'warning',
+  APPROVED: 'processing',
+  PENDING_PHYSICAL: 'warning',
+  READY_FOR_PICKUP: 'processing',
   IN_PROGRESS: 'processing',
   COMPLETED: 'success',
   PUBLISHED: 'success',
@@ -205,6 +211,17 @@ export const endReasonLabels: Record<string, string> = {
   LOST: 'Báo mất',
   CANCELLED: 'Hủy',
 }
+
+export const residentApartmentRole = (apartment: { isHead?: boolean; relationType?: string | null }) => {
+  if (apartment.isHead) return 'Chủ hộ'
+  if (apartment.relationType === 'OWNER') return 'Chủ sở hữu'
+  if (apartment.relationType === 'TENANT') return 'Người thuê'
+  if (apartment.relationType === 'FAMILY_MEMBER') return 'Thành viên hộ'
+  return 'Thành viên hộ'
+}
+
+export const residentApartmentLiving = (apartment: { isLiving?: boolean }) =>
+  apartment.isLiving ? 'Đang ở' : 'Không ở'
 
 export type CsvColumn = { key: string; label: string; format?: (value: unknown, row: Record<string, unknown>) => string }
 

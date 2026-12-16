@@ -133,13 +133,13 @@ export function getFixedWindowGlowColor(
 
     switch (code) {
         case 'B':
-            return highlighted ? '#FFE8B8' : '#FFD99B'
+            return highlighted ? '#FFF0B8' : '#F4D48A'
         case 'W':
-            return highlighted ? '#FFC880' : '#F4B26B'
+            return highlighted ? '#FFE08F' : '#E8BE72'
         case 'D':
-            return highlighted ? '#E2A46E' : '#B97C4E'
+            return highlighted ? '#F0BD77' : '#C9965A'
         default:
-            return highlighted ? '#163D4A' : '#0B2430'
+            return highlighted ? '#3C3555' : '#2A263A'
     }
 }
 
@@ -159,6 +159,7 @@ type InstancedBoxesProps = {
     useInstanceColor?: boolean
     ambientLife?: boolean
     introStateRef?: RefObject<IntroVisualState>
+    forceLit?: boolean
 }
 
 type TwinkleSlot = {
@@ -177,14 +178,14 @@ function slotHash(n: number): number {
 
 const SHARED_UNIT_BOX = new THREE.BoxGeometry(1, 1, 1)
 const SHARED_FOLIAGE_GEO = new THREE.DodecahedronGeometry(0.55, 1)
-const OFF_WINDOW_COLOR = new THREE.Color('#0B2430')
+const OFF_WINDOW_COLOR = new THREE.Color('#2B2A3A')
 
 export function InstancedBoxes({
     items,
     color = '#FFFFFF',
     roughness = 0.5,
     metalness = 0.25,
-    emissive = '#000000',
+    emissive = '#2B2A3A',
     emissiveIntensity = 0,
     transparent = false,
     opacity = 1,
@@ -195,6 +196,7 @@ export function InstancedBoxes({
     useInstanceColor = false,
     ambientLife = false,
     introStateRef,
+    forceLit = false,
 }: InstancedBoxesProps) {
     const ref = useRef<THREE.InstancedMesh>(null)
     const lastAppliedFactorRef = useRef<number>(-1)
@@ -209,7 +211,7 @@ export function InstancedBoxes({
         for (let i = 3; i < items.length && slots.length < 8; i += stride) {
             const item = items[i]
             if (!item.color) continue
-            const isOff = item.color === '#0B2430' || item.color === '#163D4A'
+            const isOff = item.color === '#2A263A' || item.color === '#3C3555' || item.color === '#2B2A3A'
             const h = slotHash(i + item.position[0] * 13 + item.position[1] * 7)
             const kind: 'toggle' | 'flicker' = !isOff && slots.length % 4 === 1 ? 'flicker' : 'toggle'
 
@@ -219,7 +221,7 @@ export function InstancedBoxes({
                 period: 8.5 + h * 7.5, // 8.5s - 16s calm cycle
                 offset: h * 12.0,
                 baseColor: item.color,
-                altColor: isOff ? '#F4B26B' : '#0B2430',
+                altColor: isOff ? '#8A6A3A' : '#2A263A',
             })
         }
         return slots
@@ -266,15 +268,15 @@ export function InstancedBoxes({
         mesh.instanceMatrix.needsUpdate = true
 
         if (useInstanceColor) {
-            const factor = introStateRef ? introStateRef.current.windowFactor : 1
+            const factor = forceLit ? 1 : introStateRef ? introStateRef.current.windowFactor : 1
             applyWindowRevealColors(mesh, factor)
             lastAppliedFactorRef.current = factor
         }
-    }, [items, useInstanceColor, ambientLife, introStateRef, applyWindowRevealColors])
+    }, [items, useInstanceColor, ambientLife, introStateRef, applyWindowRevealColors, forceLit])
 
     useFrame((state) => {
         if (!useInstanceColor || !ref.current) return
-        const factor = introStateRef ? introStateRef.current.windowFactor : 1
+        const factor = forceLit ? 1 : introStateRef ? introStateRef.current.windowFactor : 1
 
         if (introStateRef && Math.abs(factor - lastAppliedFactorRef.current) >= 0.002) {
             applyWindowRevealColors(ref.current, factor)
@@ -365,7 +367,7 @@ export function InstancedBoxes({
 
 export function InstancedFoliage({
     items,
-    color = '#1B5A4E',
+    color = '#3F3758',
 }: {
     items: BoxInstance[]
     color?: string
@@ -525,7 +527,7 @@ export function LobbyPodium({
             {/* Base Granite Plinth */}
             <mesh position={[0, 0.05, 0]} receiveShadow castShadow>
                 <boxGeometry args={[pw + 0.1, 0.1, pd + 0.1]} />
-                <meshStandardMaterial color="#102530" roughness={0.65} metalness={0.2} />
+                <meshStandardMaterial color="#2B2A3A" roughness={0.65} metalness={0.2} />
             </mesh>
 
             {/* Warm Glowing Interior Lobby Core */}
@@ -533,7 +535,7 @@ export function LobbyPodium({
                 <boxGeometry args={[pw - 0.18, podiumHeight * 0.78, pd - 0.16]} />
                 <meshBasicMaterial
                     ref={lobbyCoreMatRef}
-                    color={highlighted ? '#FFE5B4' : '#FFCA82'}
+                    color={highlighted ? '#3F3758' : '#3F3758'}
                     transparent
                     opacity={introStateRef ? targetCoreOpacity * Math.min(introStateRef.current.windowFactor * 1.6, 1) : targetCoreOpacity}
                 />
@@ -543,8 +545,8 @@ export function LobbyPodium({
             <mesh position={[0, podiumHeight * 0.45, -0.05]}>
                 <boxGeometry args={[cw * 0.72, podiumHeight * 0.62, 0.12]} />
                 <meshStandardMaterial
-                    color="#7E6B58"
-                    emissive="#8F5528"
+                    color="#A0A3B1"
+                    emissive="#A0A3B1"
                     emissiveIntensity={0.4}
                     roughness={0.5}
                 />
@@ -554,7 +556,7 @@ export function LobbyPodium({
             <mesh position={[0, podiumHeight * 0.52, 0]}>
                 <boxGeometry args={[pw - 0.06, podiumHeight * 0.84, pd - 0.06]} />
                 <meshPhysicalMaterial
-                    color="#68B0BE"
+                    color="#9D96B3"
                     transparent
                     opacity={0.46}
                     roughness={0.1}
@@ -584,7 +586,7 @@ export function LobbyPodium({
             <mesh position={[0, podiumHeight + 0.03, 0]} castShadow receiveShadow>
                 <boxGeometry args={[pw + 0.08, 0.07, pd + 0.08]} />
                 <meshStandardMaterial
-                    color={highlighted ? '#286E7D' : '#1B4350'}
+                    color={highlighted ? '#554C6E' : '#3F3758'}
                     roughness={0.45}
                     metalness={0.32}
                 />
@@ -595,7 +597,7 @@ export function LobbyPodium({
                 <boxGeometry args={[cw * 0.55, podiumHeight * 0.72, 0.04]} />
                 <meshBasicMaterial
                     ref={portalMatRef}
-                    color="#FFE3AE"
+                    color="#3F3758"
                     transparent
                     opacity={introStateRef ? 0.85 * Math.min(introStateRef.current.windowFactor * 1.6, 1) : 0.85}
                 />
@@ -612,7 +614,7 @@ export function LobbyPodium({
                     <boxGeometry args={[cw * 0.84, 0.01, canopyDepth * 0.58]} />
                     <meshBasicMaterial
                         ref={soffitMatRef}
-                        color="#FFE1A6"
+                        color="#3F3758"
                         transparent
                         opacity={introStateRef ? Math.min(introStateRef.current.windowFactor * 1.6, 1) : 1}
                     />

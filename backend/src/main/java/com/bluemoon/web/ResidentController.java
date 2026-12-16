@@ -25,6 +25,9 @@ public class ResidentController {
     private final ApartmentRepository apartmentRepository;
     private final ApartmentStatusHistoryRepository historyRepository;
     private final UserAccountRepository userRepository;
+    private final VehicleRegistrationRepository vehicleRegistrationRepository;
+    private final CardAssignmentRepository assignmentRepository;
+    private final AccessCardRepository cardRepository;
     private final ViewService viewService;
     private final AuditService auditService;
 
@@ -35,6 +38,9 @@ public class ResidentController {
                               ApartmentRepository apartmentRepository,
                               ApartmentStatusHistoryRepository historyRepository,
                               UserAccountRepository userRepository,
+                              VehicleRegistrationRepository vehicleRegistrationRepository,
+                              CardAssignmentRepository assignmentRepository,
+                              AccessCardRepository cardRepository,
                               ViewService viewService, AuditService auditService) {
         this.householdRepository = householdRepository;
         this.residentRepository = residentRepository;
@@ -44,6 +50,9 @@ public class ResidentController {
         this.apartmentRepository = apartmentRepository;
         this.historyRepository = historyRepository;
         this.userRepository = userRepository;
+        this.vehicleRegistrationRepository = vehicleRegistrationRepository;
+        this.assignmentRepository = assignmentRepository;
+        this.cardRepository = cardRepository;
         this.viewService = viewService;
         this.auditService = auditService;
     }
@@ -108,7 +117,12 @@ public class ResidentController {
                                                @PathVariable Long id, @RequestBody HouseholdRequest req) {
         Household h = householdRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy hộ"));
-        if (req.status() != null) h.status = req.status();
+        if ("CLOSED".equals(req.status()) && !"CLOSED".equals(h.status)) {
+            return closeHousehold(user, id);
+        }
+        if ("ACTIVE".equals(req.status()) && "CLOSED".equals(h.status)) {
+            throw ApiException.badRequest("Không thể mở lại hộ đã đóng. Hãy tạo hộ mới cho căn hộ.");
+        }
         h.updatedAt = LocalDateTime.now();
         householdRepository.save(h);
         auditService.log(user.id(), "Cập nhật hộ gia đình", "HOUSEHOLD", h.id, "Cập nhật " + h.householdCode);
@@ -120,9 +134,20 @@ public class ResidentController {
     public Map<String, Object> closeHousehold(@AuthenticationPrincipal AuthUser user, @PathVariable Long id) {
         Household h = householdRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy hộ"));
+        if ("CLOSED".equals(h.status)) {
+            throw ApiException.badRequest("Hộ gia đình đã đóng");
+        }
+        LocalDate today = LocalDate.now();
+        for (Resident r : residentRepository.findByHouseholdId(h.id)) {
+            if ("ACTIVE".equals(r.status)) {
+                moveOutResident(r, user.id(), today, "Đóng hộ " + h.householdCode);
+            }
+        }
+        endApartmentOperations(h.apartmentId, user.id());
         h.status = "CLOSED";
         h.updatedAt = LocalDateTime.now();
         householdRepository.save(h);
+        releaseApartment(h.apartmentId, user.id(), "Hộ " + h.householdCode + " đã đóng");
         auditService.log(user.id(), "Đóng hộ gia đình", "HOUSEHOLD", h.id, "Đóng hộ " + h.householdCode);
         return viewService.householdView(h);
     }
@@ -218,18 +243,30 @@ public class ResidentController {
         Resident r = residentRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy cư dân"));
         Long oldHousehold = r.householdId;
-        r.householdId = null;
-        r.status = "MOVED_OUT";
-        r.updatedAt = LocalDateTime.now();
-        residentRepository.save(r);
-        ResidentChange change = new ResidentChange();
-        change.residentId = r.id;
-        change.changeDate = req.changeDate() == null ? LocalDate.now() : req.changeDate();
-        change.changeType = "MOVE_OUT";
-        change.fromHouseholdId = oldHousehold;
-        change.note = req.note();
-        change.recordedBy = user.id();
-        changeRepository.save(change);
+        if (oldHousehold != null && "HEAD".equals(r.relationshipToHead)) {
+            boolean others = residentRepository.findByHouseholdId(oldHousehold).stream()
+                    .anyMatch(x -> !x.id.equals(r.id) && "ACTIVE".equals(x.status));
+            if (others) {
+                throw ApiException.badRequest("Hãy chuyển chủ hộ cho thành viên khác trước khi cho chủ hộ chuyển đi");
+            }
+        }
+        LocalDate date = req.changeDate() == null ? LocalDate.now() : req.changeDate();
+        moveOutResident(r, user.id(), date, req.note());
+        if (oldHousehold != null) {
+            boolean remaining = residentRepository.findByHouseholdId(oldHousehold).stream()
+                    .anyMatch(x -> "ACTIVE".equals(x.status));
+            if (!remaining) {
+                householdRepository.findById(oldHousehold).ifPresent(h -> {
+                    if ("ACTIVE".equals(h.status)) {
+                        endApartmentOperations(h.apartmentId, user.id());
+                        h.status = "CLOSED";
+                        h.updatedAt = LocalDateTime.now();
+                        householdRepository.save(h);
+                        releaseApartment(h.apartmentId, user.id(), "Hộ " + h.householdCode + " không còn cư dân");
+                    }
+                });
+            }
+        }
         auditService.log(user.id(), "Cư dân chuyển đi", "RESIDENT", r.id, r.fullName + " đã chuyển đi");
         return viewService.residentView(r);
     }
@@ -368,6 +405,96 @@ public class ResidentController {
         auditService.log(user.id(), "Đăng ký tạm trú/tạm vắng", "RESIDENCE_REGISTRATION", g.id,
                 req.registrationType());
         return viewService.registrationView(g);
+    }
+
+    private void moveOutResident(Resident r, Long actorId, LocalDate date, String note) {
+        Long oldHousehold = r.householdId;
+        endResidentOperations(r.id, actorId, date);
+        r.householdId = null;
+        r.status = "MOVED_OUT";
+        r.updatedAt = LocalDateTime.now();
+        residentRepository.save(r);
+        if (oldHousehold != null) {
+            ResidentChange change = new ResidentChange();
+            change.residentId = r.id;
+            change.changeDate = date;
+            change.changeType = "MOVE_OUT";
+            change.fromHouseholdId = oldHousehold;
+            change.note = note;
+            change.recordedBy = actorId;
+            changeRepository.save(change);
+        }
+    }
+
+    private void endResidentOperations(Long residentId, Long actorId, LocalDate date) {
+        for (VehicleRegistration reg : vehicleRegistrationRepository.findByResidentIdAndStatusIn(
+                residentId, List.of("PENDING", "ACTIVE"))) {
+            endVehicleRegistration(reg, actorId, date);
+        }
+        for (CardAssignment assignment : assignmentRepository.findByResidentId(residentId)) {
+            if (assignment.endedAt == null) endCardAssignment(assignment, actorId);
+        }
+        for (ResidentApartmentRelation relation : relationRepository.findByResidentIdAndStatus(
+                residentId, "ACTIVE")) {
+            relation.status = "ENDED";
+            relation.endDate = date;
+            relation.updatedAt = LocalDateTime.now();
+            relationRepository.save(relation);
+        }
+    }
+
+    private void endApartmentOperations(Long apartmentId, Long actorId) {
+        LocalDate today = LocalDate.now();
+        for (VehicleRegistration reg : vehicleRegistrationRepository.findByApartmentIdAndStatusIn(
+                apartmentId, List.of("PENDING", "ACTIVE"))) {
+            endVehicleRegistration(reg, actorId, today);
+        }
+        for (CardAssignment assignment : assignmentRepository.findByApartmentId(apartmentId)) {
+            if (assignment.endedAt == null) endCardAssignment(assignment, actorId);
+        }
+    }
+
+    private void endVehicleRegistration(VehicleRegistration reg, Long actorId, LocalDate date) {
+        reg.status = "ENDED";
+        reg.endDate = date;
+        if (reg.approvedBy == null) {
+            reg.approvedBy = actorId;
+            reg.approvedAt = LocalDateTime.now();
+        }
+        reg.updatedAt = LocalDateTime.now();
+        vehicleRegistrationRepository.save(reg);
+        assignmentRepository.findFirstByVehicleRegistrationIdAndEndedAtIsNull(reg.id)
+                .ifPresent(a -> endCardAssignment(a, actorId));
+    }
+
+    private void endCardAssignment(CardAssignment assignment, Long actorId) {
+        assignment.endedAt = LocalDateTime.now();
+        assignment.endReason = "CANCELLED";
+        assignment.endedBy = actorId;
+        assignment.updatedAt = LocalDateTime.now();
+        assignmentRepository.save(assignment);
+        cardRepository.findById(assignment.cardId).ifPresent(card -> {
+            card.status = "AVAILABLE";
+            card.updatedAt = LocalDateTime.now();
+            cardRepository.save(card);
+        });
+    }
+
+    private void releaseApartment(Long apartmentId, Long actorId, String reason) {
+        apartmentRepository.findById(apartmentId).ifPresent(a -> {
+            if ("OCCUPIED".equals(a.status)) {
+                ApartmentStatusHistory history = new ApartmentStatusHistory();
+                history.apartmentId = a.id;
+                history.oldStatus = a.status;
+                history.newStatus = "VACANT";
+                history.reason = reason;
+                history.changedBy = actorId;
+                historyRepository.save(history);
+                a.status = "VACANT";
+                a.updatedAt = LocalDateTime.now();
+                apartmentRepository.save(a);
+            }
+        });
     }
 
     private void markOccupied(Long apartmentId, Long actorId) {

@@ -26,6 +26,8 @@ public class VehicleRegistration extends BaseEntity {
     @Column(name = "approved_at")
     public LocalDateTime approvedAt;
     public String note;
+    @Column(name = "rejection_reason")
+    public String rejectionReason;
     @Column(name = "created_at", nullable = false)
     public LocalDateTime createdAt = LocalDateTime.now();
     @Column(name = "updated_at", nullable = false)

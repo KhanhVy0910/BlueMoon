@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { App as AntApp, Button, Form, Input, Modal, Select, Space } from 'antd'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { PageHeader } from '../../components/PageHeader'
 import { Panel } from '../../components/Panel'
 import { DataTable } from '../../components/DataTable'
+import { DetailGrid, DetailLayer } from '../../components/DetailLayer'
 import { StatusTag } from '../../components/StatusTag'
 import { useFetch } from '../../lib/hooks'
 import { api, errorMessage } from '../../lib/api'
@@ -16,7 +17,17 @@ export function ResidentMaintenancePage() {
   const { data: apartments } = useFetch<Apartment[]>('/resident/apartments')
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [detail, setDetail] = useState<MaintenanceRequest | null>(null)
+  const [apartmentFilter, setApartmentFilter] = useState('ALL')
   const [form] = Form.useForm()
+
+  const rows = useMemo(
+    () =>
+      (data ?? []).filter(
+        (request) => apartmentFilter === 'ALL' || String(request.apartmentId) === apartmentFilter,
+      ),
+    [apartmentFilter, data],
+  )
 
   const openCreate = () => {
     form.resetFields()
@@ -46,6 +57,22 @@ export function ResidentMaintenancePage() {
         subtitle="Gửi yêu cầu sửa chữa, bảo trì tới ban quản lý"
         actions={<Space><Button icon={<ReloadOutlined />} onClick={reload}>Làm mới</Button><Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Gửi yêu cầu</Button></Space>}
       />
+      {apartments && apartments.length > 1 ? (
+        <div className="bm-toolbar">
+          <Select
+            style={{ width: 250 }}
+            value={apartmentFilter}
+            onChange={setApartmentFilter}
+            options={[
+              { label: `Tất cả căn hộ (${apartments.length})`, value: 'ALL' },
+              ...apartments.map((apartment) => ({
+                label: `${apartment.apartmentCode}${apartment.buildingCode ? ` · Tòa ${apartment.buildingCode}` : ''}${apartment.isLiving ? ' · Đang ở' : ''}`,
+                value: String(apartment.id),
+              })),
+            ]}
+          />
+        </div>
+      ) : null}
       <Panel noPadding>
         <DataTable<MaintenanceRequest>
           columns={[
@@ -57,8 +84,16 @@ export function ResidentMaintenancePage() {
             { title: 'Gửi lúc', dataIndex: 'createdAt', key: 'createdAt', render: (v: string) => dateTime(v) },
             { title: 'Kết quả', dataIndex: 'resolutionNote', key: 'resolutionNote' },
           ]}
-          data={data ?? []}
+          data={rows}
           loading={loading}
+          onRow={(record) => ({
+            style: { cursor: 'pointer' },
+            onClick: (event) => {
+              const target = event.target as HTMLElement
+              if (target.closest('button, a, input')) return
+              setDetail(record)
+            },
+          })}
         />
       </Panel>
 
@@ -88,6 +123,33 @@ export function ResidentMaintenancePage() {
           </Form.Item>
         </Form>
       </Modal>
+
+      <DetailLayer
+        open={!!detail}
+        onClose={() => setDetail(null)}
+        title={detail?.title ?? ''}
+        subtitle={detail?.apartmentCode ? `Căn hộ ${detail.apartmentCode}` : undefined}
+        status={detail ? <StatusTag status={detail.status} /> : undefined}
+        footer={
+          <Space style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
+            <Button type="primary" onClick={() => setDetail(null)}>Đóng</Button>
+          </Space>
+        }
+      >
+        {detail ? (
+          <DetailGrid
+            items={[
+              { label: 'Loại sự cố', value: maintenanceCategoryLabels[detail.category] ?? detail.category },
+              { label: 'Căn hộ', value: detail.apartmentCode },
+              { label: 'Vị trí', value: detail.locationText },
+              { label: 'Gửi lúc', value: dateTime(detail.createdAt) },
+              { label: 'Mô tả', value: detail.description },
+              { label: 'Kết quả xử lý', value: detail.resolutionNote },
+              { label: 'Hoàn thành lúc', value: detail.completedAt ? dateTime(detail.completedAt) : '—' },
+            ]}
+          />
+        ) : null}
+      </DetailLayer>
     </div>
   )
 }

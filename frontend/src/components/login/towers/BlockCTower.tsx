@@ -284,9 +284,9 @@ function BlockCContent({
                 width={width}
                 depth={depth}
                 podiumHeight={podiumH}
-                stoneColor="#96897B"
-                canopyColor="#5E4D3F"
-                accentColor="#FF9E5E"
+                stoneColor="#3F5D4D"
+                canopyColor="#A0A3B1"
+                accentColor="#3F3758"
                 highlighted={highlighted}
                 canopyDepth={0.38}
                 introStateRef={introStateRef}
@@ -300,10 +300,10 @@ function BlockCContent({
             >
                 <boxGeometry args={[geometryData.coreW, height - shaftStart, geometryData.coreD]} />
                 <meshStandardMaterial
-                    color={highlighted ? '#256976' : color}
+                    color={highlighted ? '#3F3758' : color}
                     roughness={0.48}
                     metalness={0.25}
-                    emissive="#0D3945"
+                    emissive="#3F3758"
                     emissiveIntensity={highlighted ? 0.55 : 0.14}
                 />
             </mesh>
@@ -311,7 +311,7 @@ function BlockCContent({
             {/* Horizontal Warm Concrete Slabs */}
             <InstancedBoxes
                 items={geometryData.slabs}
-                color={highlighted ? '#9DB0B3' : '#7E8F92'}
+                color={highlighted ? '#9D96B3' : '#3F5D4D'}
                 roughness={0.55}
                 metalness={0.22}
                 castShadow
@@ -321,7 +321,7 @@ function BlockCContent({
             {/* Structural Piers */}
             <InstancedBoxes
                 items={geometryData.piers}
-                color={highlighted ? '#3A8794' : '#214F5C'}
+                color={highlighted ? '#554C6E' : '#3F3758'}
                 roughness={0.46}
                 metalness={0.35}
                 castShadow
@@ -330,7 +330,7 @@ function BlockCContent({
             {/* Mullions & Rooftop Pergola */}
             <InstancedBoxes
                 items={geometryData.mullions}
-                color="#122B35"
+                color="#2B2A3A"
                 roughness={0.35}
                 metalness={0.72}
             />
@@ -342,12 +342,13 @@ function BlockCContent({
                 unlit
                 ambientLife={ambientLife}
                 introStateRef={introStateRef}
+                forceLit={highlighted}
             />
 
             {/* Tinted Architectural Glass */}
             <InstancedBoxes
                 items={geometryData.glassPanes}
-                color="#63ABB8"
+                color="#9D96B3"
                 glass
                 opacity={0.42}
                 roughness={0.1}
@@ -357,7 +358,7 @@ function BlockCContent({
             {/* Wide Family Balconies + Warm Wood Soffits */}
             <InstancedBoxes
                 items={geometryData.balconySlabs}
-                color="#88979A"
+                color="#3F5D4D"
                 roughness={0.52}
                 metalness={0.22}
                 castShadow
@@ -365,13 +366,13 @@ function BlockCContent({
             />
             <InstancedBoxes
                 items={geometryData.balconySoffits}
-                color="#846D58"
+                color="#3F3758"
                 roughness={0.62}
                 metalness={0.1}
             />
             <InstancedBoxes
                 items={geometryData.balconyGlass}
-                color="#A2D7DF"
+                color="#9D96B3"
                 glass
                 opacity={0.4}
                 roughness={0.08}
@@ -379,7 +380,7 @@ function BlockCContent({
             />
             <InstancedBoxes
                 items={geometryData.handrails}
-                color="#1A3540"
+                color="#3F3758"
                 roughness={0.32}
                 metalness={0.75}
             />
@@ -387,27 +388,27 @@ function BlockCContent({
             {/* Biophilic Balcony Planters & Foliage */}
             <InstancedBoxes
                 items={geometryData.planterBoxes}
-                color="#1B3944"
+                color="#3F3758"
                 roughness={0.65}
             />
-            <InstancedFoliage items={geometryData.foliage} color="#1E5F50" />
+            <InstancedFoliage items={geometryData.foliage} color="#3F3758" />
 
             {/* Landscaped Rooftop Terrace & Pergola Frame */}
             <mesh position={[0, height + 0.05, 0]} castShadow receiveShadow>
                 <boxGeometry args={[width + 0.14, 0.1, depth + 0.14]} />
-                <meshStandardMaterial color="#234F5C" roughness={0.48} metalness={0.3} />
+                <meshStandardMaterial color="#3F3758" roughness={0.48} metalness={0.3} />
             </mesh>
             <mesh position={[0, height + 0.095, 0]}>
                 <boxGeometry args={[width + 0.16, 0.016, depth + 0.16]} />
-                <meshBasicMaterial color="#FFB36C" />
+                <meshBasicMaterial color="#3F3758" />
             </mesh>
             <mesh position={[0, height + 0.25, -0.15]} castShadow>
                 <boxGeometry args={[width * 0.52, 0.32, depth * 0.45]} />
-                <meshStandardMaterial color="#183C48" roughness={0.5} metalness={0.35} />
+                <meshStandardMaterial color="#3F3758" roughness={0.5} metalness={0.35} />
             </mesh>
             <mesh position={[0, height + 0.48, -0.15]}>
                 <sphereGeometry args={[0.06, 12, 12]} />
-                <meshBasicMaterial color="#F46B35" />
+                <meshBasicMaterial color="#3F3758" />
             </mesh>
         </>
     )

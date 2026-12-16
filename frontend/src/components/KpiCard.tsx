@@ -3,12 +3,12 @@ import { Sparkline } from './Charts'
 import { SkeletonBar } from './Skeletons'
 
 const palette: Record<string, { bg: string; color: string }> = {
-  orange: { bg: 'rgba(244, 107, 53, 0.15)', color: '#F46B35' },
-  teal: { bg: 'rgba(20, 145, 163, 0.16)', color: '#1491A3' },
-  blue: { bg: 'rgba(57, 134, 232, 0.16)', color: '#3986E8' },
-  green: { bg: 'rgba(24, 166, 106, 0.16)', color: '#18A66A' },
-  red: { bg: 'rgba(228, 81, 81, 0.16)', color: '#E45151' },
-  amber: { bg: 'rgba(243, 166, 45, 0.17)', color: '#F3A62D' },
+  orange: { bg: 'rgba(241, 164, 92, 0.14)', color: '#F1A45C' },
+  teal: { bg: 'rgba(82, 153, 232, 0.12)', color: '#5299E8' },
+  blue: { bg: 'rgba(79, 42, 232, 0.10)', color: '#4F2AE8' },
+  green: { bg: 'rgba(36, 180, 126, 0.12)', color: '#24B47E' },
+  red: { bg: 'rgba(235, 107, 121, 0.12)', color: '#EB6B79' },
+  amber: { bg: 'rgba(243, 184, 71, 0.14)', color: '#F3B847' },
 }
 
 export function KpiCard({

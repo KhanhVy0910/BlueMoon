@@ -18,53 +18,60 @@ import {
 import { compactNumber, money } from '../lib/format'
 import { useLightTheme } from '../lib/lightTheme'
 
-const CHART_COLORS = ['#F46B35', '#1491A3', '#3986E8', '#18A66A', '#F3A62D', '#E45151', '#8B5CF6', '#14B8A6']
+export const CHART_COLORS = ['#4F2AE8', '#8873ED', '#5299E8', '#24B47E', '#F3B847', '#EB6B79', '#F1A45C', '#A0A3B1']
+
+const SEMANTIC = {
+  primary: '#4F2AE8',
+  secondary: '#8873ED',
+  success: '#24B47E',
+  warning: '#F3B847',
+  danger: '#EB6B79',
+  info: '#5299E8',
+  pending: '#F1A45C',
+  muted: '#A0A3B1',
+}
 
 function getChartTheme(lightsOn: boolean) {
   return {
-    gridStroke: lightsOn ? '#EDEFF3' : 'rgba(148, 210, 224, 0.12)',
-    tickFill: lightsOn ? '#8A919E' : '#93B3C4',
-    legendColor: lightsOn ? '#7C8492' : '#93B3C4',
-    barCursor: { fill: lightsOn ? 'rgba(15, 89, 100, 0.06)' : 'rgba(148, 210, 224, 0.08)' },
-    lineCursor: { stroke: lightsOn ? '#CBD5E1' : 'rgba(148, 210, 224, 0.28)', strokeWidth: 1 },
+    gridStroke: lightsOn ? '#ECEEF4' : '#272A3A',
+    tickFill: lightsOn ? '#777B8B' : '#A9ADC0',
+    legendColor: lightsOn ? '#777B8B' : '#A9ADC0',
+    barCursor: { fill: lightsOn ? 'rgba(79, 42, 232, 0.05)' : 'rgba(255, 255, 255, 0.05)' },
+    lineCursor: { stroke: lightsOn ? '#ECEEF4' : '#2A2D3D', strokeWidth: 1 },
     tooltipStyle: lightsOn
       ? {
-          borderRadius: 8,
+          borderRadius: 10,
           backgroundColor: '#FFFFFF',
-          borderColor: '#E6E8EC',
-          color: '#182230',
-          fontSize: 11,
+          borderColor: '#ECEEF4',
+          color: '#20212B',
+          fontSize: 12,
+          boxShadow: '0 8px 24px rgba(32, 33, 43, 0.08)',
         }
       : {
-          borderRadius: 8,
-          backgroundColor: '#0D2432',
-          borderColor: 'rgba(148, 210, 224, 0.26)',
-          color: '#E6F2F8',
-          fontSize: 11,
-          boxShadow: '0 10px 28px rgba(2, 10, 16, 0.45)',
+          borderRadius: 10,
+          backgroundColor: '#171925',
+          borderColor: '#272A3A',
+          color: '#F4F5FA',
+          fontSize: 12,
+          boxShadow: '0 12px 28px rgba(0, 0, 0, 0.45)',
         },
-    tooltipItemStyle: lightsOn ? undefined : { color: '#E6F2F8' },
-    tooltipLabelStyle: lightsOn ? undefined : { color: '#93B3C4', fontWeight: 600 },
+    tooltipItemStyle: lightsOn ? undefined : { color: '#F4F5FA' },
+    tooltipLabelStyle: lightsOn ? undefined : { color: '#A9ADC0', fontWeight: 600 },
   }
 }
 
-export function Sparkline({ data, color = '#F46B35' }: { data: number[]; color?: string }) {
+export function Sparkline({ data, color = '#4F2AE8' }: { data: number[]; color?: string }) {
   const points = data.map((value) => ({ value }))
   return (
     <ResponsiveContainer width="100%" height="100%">
       <AreaChart data={points} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
-        <defs>
-          <linearGradient id={`spark-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity={0.28} />
-            <stop offset="100%" stopColor={color} stopOpacity={0} />
-          </linearGradient>
-        </defs>
         <Area
           type="monotone"
           dataKey="value"
           stroke={color}
-          strokeWidth={1.7}
-          fill={`url(#spark-${color.replace('#', '')})`}
+          strokeWidth={1.8}
+          fill={color}
+          fillOpacity={0.1}
           isAnimationActive={false}
           dot={false}
         />
@@ -72,6 +79,44 @@ export function Sparkline({ data, color = '#F46B35' }: { data: number[]; color?:
     </ResponsiveContainer>
   )
 }
+
+export function ProgressBar({
+  label,
+  value,
+  max = 100,
+  percent,
+  color = SEMANTIC.primary,
+  suffix,
+}: {
+  label: string
+  value?: number | string
+  max?: number
+  percent?: number
+  color?: string
+  suffix?: string
+}) {
+  const computed = percent !== undefined
+    ? percent
+    : max > 0
+      ? ((Number(value) || 0) / max) * 100
+      : 0
+  const clamped = Math.max(0, Math.min(100, computed))
+  return (
+    <div className="bm-progress-item">
+      <div className="bm-progress-head">
+        <span>{label}</span>
+        <strong>
+          {value !== undefined ? `${value}${suffix ?? ''}${max !== 100 ? ` / ${max}${suffix ?? ''}` : ''}` : `${clamped.toFixed(0)}%`}
+        </strong>
+      </div>
+      <div className="bm-progress-track">
+        <div className="bm-progress-fill" style={{ width: `${clamped}%`, background: color }} />
+      </div>
+    </div>
+  )
+}
+
+export { SEMANTIC as CHART_SEMANTIC }
 
 export function RevenueCostChart({
   data,
@@ -102,8 +147,8 @@ export function RevenueCostChart({
           labelStyle={ct.tooltipLabelStyle}
         />
         <Legend wrapperStyle={{ fontSize: 11, color: ct.legendColor }} iconType="circle" iconSize={7} />
-        <Bar dataKey="revenue" name="Doanh thu" fill="#F46B35" radius={[4, 4, 0, 0]} maxBarSize={30} />
-        <Bar dataKey="cost" name="Chi phí" fill="#1491A3" radius={[4, 4, 0, 0]} maxBarSize={30} />
+        <Bar dataKey="revenue" name="Doanh thu" fill="#4F2AE8" radius={[4, 4, 0, 0]} maxBarSize={30} />
+        <Bar dataKey="cost" name="Chi phí" fill="#8873ED" radius={[4, 4, 0, 0]} maxBarSize={30} />
       </BarChart>
     </ResponsiveContainer>
   )
@@ -263,7 +308,7 @@ export function MiniBarChart({
   labels,
   values,
   height = 220,
-  color = '#F46B35',
+  color = '#4F2AE8',
   moneyFormat = false,
 }: {
   labels: string[]
@@ -295,4 +340,4 @@ export function MiniBarChart({
   )
 }
 
-export { CHART_COLORS }
+

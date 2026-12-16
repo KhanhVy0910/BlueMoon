@@ -33,6 +33,7 @@ export interface User {
   residentCode?: string
   residentName?: string
   matchedResident?: MatchedResident | null
+  hasCompletedOnboarding?: boolean
   createdAt?: string
   lastLoginAt?: string
 }
@@ -89,7 +90,19 @@ export interface Apartment {
   headName?: string
   residentCount?: number
   debt?: number
+  relationType?: string | null
+  isHead?: boolean
+  isLiving?: boolean
   createdAt?: string
+}
+
+export interface ApartmentStatusHistory {
+  id: number
+  oldStatus?: string
+  newStatus: string
+  reason?: string
+  changedBy?: number
+  changedAt?: string
 }
 
 export interface Household {
@@ -266,10 +279,25 @@ export interface InvoiceItem {
   meterReadingId?: number | null
 }
 
+export interface PaymentAllocationItem {
+  feeTypeName?: string
+  description: string
+  quantity: number
+  unit: string
+  unitPrice: number
+  amount: number
+}
+
 export interface PaymentAllocation {
   invoiceId: number
   invoiceNumber: string
   amount: number
+  apartmentId?: number
+  apartmentCode?: string
+  periodName?: string
+  invoiceTotal?: number
+  invoiceStatus?: string
+  items?: PaymentAllocationItem[]
 }
 
 export interface Payment {
@@ -295,6 +323,14 @@ export interface Vehicle {
   brand?: string
   color?: string
   createdAt?: string
+  registrationId?: number | null
+  registrationStatus?: string | null
+  apartmentId?: number | null
+  apartmentCode?: string
+  residentId?: number | null
+  residentName?: string
+  cardCode?: string
+  cardUsageType?: string
 }
 
 export interface VehicleRegistration {
@@ -313,17 +349,55 @@ export interface VehicleRegistration {
   status: string
   approvedAt?: string
   note?: string
+  rejectionReason?: string
   createdAt?: string
+  cardCode?: string
 }
 
 export interface AccessCard {
   id: number
   cardCode: string
   status: string
+  cardType?: string
   note?: string
   currentResidentId?: number | null
   currentResidentName?: string
   currentAssignmentId?: number | null
+  currentFulfillmentStatus?: string | null
+  currentUsageType?: string | null
+  currentApartmentId?: number | null
+  currentApartmentCode?: string
+  currentLicensePlate?: string
+  createdAt?: string
+}
+
+export interface CardRequest {
+  id: number
+  residentId: number
+  residentName: string
+  apartmentId: number
+  apartmentCode: string
+  usageType: string
+  vehicleRegistrationId: number
+  licensePlate: string
+  vehicleType?: string
+  status: string
+  note?: string
+  rejectionReason?: string
+  assignmentId?: number | null
+  cardCode?: string
+  approvedBy?: number | null
+  approvedAt?: string
+  createdAt?: string
+}
+
+export interface UserNotification {
+  id: number
+  title: string
+  content: string
+  type: string
+  link?: string | null
+  readAt?: string | null
   createdAt?: string
 }
 
@@ -341,6 +415,9 @@ export interface CardAssignment {
   issuedAt?: string
   endedAt?: string
   endReason?: string
+  fulfillmentStatus?: string
+  physicalConfirmedAt?: string
+  deliveredAt?: string
   note?: string
 }
 

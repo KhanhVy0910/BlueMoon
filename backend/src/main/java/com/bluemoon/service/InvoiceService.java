@@ -23,6 +23,7 @@ public class InvoiceService {
     private final InvoiceRepository invoiceRepository;
     private final InvoiceItemRepository invoiceItemRepository;
     private final PaymentAllocationRepository allocationRepository;
+    private final PaymentRepository paymentRepository;
     private final AuditService auditService;
 
     public InvoiceService(ApartmentRepository apartmentRepository, FeeTypeRepository feeTypeRepository,
@@ -30,7 +31,8 @@ public class InvoiceService {
                           VehicleRepository vehicleRepository,
                           VehicleRegistrationRepository vehicleRegistrationRepository,
                           InvoiceRepository invoiceRepository, InvoiceItemRepository invoiceItemRepository,
-                          PaymentAllocationRepository allocationRepository, AuditService auditService) {
+                          PaymentAllocationRepository allocationRepository, PaymentRepository paymentRepository,
+                          AuditService auditService) {
         this.apartmentRepository = apartmentRepository;
         this.feeTypeRepository = feeTypeRepository;
         this.meterRepository = meterRepository;
@@ -40,6 +42,7 @@ public class InvoiceService {
         this.invoiceRepository = invoiceRepository;
         this.invoiceItemRepository = invoiceItemRepository;
         this.allocationRepository = allocationRepository;
+        this.paymentRepository = paymentRepository;
         this.auditService = auditService;
     }
 
@@ -66,10 +69,12 @@ public class InvoiceService {
     @Transactional
     public Map<String, Object> generate(BillingPeriod period, List<Apartment> apartments, Long actorId) {
         int created = 0;
+        int recreated = 0;
         int skipped = 0;
         BigDecimal total = BigDecimal.ZERO;
         for (Apartment a : apartments) {
-            if (invoiceRepository.existsByApartmentIdAndBillingPeriodId(a.id, period.id)) {
+            Invoice invoice = invoiceRepository.findByApartmentIdAndBillingPeriodId(a.id, period.id).orElse(null);
+            if (invoice != null && !"CANCELLED".equals(invoice.status)) {
                 skipped++;
                 continue;
             }
@@ -78,26 +83,40 @@ public class InvoiceService {
                 skipped++;
                 continue;
             }
-            Invoice invoice = new Invoice();
-            invoice.invoiceNumber = "INV-" + period.code + "-" + a.apartmentCode;
-            invoice.apartmentId = a.id;
-            invoice.billingPeriodId = period.id;
+            if (invoice == null) {
+                invoice = new Invoice();
+                invoice.invoiceNumber = "INV-" + period.code + "-" + a.apartmentCode;
+                invoice.apartmentId = a.id;
+                invoice.billingPeriodId = period.id;
+                invoice.createdBy = actorId;
+                created++;
+            } else {
+                invoiceItemRepository.deleteAll(invoiceItemRepository.findByInvoiceId(invoice.id));
+                invoiceItemRepository.flush();
+                recreated++;
+            }
             invoice.dueDate = period.dueDate;
             invoice.status = "DRAFT";
             invoice.totalAmount = items.stream().map(i -> i.amount).reduce(BigDecimal.ZERO, BigDecimal::add);
-            invoice.createdBy = actorId;
+            invoice.issuedBy = null;
+            invoice.issuedAt = null;
+            invoice.cancelledBy = null;
+            invoice.cancelledAt = null;
+            invoice.cancelReason = null;
+            invoice.updatedAt = java.time.LocalDateTime.now();
             invoiceRepository.save(invoice);
             for (InvoiceItem item : items) {
                 item.invoiceId = invoice.id;
                 invoiceItemRepository.save(item);
             }
-            created++;
             total = total.add(invoice.totalAmount);
         }
-        Map<String, Object> result = Common.map("created", created, "skipped", skipped, "total", total,
+        Map<String, Object> result = Common.map("created", created, "recreated", recreated,
+                "skipped", skipped, "total", total,
                 "periodId", period.id, "periodName", period.name);
         auditService.log(actorId, "Phát hành hóa đơn", "INVOICE", period.id,
-                "Phát hành " + created + " hóa đơn kỳ " + period.name + ", bỏ qua " + skipped);
+                "Phát hành " + created + " hóa đơn, tạo lại " + recreated
+                        + " hóa đơn đã hủy kỳ " + period.name + ", bỏ qua " + skipped);
         return result;
     }
 
@@ -197,6 +216,8 @@ public class InvoiceService {
 
     public BigDecimal invoiceDebt(Invoice invoice) {
         BigDecimal paid = allocationRepository.findByIdInvoiceId(invoice.id).stream()
+                .filter(al -> paymentRepository.findById(al.id.paymentId)
+                        .map(p -> "CONFIRMED".equals(p.status)).orElse(false))
                 .map(al -> Common.nz(al.amount)).reduce(BigDecimal.ZERO, BigDecimal::add);
         return Common.nz(invoice.totalAmount).subtract(paid).max(BigDecimal.ZERO);
     }

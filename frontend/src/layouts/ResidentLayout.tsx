@@ -25,13 +25,15 @@ import { routeTitles } from '../lib/access'
 import { dateTime, fullNameInitials, roleLabels } from '../lib/format'
 import { markBypassIntroOnce } from '../lib/introFlow'
 import { useLightTheme } from '../lib/lightTheme'
+import { api } from '../lib/api'
 import { useFetch, useIsMobile } from '../lib/hooks'
 import {
   ResidentRouteTransition,
   TRANSITION_DURATION_MS,
   TRANSITION_EASING,
 } from '../components/ResidentRouteTransition'
-import type { Announcement, ResidentHome } from '../types'
+import { OnboardingTour } from '../components/OnboardingTour'
+import type { Announcement, ResidentHome, UserNotification } from '../types'
 
 const navSections = [
   {
@@ -87,9 +89,29 @@ export function ResidentLayout() {
 
   const { data } = useFetch<ResidentHome>('/resident/home')
   const { data: announcements } = useFetch<Announcement[]>('/resident/announcements')
+  const { data: personalNotifications, reload: reloadNotifications } = useFetch<UserNotification[]>(
+    user ? '/resident/notifications' : null,
+  )
 
-  const primaryApartment = data?.apartments?.[0]
-  const unreadCount = data?.unreadAnnouncements ?? 0
+  const apartments = data?.apartments ?? []
+  const livingApartmentCount = apartments.filter((item) => item.isLiving).length
+  const unreadAnnouncements = data?.unreadAnnouncements ?? 0
+  const unreadPersonal = (personalNotifications ?? []).filter((item) => !item.readAt).length
+  const unreadCount = unreadAnnouncements + unreadPersonal
+
+  const markPersonalRead = async (item: UserNotification) => {
+    setNotificationOpen(false)
+    if (!item.readAt) {
+      try {
+        await api.patch(`/resident/notifications/${item.id}/read`)
+        reloadNotifications()
+      } catch {
+        // ignore
+      }
+    }
+    if (item.link) navigate(item.link)
+    else navigate('/resident/announcements')
+  }
 
   const pageTitle = useMemo(() => {
     const key = Object.keys(routeTitles)
@@ -264,7 +286,7 @@ export function ResidentLayout() {
   ]
 
   const notificationMenu = (
-    <div style={{ width: 320, maxHeight: 360, overflowY: 'auto' }} className="bm-panel">
+    <div style={{ width: 340, maxHeight: 400, overflowY: 'auto' }} className="bm-panel">
       <div
         style={{
           padding: '12px 14px',
@@ -275,9 +297,34 @@ export function ResidentLayout() {
       >
         Thông báo dành cho bạn
       </div>
+      {personalNotifications?.length ? (
+        <>
+          <div style={{ padding: '8px 14px 4px', fontSize: 9.5, fontWeight: 700, color: '#24B47E', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            Thông báo cá nhân
+          </div>
+          {personalNotifications.slice(0, 5).map((item) => (
+            <div
+              key={`n-${item.id}`}
+              className="bm-notification-item"
+              style={{ padding: '10px 14px', cursor: 'pointer', background: item.readAt ? undefined : 'rgba(79, 42, 232, 0.08)' }}
+              onClick={() => void markPersonalRead(item)}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <div style={{ fontSize: 11.5, fontWeight: item.readAt ? 500 : 700 }}>{item.title}</div>
+                {!item.readAt ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4F2AE8', flexShrink: 0 }} /> : null}
+              </div>
+              <div style={{ fontSize: 10.5, color: '#777B8B', marginTop: 2, lineHeight: 1.45 }}>{item.content}</div>
+              <div style={{ fontSize: 10, color: '#24B47E', marginTop: 2 }}>{dateTime(item.createdAt)}</div>
+            </div>
+          ))}
+        </>
+      ) : null}
+      <div style={{ padding: '8px 14px 4px', fontSize: 9.5, fontWeight: 700, color: '#24B47E', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+        Thông báo ban quản lý
+      </div>
       {(announcements ?? []).slice(0, 5).map((item) => (
         <div
-          key={item.id}
+          key={`a-${item.id}`}
           className="bm-notification-item"
           style={{ padding: '10px 14px', cursor: 'pointer' }}
           onClick={() => {
@@ -286,13 +333,13 @@ export function ResidentLayout() {
           }}
         >
           <div style={{ fontSize: 11.5, fontWeight: 600 }}>{item.title}</div>
-          <div style={{ fontSize: 10, color: '#7C8492', marginTop: 2 }}>
+          <div style={{ fontSize: 10, color: '#24B47E', marginTop: 2 }}>
             {dateTime(item.publishedAt)}
           </div>
         </div>
       ))}
-      {!announcements?.length ? (
-        <div style={{ padding: 24, textAlign: 'center', color: '#7C8492', fontSize: 11 }}>
+      {!announcements?.length && !personalNotifications?.length ? (
+        <div style={{ padding: 24, textAlign: 'center', color: '#24B47E', fontSize: 11 }}>
           Chưa có thông báo
         </div>
       ) : null}
@@ -317,12 +364,18 @@ export function ResidentLayout() {
     </div>
   )
 
-  const apartmentSummaryTitle = primaryApartment?.apartmentCode
-    ? `Căn hộ ${primaryApartment.apartmentCode}`
-    : 'Cổng thông tin cư dân'
-  const apartmentSummaryMeta = primaryApartment
-    ? `${primaryApartment.buildingCode ? `Tòa ${primaryApartment.buildingCode}` : 'Blue Moon'}${primaryApartment.floorNumber ? ` · Tầng ${primaryApartment.floorNumber}` : ''}`
-    : roleLabels.RESIDENT
+  const apartmentSummaryTitle =
+    apartments.length === 0
+      ? 'Cổng thông tin cư dân'
+      : apartments.length === 1
+        ? `Căn hộ ${apartments[0].apartmentCode}`
+        : `Căn hộ của tôi (${apartments.length})`
+  const apartmentSummaryMeta =
+    apartments.length === 0
+      ? roleLabels.RESIDENT
+      : apartments.length === 1
+        ? `${apartments[0].buildingCode ? `Tòa ${apartments[0].buildingCode}` : 'Blue Moon'}${apartments[0].floorNumber ? ` · Tầng ${apartments[0].floorNumber}` : ''}`
+        : `${livingApartmentCount} đang ở · ${apartments.length - livingApartmentCount} không ở`
 
   const renderDesktopNavItem = (item: { to: string; label: string; icon: React.ReactNode }) => {
     const showUnread = item.to === '/resident/announcements' && unreadCount > 0
@@ -340,7 +393,7 @@ export function ResidentLayout() {
             ) : null}
             <span className="bm-nav-icon">
               {showUnread && collapsed ? (
-                <Badge dot color="#F46B35" offset={[1, 1]}>
+                <Badge dot color="#4F2AE8" offset={[1, 1]}>
                   {item.icon}
                 </Badge>
               ) : (
@@ -402,7 +455,7 @@ export function ResidentLayout() {
                 </div>
               </Tooltip>
             ) : (
-              <div className="bm-resident-apt-card">
+              <div className="bm-resident-apt-card" id={!isMobile ? 'tour-resident-apt' : undefined}>
                 <div className="bm-resident-apt-icon">
                   <ApartmentOutlined />
                 </div>
@@ -498,7 +551,7 @@ export function ResidentLayout() {
                   onClick={toggleLights}
                   aria-label={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}
                 >
-                  {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#F46B35' }} />}
+                  {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#4F2AE8' }} />}
                 </button>
               </Tooltip>
 
@@ -515,7 +568,7 @@ export function ResidentLayout() {
                   aria-label="Thông báo"
                 >
                   <Badge count={unreadCount} size="small" offset={[-2, 2]}>
-                    <BellOutlined style={{ color: '#F46B35' }} />
+                    <BellOutlined style={{ color: '#4F2AE8' }} />
                   </Badge>
                 </button>
               </Dropdown>
@@ -530,11 +583,11 @@ export function ResidentLayout() {
                 }}
                 trigger={['click']}
               >
-                <div className="bm-header-user">
+                <div className="bm-header-user" id="tour-profile">
                   <Avatar
                     size={34}
                     style={{
-                      background: 'linear-gradient(145deg,#0F5964,#147886)',
+                      background: 'linear-gradient(145deg,#4F2AE8,#4F2AE8)',
                       fontSize: 12,
                       fontWeight: 700,
                     }}
@@ -544,12 +597,14 @@ export function ResidentLayout() {
                   <div>
                     <div className="bm-header-user-name">{user?.fullName}</div>
                     <div className="bm-header-user-role">
-                      {primaryApartment?.apartmentCode
-                        ? `Căn hộ ${primaryApartment.apartmentCode}`
-                        : roleLabels.RESIDENT}
+                      {apartments.length === 1
+                        ? `Căn hộ ${apartments[0].apartmentCode}`
+                        : apartments.length > 1
+                          ? `${apartments.length} căn hộ`
+                          : roleLabels.RESIDENT}
                     </div>
                   </div>
-                  <DownOutlined style={{ fontSize: 9, color: '#8A919E' }} />
+                  <DownOutlined style={{ fontSize: 9, color: '#24B47E' }} />
                 </div>
               </Dropdown>
             </div>
@@ -645,6 +700,8 @@ export function ResidentLayout() {
           </Button>
         </div>
       </Drawer>
+
+      <OnboardingTour />
     </div>
   )
 }

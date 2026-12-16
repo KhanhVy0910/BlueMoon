@@ -38,7 +38,7 @@ export function ResidentVehiclesPage() {
     <div>
       <PageHeader
         title="Phương tiện"
-        subtitle="Đăng ký gửi xe tại chung cư"
+        subtitle="Gửi yêu cầu đăng ký xe cho căn hộ — chờ ban quản lý duyệt"
         actions={<Space><Button icon={<ReloadOutlined />} onClick={reload}>Làm mới</Button><Button type="primary" icon={<PlusOutlined />} onClick={() => { form.resetFields(); setOpen(true) }}>Đăng ký xe</Button></Space>}
       />
       <Panel noPadding>
@@ -47,8 +47,14 @@ export function ResidentVehiclesPage() {
             { title: 'Biển số', dataIndex: 'licensePlate', key: 'licensePlate' },
             { title: 'Loại', dataIndex: 'vehicleType', key: 'vehicleType', render: (v: string) => vehicleTypeLabels[v] ?? v },
             { title: 'Căn hộ', dataIndex: 'apartmentCode', key: 'apartmentCode' },
+            { title: 'Thẻ xe', dataIndex: 'cardCode', key: 'cardCode', render: (v: string) => v || '—' },
             { title: 'Từ ngày', dataIndex: 'startDate', key: 'startDate', render: (v: string) => date(v) },
             { title: 'Trạng thái', dataIndex: 'status', key: 'status', render: (v: string) => <StatusTag status={v} /> },
+            {
+              title: 'Ghi chú',
+              key: 'note',
+              render: (_: unknown, record: VehicleRegistration) => record.rejectionReason || record.note || '—',
+            },
           ]}
           data={data ?? []}
           loading={loading}

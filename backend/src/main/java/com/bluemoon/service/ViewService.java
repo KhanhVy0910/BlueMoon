@@ -78,6 +78,8 @@ public class ViewService {
 
     public BigDecimal invoicePaid(Long invoiceId) {
         return allocationRepository.findByIdInvoiceId(invoiceId).stream()
+                .filter(a -> paymentRepository.findById(a.id.paymentId)
+                        .map(p -> "CONFIRMED".equals(p.status)).orElse(false))
                 .map(a -> Common.nz(a.amount)).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
@@ -108,6 +110,7 @@ public class ViewService {
                 "residentCode", linked == null ? null : linked.residentCode,
                 "residentName", linked == null ? null : linked.fullName,
                 "matchedResident", matchedResident,
+                "hasCompletedOnboarding", u.hasCompletedOnboarding,
                 "createdAt", u.createdAt, "lastLoginAt", u.lastLoginAt);
     }
 
@@ -360,8 +363,29 @@ public class ViewService {
         List<PaymentAllocation> allocations = allocationRepository.findByIdPaymentId(p.id);
         List<Map<String, Object>> allocViews = allocations.stream().map(al -> {
             Invoice inv = invoiceRepository.findById(al.id.invoiceId).orElse(null);
-            return Common.map("invoiceId", al.id.invoiceId,
-                    "invoiceNumber", inv == null ? "" : inv.invoiceNumber, "amount", al.amount);
+            Apartment apartment = inv == null ? null : apartmentRepository.findById(inv.apartmentId).orElse(null);
+            BillingPeriod period = inv == null ? null : periodRepository.findById(inv.billingPeriodId).orElse(null);
+            List<Map<String, Object>> items = inv == null ? List.of()
+                    : invoiceItemRepository.findByInvoiceId(inv.id).stream().map(it -> {
+                        FeeType fee = it.feeTypeId == null ? null : feeTypeRepository.findById(it.feeTypeId).orElse(null);
+                        return Common.map(
+                                "feeTypeName", fee == null ? "" : fee.name,
+                                "description", it.description,
+                                "quantity", it.quantity,
+                                "unit", it.unit,
+                                "unitPrice", it.unitPrice,
+                                "amount", it.amount);
+                    }).toList();
+            return Common.map(
+                    "invoiceId", al.id.invoiceId,
+                    "invoiceNumber", inv == null ? "" : inv.invoiceNumber,
+                    "amount", al.amount,
+                    "apartmentId", inv == null ? null : inv.apartmentId,
+                    "apartmentCode", apartment == null ? "" : apartment.apartmentCode,
+                    "periodName", period == null ? "" : period.name,
+                    "invoiceTotal", inv == null ? BigDecimal.ZERO : Common.nz(inv.totalAmount),
+                    "invoiceStatus", inv == null ? "" : inv.status,
+                    "items", items);
         }).toList();
         return Common.map(
                 "id", p.id, "paymentNumber", p.paymentNumber, "code", p.paymentNumber,
@@ -372,15 +396,33 @@ public class ViewService {
     }
 
     public Map<String, Object> vehicleView(Vehicle v) {
+        VehicleRegistration reg = vehicleRegistrationRepository
+                .findFirstByVehicleIdAndStatusIn(v.id, List.of("ACTIVE", "PENDING")).orElse(null);
+        Apartment apartment = reg == null ? null : apartmentRepository.findById(reg.apartmentId).orElse(null);
+        Resident resident = reg == null ? null : residentRepository.findById(reg.residentId).orElse(null);
+        CardAssignment assignment = reg == null ? null
+                : cardAssignmentRepository.findFirstByVehicleRegistrationIdAndEndedAtIsNull(reg.id).orElse(null);
+        AccessCard card = assignment == null ? null : accessCardRepository.findById(assignment.cardId).orElse(null);
         return Common.map(
                 "id", v.id, "licensePlate", v.licensePlate, "vehicleType", v.vehicleType,
-                "brand", v.brand, "color", v.color, "createdAt", v.createdAt);
+                "brand", v.brand, "color", v.color, "createdAt", v.createdAt,
+                "registrationId", reg == null ? null : reg.id,
+                "registrationStatus", reg == null ? null : reg.status,
+                "apartmentId", apartment == null ? null : apartment.id,
+                "apartmentCode", apartment == null ? "" : apartment.apartmentCode,
+                "residentId", resident == null ? null : resident.id,
+                "residentName", resident == null ? "" : resident.fullName,
+                "cardCode", card == null ? "" : card.cardCode,
+                "cardUsageType", assignment == null ? "" : assignment.usageType);
     }
 
     public Map<String, Object> vehicleRegistrationView(VehicleRegistration r) {
         Vehicle v = vehicleRepository.findById(r.vehicleId).orElse(null);
         Resident resident = residentRepository.findById(r.residentId).orElse(null);
         Apartment a = apartmentRepository.findById(r.apartmentId).orElse(null);
+        CardAssignment assignment = cardAssignmentRepository
+                .findFirstByVehicleRegistrationIdAndEndedAtIsNull(r.id).orElse(null);
+        AccessCard card = assignment == null ? null : accessCardRepository.findById(assignment.cardId).orElse(null);
         return Common.map(
                 "id", r.id, "vehicleId", r.vehicleId,
                 "licensePlate", v == null ? "" : v.licensePlate,
@@ -389,17 +431,30 @@ public class ViewService {
                 "residentId", r.residentId, "residentName", resident == null ? "" : resident.fullName,
                 "apartmentId", r.apartmentId, "apartmentCode", a == null ? "" : a.apartmentCode,
                 "startDate", r.startDate, "endDate", r.endDate, "status", r.status,
-                "approvedAt", r.approvedAt, "note", r.note, "createdAt", r.createdAt);
+                "approvedAt", r.approvedAt, "note", r.note, "rejectionReason", r.rejectionReason,
+                "createdAt", r.createdAt,
+                "cardCode", card == null ? "" : card.cardCode);
     }
 
     public Map<String, Object> cardView(AccessCard c) {
         CardAssignment current = cardAssignmentRepository.findFirstByCardIdAndEndedAtIsNull(c.id).orElse(null);
         Resident r = current == null ? null : residentRepository.findById(current.residentId).orElse(null);
+        Apartment a = current == null ? null : apartmentRepository.findById(current.apartmentId).orElse(null);
+        VehicleRegistration vr = current == null || current.vehicleRegistrationId == null ? null
+                : vehicleRegistrationRepository.findById(current.vehicleRegistrationId).orElse(null);
+        Vehicle v = vr == null ? null : vehicleRepository.findById(vr.vehicleId).orElse(null);
         return Common.map(
-                "id", c.id, "cardCode", c.cardCode, "status", c.status, "note", c.note,
+                "id", c.id, "cardCode", c.cardCode, "status", c.status,
+                "cardType", c.cardType == null ? "ELEVATOR" : c.cardType,
+                "note", c.note,
                 "currentResidentId", current == null ? null : current.residentId,
                 "currentResidentName", r == null ? "" : r.fullName,
                 "currentAssignmentId", current == null ? null : current.id,
+                "currentFulfillmentStatus", current == null ? null : current.fulfillmentStatus,
+                "currentUsageType", current == null ? null : current.usageType,
+                "currentApartmentId", a == null ? null : a.id,
+                "currentApartmentCode", a == null ? "" : a.apartmentCode,
+                "currentLicensePlate", v == null ? "" : v.licensePlate,
                 "createdAt", c.createdAt);
     }
 
@@ -417,7 +472,33 @@ public class ViewService {
                 "usageType", c.usageType, "vehicleRegistrationId", c.vehicleRegistrationId,
                 "licensePlate", v == null ? "" : v.licensePlate,
                 "issuedAt", c.issuedAt, "endedAt", c.endedAt, "endReason", c.endReason,
+                "fulfillmentStatus", c.fulfillmentStatus == null ? "ACTIVE" : c.fulfillmentStatus,
+                "physicalConfirmedAt", c.physicalConfirmedAt, "deliveredAt", c.deliveredAt,
                 "note", c.note);
+    }
+
+    public Map<String, Object> cardRequestView(CardRequest request) {
+        Resident resident = residentRepository.findById(request.residentId).orElse(null);
+        Apartment apartment = apartmentRepository.findById(request.apartmentId).orElse(null);
+        VehicleRegistration registration = vehicleRegistrationRepository.findById(request.vehicleRegistrationId).orElse(null);
+        Vehicle vehicle = registration == null ? null : vehicleRepository.findById(registration.vehicleId).orElse(null);
+        CardAssignment assignment = request.assignmentId == null ? null
+                : cardAssignmentRepository.findById(request.assignmentId).orElse(null);
+        AccessCard card = assignment == null ? null : accessCardRepository.findById(assignment.cardId).orElse(null);
+        return Common.map(
+                "id", request.id,
+                "residentId", request.residentId, "residentName", resident == null ? "" : resident.fullName,
+                "apartmentId", request.apartmentId, "apartmentCode", apartment == null ? "" : apartment.apartmentCode,
+                "usageType", request.usageType,
+                "vehicleRegistrationId", request.vehicleRegistrationId,
+                "licensePlate", vehicle == null ? "" : vehicle.licensePlate,
+                "vehicleType", vehicle == null ? "" : vehicle.vehicleType,
+                "status", request.status, "note", request.note,
+                "rejectionReason", request.rejectionReason,
+                "assignmentId", request.assignmentId,
+                "cardCode", card == null ? "" : card.cardCode,
+                "approvedBy", request.approvedBy, "approvedAt", request.approvedAt,
+                "createdAt", request.createdAt);
     }
 
     public Map<String, Object> announcementView(Announcement a, boolean stats) {

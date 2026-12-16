@@ -39,6 +39,8 @@ public class ResidentPortalController {
     private final AccessCardRepository cardRepository;
     private final CardAssignmentRepository assignmentRepository;
     private final UserAccountRepository userRepository;
+    private final CardRequestRepository cardRequestRepository;
+    private final UserNotificationRepository notificationRepository;
     private final ViewService viewService;
     private final AuditService auditService;
 
@@ -58,6 +60,8 @@ public class ResidentPortalController {
                                     AccessCardRepository cardRepository,
                                     CardAssignmentRepository assignmentRepository,
                                     UserAccountRepository userRepository,
+                                    CardRequestRepository cardRequestRepository,
+                                    UserNotificationRepository notificationRepository,
                                     ViewService viewService, AuditService auditService) {
         this.residentRepository = residentRepository;
         this.relationRepository = relationRepository;
@@ -75,6 +79,8 @@ public class ResidentPortalController {
         this.cardRepository = cardRepository;
         this.assignmentRepository = assignmentRepository;
         this.userRepository = userRepository;
+        this.cardRequestRepository = cardRequestRepository;
+        this.notificationRepository = notificationRepository;
         this.viewService = viewService;
         this.auditService = auditService;
     }
@@ -84,6 +90,9 @@ public class ResidentPortalController {
     }
 
     public record VehicleCreate(String licensePlate, String vehicleType, String brand, String color) {
+    }
+
+    public record CardRequestCreate(Long vehicleRegistrationId, String note) {
     }
 
     public record ProfileUpdate(String fullName, String phone, String email) {
@@ -107,7 +116,7 @@ public class ResidentPortalController {
                 .filter(r -> "ACTIVE".equals(r.status)).count();
         return Common.map(
                 "resident", viewService.residentView(resident),
-                "apartments", apartments.stream().map(viewService::apartmentView).toList(),
+                "apartments", apartments.stream().map(a -> residentApartmentView(a, resident)).toList(),
                 "debt", debt, "openInvoices", openInvoices,
                 "openRequests", openRequests, "unreadAnnouncements", unreadAnnouncements,
                 "vehicles", vehicles);
@@ -115,7 +124,8 @@ public class ResidentPortalController {
 
     @GetMapping("/apartments")
     public List<Map<String, Object>> apartments(@AuthenticationPrincipal AuthUser user) {
-        return relatedApartments(requireResident(user)).stream().map(viewService::apartmentView).toList();
+        Resident resident = requireResident(user);
+        return relatedApartments(resident).stream().map(a -> residentApartmentView(a, resident)).toList();
     }
 
     @GetMapping("/invoices")
@@ -248,8 +258,9 @@ public class ResidentPortalController {
             v.color = req.color();
             return vehicleRepository.save(v);
         });
-        if (registrationRepository.findByVehicleIdAndStatus(vehicle.id, "ACTIVE").isPresent()) {
-            throw ApiException.conflict("Xe đang có đăng ký hoạt động");
+        if (registrationRepository.findFirstByVehicleIdAndStatusIn(
+                vehicle.id, List.of("PENDING", "ACTIVE")).isPresent()) {
+            throw ApiException.conflict("Xe đang có đăng ký chờ duyệt hoặc đang hoạt động");
         }
         VehicleRegistration r = new VehicleRegistration();
         r.vehicleId = vehicle.id;
@@ -268,6 +279,83 @@ public class ResidentPortalController {
         Resident resident = requireResident(user);
         return assignmentRepository.findByResidentId(resident.id).stream()
                 .map(viewService::cardAssignmentView).toList();
+    }
+
+    @GetMapping("/card-requests")
+    public List<Map<String, Object>> cardRequests(@AuthenticationPrincipal AuthUser user) {
+        Resident resident = requireResident(user);
+        return cardRequestRepository.findByResidentIdOrderByCreatedAtDesc(resident.id).stream()
+                .map(viewService::cardRequestView).toList();
+    }
+
+    @PostMapping("/card-requests")
+    public Map<String, Object> createCardRequest(@AuthenticationPrincipal AuthUser user,
+                                                 @RequestBody CardRequestCreate req) {
+        Resident resident = requireResident(user);
+        if (req.vehicleRegistrationId() == null) {
+            throw ApiException.badRequest("Vui lòng chọn xe cần đăng ký thẻ gửi xe");
+        }
+        VehicleRegistration registration = registrationRepository.findById(req.vehicleRegistrationId())
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy đăng ký xe"));
+        if (!resident.id.equals(registration.residentId)) {
+            throw ApiException.badRequest("Xe không thuộc tài khoản của bạn");
+        }
+        if (!"ACTIVE".equals(registration.status)) {
+            throw ApiException.badRequest("Xe chưa được duyệt hoặc không còn hiệu lực");
+        }
+        if (cardRequestRepository.findFirstByVehicleRegistrationIdAndStatusIn(
+                registration.id, List.of("PENDING", "APPROVED")).isPresent()) {
+            throw ApiException.conflict("Xe đã có yêu cầu thẻ gửi xe đang xử lý hoặc đã được duyệt");
+        }
+        if (assignmentRepository.findFirstByVehicleRegistrationIdAndEndedAtIsNull(registration.id).isPresent()) {
+            throw ApiException.conflict("Xe đã được cấp thẻ gửi xe");
+        }
+        CardRequest request = new CardRequest();
+        request.residentId = resident.id;
+        request.apartmentId = registration.apartmentId;
+        request.vehicleRegistrationId = registration.id;
+        request.usageType = "PARKING";
+        request.status = "PENDING";
+        request.note = req.note() == null || req.note().isBlank() ? null : req.note().trim();
+        request.updatedAt = LocalDateTime.now();
+        cardRequestRepository.save(request);
+        auditService.log(user.id(), "Gửi yêu cầu thẻ gửi xe", "CARD_REQUEST", request.id,
+                "Yêu cầu thẻ gửi xe " + registration.id);
+        return viewService.cardRequestView(request);
+    }
+
+    @GetMapping("/notifications")
+    public List<Map<String, Object>> notifications(@AuthenticationPrincipal AuthUser user) {
+        return notificationRepository.findByUserIdOrderByCreatedAtDesc(user.id()).stream()
+                .map(n -> Common.map("id", n.id, "title", n.title, "content", n.content,
+                        "type", n.type, "link", n.link, "readAt", n.readAt, "createdAt", n.createdAt))
+                .toList();
+    }
+
+    @PatchMapping("/notifications/{id}/read")
+    public Map<String, Object> markNotificationRead(@AuthenticationPrincipal AuthUser user,
+                                                    @PathVariable Long id) {
+        UserNotification notification = notificationRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy thông báo"));
+        if (!user.id().equals(notification.userId)) {
+            throw ApiException.notFound("Không tìm thấy thông báo");
+        }
+        if (notification.readAt == null) {
+            notification.readAt = LocalDateTime.now();
+            notificationRepository.save(notification);
+        }
+        return Common.map("id", notification.id, "readAt", notification.readAt);
+    }
+
+    @PostMapping("/notifications/read-all")
+    public Map<String, Object> markAllNotificationsRead(@AuthenticationPrincipal AuthUser user) {
+        List<UserNotification> unread = notificationRepository.findByUserIdAndReadAtIsNullOrderByCreatedAtDesc(user.id());
+        LocalDateTime now = LocalDateTime.now();
+        for (UserNotification notification : unread) {
+            notification.readAt = now;
+        }
+        notificationRepository.saveAll(unread);
+        return Common.map("message", "Đã đánh dấu tất cả thông báo là đã đọc", "count", unread.size());
     }
 
     @GetMapping("/profile")
@@ -309,16 +397,37 @@ public class ResidentPortalController {
     }
 
     private Set<Apartment> relatedApartments(Resident resident) {
-        Set<Apartment> result = new LinkedHashSet<>();
+        java.util.Map<Long, Apartment> unique = new java.util.LinkedHashMap<>();
         if (resident.householdId != null) {
             householdRepository.findById(resident.householdId)
                     .flatMap(h -> apartmentRepository.findById(h.apartmentId))
-                    .ifPresent(result::add);
+                    .ifPresent(apartment -> unique.put(apartment.id, apartment));
         }
         for (ResidentApartmentRelation rel : relationRepository.findByResidentIdAndStatus(resident.id, "ACTIVE")) {
-            apartmentRepository.findById(rel.apartmentId).ifPresent(result::add);
+            apartmentRepository.findById(rel.apartmentId)
+                    .ifPresent(apartment -> unique.putIfAbsent(apartment.id, apartment));
         }
-        return result;
+        return new LinkedHashSet<>(unique.values());
+    }
+
+    private Map<String, Object> residentApartmentView(Apartment apartment, Resident resident) {
+        Map<String, Object> view = new java.util.LinkedHashMap<>(viewService.apartmentView(apartment));
+        Household activeHousehold = householdRepository
+                .findByApartmentIdAndStatus(apartment.id, "ACTIVE").orElse(null);
+        boolean inHousehold = activeHousehold != null
+                && resident.householdId != null
+                && resident.householdId.equals(activeHousehold.id);
+        boolean isHead = inHousehold && "HEAD".equals(resident.relationshipToHead);
+        ResidentApartmentRelation relation = relationRepository
+                .findByResidentIdAndStatus(resident.id, "ACTIVE").stream()
+                .filter(item -> apartment.id.equals(item.apartmentId))
+                .findFirst().orElse(null);
+        boolean tenantRelation = relation != null && "TENANT".equals(relation.relationshipType);
+        boolean isLiving = "ACTIVE".equals(resident.status) && (inHousehold || tenantRelation);
+        view.put("relationType", relation == null ? null : relation.relationshipType);
+        view.put("isHead", isHead);
+        view.put("isLiving", isLiving);
+        return view;
     }
 
     private Set<Long> apartmentIds(Resident resident) {

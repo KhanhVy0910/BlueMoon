@@ -271,9 +271,9 @@ function BlockAContent({
                 width={width}
                 depth={depth}
                 podiumHeight={podiumH}
-                stoneColor="#7F8B8E"
-                canopyColor="#163642"
-                accentColor="#F46B35"
+                stoneColor="#3F5D4D"
+                canopyColor="#3F3758"
+                accentColor="#3F3758"
                 highlighted={highlighted}
                 introStateRef={introStateRef}
             />
@@ -286,10 +286,10 @@ function BlockAContent({
             >
                 <boxGeometry args={[geometryData.coreW, height - shaftStart, geometryData.coreD]} />
                 <meshStandardMaterial
-                    color={highlighted ? '#226573' : color}
+                    color={highlighted ? '#3F3758' : color}
                     roughness={0.5}
                     metalness={0.25}
-                    emissive="#0D3A47"
+                    emissive="#3F3758"
                     emissiveIntensity={highlighted ? 0.55 : 0.12}
                 />
             </mesh>
@@ -297,7 +297,7 @@ function BlockAContent({
             {/* Horizontal Slab Bands */}
             <InstancedBoxes
                 items={geometryData.slabs}
-                color={highlighted ? '#87A5AC' : '#6A8188'}
+                color={highlighted ? '#9D96B3' : '#554C6E'}
                 roughness={0.55}
                 metalness={0.25}
                 castShadow
@@ -307,10 +307,10 @@ function BlockAContent({
             {/* Vertical Architectural Fins */}
             <InstancedBoxes
                 items={geometryData.fins}
-                color={highlighted ? '#3A8B9A' : '#1E4C5A'}
+                color={highlighted ? '#554C6E' : '#3F3758'}
                 roughness={0.42}
                 metalness={0.45}
-                emissive="#0F3A47"
+                emissive="#3F3758"
                 emissiveIntensity={highlighted ? 0.4 : 0.08}
                 castShadow
             />
@@ -318,7 +318,7 @@ function BlockAContent({
             {/* Mullions & Rooftop Louvers */}
             <InstancedBoxes
                 items={geometryData.mullions}
-                color="#0E242E"
+                color="#2B2A3A"
                 roughness={0.32}
                 metalness={0.75}
             />
@@ -330,12 +330,13 @@ function BlockAContent({
                 unlit
                 ambientLife={ambientLife}
                 introStateRef={introStateRef}
+                forceLit={highlighted}
             />
 
             {/* Reflective Tinted Architectural Glass */}
             <InstancedBoxes
                 items={geometryData.glassPanes}
-                color="#5CA4B3"
+                color="#554C6E"
                 glass
                 opacity={0.44}
                 roughness={0.1}
@@ -345,7 +346,7 @@ function BlockAContent({
             {/* Projecting Balconies & Railings */}
             <InstancedBoxes
                 items={geometryData.balconySlabs}
-                color="#7D9196"
+                color="#3F5D4D"
                 roughness={0.52}
                 metalness={0.25}
                 castShadow
@@ -353,7 +354,7 @@ function BlockAContent({
             />
             <InstancedBoxes
                 items={geometryData.balconyGlass}
-                color="#9BD3DC"
+                color="#9D96B3"
                 glass
                 opacity={0.42}
                 roughness={0.08}
@@ -361,7 +362,7 @@ function BlockAContent({
             />
             <InstancedBoxes
                 items={geometryData.handrails}
-                color="#142C36"
+                color="#2B2A3A"
                 roughness={0.3}
                 metalness={0.8}
             />
@@ -369,19 +370,19 @@ function BlockAContent({
             {/* Rooftop Parapet & Mechanical Penthouse */}
             <mesh position={[0, height + 0.05, 0]} castShadow receiveShadow>
                 <boxGeometry args={[width + 0.12, 0.1, depth + 0.12]} />
-                <meshStandardMaterial color="#1D4754" roughness={0.45} metalness={0.35} />
+                <meshStandardMaterial color="#3F3758" roughness={0.45} metalness={0.35} />
             </mesh>
             <mesh position={[0, height + 0.09, 0]}>
                 <boxGeometry args={[width + 0.14, 0.018, depth + 0.14]} />
-                <meshBasicMaterial color="#F46B35" />
+                <meshBasicMaterial color="#3F3758" />
             </mesh>
             <mesh position={[0, height + 0.28, 0]} castShadow>
                 <boxGeometry args={[width * 0.56, 0.36, depth * 0.58]} />
-                <meshStandardMaterial color="#163945" roughness={0.5} metalness={0.4} />
+                <meshStandardMaterial color="#3F3758" roughness={0.5} metalness={0.4} />
             </mesh>
             <mesh position={[0, height + 0.52, 0]}>
                 <sphereGeometry args={[0.06, 12, 12]} />
-                <meshBasicMaterial color="#F46B35" />
+                <meshBasicMaterial color="#3F3758" />
             </mesh>
         </>
     )

@@ -118,6 +118,10 @@ export function UsersPage() {
 
   const submitApprove = async () => {
     if (!approveTarget) return
+    if (!selectedResidentId) {
+      message.error('Chọn hồ sơ cư dân trước khi duyệt tài khoản')
+      return
+    }
     try {
       setApproving(true)
       await api.patch(`/users/${approveTarget.id}/approve`, {
@@ -192,7 +196,7 @@ export function UsersPage() {
       }
       return <Tag color="blue">Khớp hồ sơ ({m.residentCode})</Tag>
     }
-    return <span style={{ color: '#9AA1AE' }}>—</span>
+    return <span style={{ color: '#24B47E' }}>—</span>
   }
 
   return (
@@ -220,7 +224,7 @@ export function UsersPage() {
                 label: (
                   <Space size={6}>
                     <span>Chờ duyệt</span>
-                    <Badge count={pendingCount} size="small" color={pendingCount > 0 ? '#fa8c16' : '#d9d9d9'} />
+                    <Badge count={pendingCount} size="small" color={pendingCount > 0 ? '#4F2AE8' : '#A0A3B1'} />
                   </Space>
                 ),
               },
@@ -240,7 +244,7 @@ export function UsersPage() {
                 <div>
                   <div>{record.fullName}</div>
                   {record.approvalStatus === 'PENDING' && (record.requestedApartmentCode || record.requestedIdNumber) ? (
-                    <div style={{ fontSize: 12, color: '#6b7280' }}>
+                    <div style={{ fontSize: 12, color: '#777B8B' }}>
                       {[
                         record.requestedApartmentCode ? `Căn hộ: ${record.requestedApartmentCode}` : null,
                         record.requestedIdNumber ? `CCCD: ${record.requestedIdNumber}` : null,
@@ -318,6 +322,7 @@ export function UsersPage() {
         onOk={submitApprove}
         confirmLoading={approving}
         okText="Xác nhận duyệt"
+        okButtonProps={{ disabled: !selectedResidentId }}
         cancelText="Hủy"
         width={580}
       >
@@ -343,7 +348,7 @@ export function UsersPage() {
                       CCCD: {approveTarget.matchedResident.idNumber || '—'} · SĐT: {approveTarget.matchedResident.phone || '—'} · Email: {approveTarget.matchedResident.email || '—'}
                     </div>
                     {approveTarget.matchedResident.warnings.length > 0 ? (
-                      <ul style={{ margin: '6px 0 0 18px', padding: 0, color: '#cf1322' }}>
+                      <ul style={{ margin: '6px 0 0 18px', padding: 0, color: '#4F2AE8' }}>
                         {approveTarget.matchedResident.warnings.map((w, idx) => (
                           <li key={idx}>{w}</li>
                         ))}
@@ -357,14 +362,13 @@ export function UsersPage() {
                 type="info"
                 showIcon
                 title="Chưa tìm thấy hồ sơ cư dân khớp tự động theo CCCD, SĐT hoặc Email."
-                description="Bạn có thể chọn thủ công hồ sơ cư dân chưa có tài khoản ở ô bên dưới, hoặc để trống nếu muốn duyệt trước và liên kết sau."
+                description="Phải chọn hồ sơ cư dân chưa có tài khoản ở ô bên dưới trước khi duyệt."
               />
             )}
 
             <div>
-              <div style={{ marginBottom: 6, fontWeight: 500 }}>Liên kết với hồ sơ cư dân (tùy chọn)</div>
+              <div style={{ marginBottom: 6, fontWeight: 500 }}>Liên kết với hồ sơ cư dân (bắt buộc)</div>
               <Select
-                allowClear
                 showSearch
                 optionFilterProp="label"
                 placeholder="Chọn hồ sơ cư dân chưa có tài khoản..."

@@ -1,11 +1,14 @@
 import { App as AntApp, Button, Tag } from 'antd'
 import { EntityPage } from '../../components/EntityPage'
+import { useAuth } from '../../context/AuthContext'
 import { api, errorMessage } from '../../lib/api'
 import { calculationMethodLabels, dataSourceLabels, feeCategoryLabels, money } from '../../lib/format'
 import type { FeeType } from '../../types'
 
 export function FeeTypesPage() {
   const { message } = AntApp.useApp()
+  const { user } = useAuth()
+  const canManage = user?.role === 'ADMIN' || user?.role === 'ACCOUNTANT'
 
   const toggle = async (record: FeeType, reload: () => void) => {
     try {
@@ -20,10 +23,12 @@ export function FeeTypesPage() {
   return (
     <EntityPage<FeeType>
       title="Danh mục phí"
-      subtitle="Cấu hình cách tính và nguồn dữ liệu cho từng loại phí"
+      subtitle="Cấu hình cách tính và nguồn dữ liệu cho từng loại phí. Thay đổi chỉ áp dụng cho hóa đơn tạo mới; hóa đơn đã phát hành giữ nguyên."
       listUrl="/fee-types"
-      createUrl="/fee-types"
-      updateUrl={(id) => `/fee-types/${id}`}
+      createUrl={canManage ? '/fee-types' : undefined}
+      updateUrl={canManage ? (id) => `/fee-types/${id}` : undefined}
+      canCreate={canManage}
+      canEdit={canManage}
       fields={[
         { name: 'code', label: 'Mã phí', required: true },
         { name: 'name', label: 'Tên phí', required: true },
@@ -65,11 +70,11 @@ export function FeeTypesPage() {
         { title: 'Đơn giá', dataIndex: 'defaultUnitPrice', key: 'defaultUnitPrice', render: (v: number) => (v == null ? '—' : money(v)) },
         { title: 'Đang áp dụng', dataIndex: 'isActive', key: 'isActive', render: (v: boolean) => <Tag color={v ? 'success' : 'default'}>{v ? 'Có' : 'Không'}</Tag> },
       ]}
-      extraActions={(record, reload) => (
+      extraActions={canManage ? (record, reload) => (
         <Button size="small" type="link" onClick={() => toggle(record, reload)}>
           {record.isActive ? 'Tắt' : 'Bật'}
         </Button>
-      )}
+      ) : undefined}
     />
   )
 }
