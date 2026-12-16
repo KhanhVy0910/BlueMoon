@@ -11,6 +11,7 @@ import {
 import { useLocation } from 'react-router-dom'
 import { useAuth } from './AuthContext'
 import { api, errorMessage } from '../lib/api'
+import { getCurrentLang } from '../lib/i18n'
 import {
   buildStaticTabContext,
   collectLivePageContext,
@@ -316,6 +317,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             messages: nextHistory.slice(-12).map((m) => ({ role: m.role, content: m.content })),
             pageContext: freshContext,
             additionalContexts: extraContexts,
+            lang: getCurrentLang(),
           },
           { timeout: 60000 },
         )

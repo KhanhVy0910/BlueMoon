@@ -1,6 +1,8 @@
 import { ArrowRightOutlined, CompassOutlined, InfoCircleOutlined, MoonOutlined, SunFilled } from '@ant-design/icons'
 import { GraphicsSettingsControl } from './GraphicsSettingsControl'
 import { BrandLogoIcon } from '../BrandIcons'
+import { LanguageToggle } from '../LanguageToggle'
+import { useLanguage } from '../../lib/i18n'
 
 export function WelcomeOverlay({
     loading,
@@ -19,6 +21,7 @@ export function WelcomeOverlay({
     onAboutUs: () => void
     onReplayIntro: () => void
 }) {
+    const { t } = useLanguage()
     return (
         <div className="bm-welcome-layer">
             {/* Soft left & right atmospheric edge feathering */}
@@ -43,6 +46,7 @@ export function WelcomeOverlay({
                 </div>
 
                 <nav className="bm-welcome-topbar-nav" aria-label="Điều hướng màn hình chào">
+                    <LanguageToggle />
                     <GraphicsSettingsControl variant="toggle" />
                     <button
                         type="button"
@@ -117,11 +121,13 @@ export function WelcomeOverlay({
                     </div>
                 </div>
 
-                <div className="bm-welcome-info" aria-label="Thông tin chung cư Blue Moon">
-                    <h2>Vận hành thông minh, cư dân hài lòng</h2>
+                <div className="bm-welcome-info" aria-label={t('Thông tin chung cư Blue Moon', 'Blue Moon Condominium Info')}>
+                    <h2>{t('Vận hành thông minh, cư dân hài lòng', 'Smart operations, happy residents')}</h2>
                     <p>
-                        Blue Moon tập trung quản lý căn hộ, cư dân, hóa đơn, phản ánh và vận hành tòa nhà trong một
-                        hệ thống thống nhất — minh bạch, nhanh chóng và an toàn.
+                        {t(
+                            'Blue Moon tập trung quản lý căn hộ, cư dân, hóa đơn, phản ánh và vận hành tòa nhà trong một hệ thống thống nhất — minh bạch, nhanh chóng và an toàn.',
+                            'Blue Moon unifies apartments, residents, invoices, maintenance requests, and building operations in one transparent, fast, and secure platform.',
+                        )}
                     </p>
                     <div className="bm-welcome-stats">
                         <div>

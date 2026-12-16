@@ -20,7 +20,8 @@ public class AssistantController {
     public record ChatRequest(
             List<AssistantService.ChatMessage> messages,
             AssistantService.PageContext pageContext,
-            List<AssistantService.PageContext> additionalContexts
+            List<AssistantService.PageContext> additionalContexts,
+            String lang
     ) {
     }
 
@@ -40,7 +41,8 @@ public class AssistantController {
                 user,
                 request != null ? request.messages() : List.of(),
                 request != null ? request.pageContext() : null,
-                request != null ? request.additionalContexts() : List.of()
+                request != null ? request.additionalContexts() : List.of(),
+                request != null ? request.lang() : "vi"
         );
         return Common.map(
                 "reply", result.reply(),

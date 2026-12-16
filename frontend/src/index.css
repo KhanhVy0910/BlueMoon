@@ -9449,3 +9449,52 @@ html[data-bm-lights='off'] .bm-splash-bar-fill {
   from { width: 0%; }
   to { width: 100%; }
 }
+
+
+/* ===== VI / EN Language Switcher ===== */
+.bm-lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--bm-border);
+  background: var(--bm-surface);
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition: border-color 0.15s ease;
+}
+
+.bm-lang-toggle:hover {
+  border-color: #FF5C34;
+}
+
+.bm-lang-toggle span {
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--bm-muted);
+  line-height: 1.2;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.bm-lang-toggle span.is-active {
+  background: #351E28;
+  color: #E9F056;
+}
+
+html[data-bm-lights='off'] .bm-lang-toggle {
+  background: #351E28;
+  border-color: #523240;
+}
+
+html[data-bm-lights='off'] .bm-lang-toggle span {
+  color: #AEB8A0;
+}
+
+html[data-bm-lights='off'] .bm-lang-toggle span.is-active {
+  background: #FF5C34;
+  color: #FFFFFF;
+}

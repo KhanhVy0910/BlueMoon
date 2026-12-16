@@ -76,14 +76,15 @@ public class AssistantService {
     public record ChatResult(String reply, String model, boolean configured) {
     }
 
-    public ChatResult chat(AuthUser user, List<ChatMessage> history, PageContext pageContext, List<PageContext> additionalContexts) {
+    public ChatResult chat(AuthUser user, List<ChatMessage> history, PageContext pageContext, List<PageContext> additionalContexts, String lang) {
+        boolean isEn = "en".equalsIgnoreCase(lang);
         List<ChatMessage> safeHistory = history == null ? List.of() : history.stream()
                 .filter(m -> m != null && m.content() != null && !m.content().isBlank())
                 .filter(m -> "user".equals(m.role()) || "assistant".equals(m.role()))
                 .toList();
 
         if (safeHistory.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Vui lòng nhập nội dung câu hỏi.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, isEn ? "Please enter a question." : "Vui lòng nhập nội dung câu hỏi.");
         }
 
         List<PageContext> safeExtra = additionalContexts == null ? List.of() : additionalContexts.stream()
@@ -100,7 +101,7 @@ public class AssistantService {
                 : safeHistory;
 
         List<Map<String, String>> openAiMessages = new ArrayList<>();
-        openAiMessages.add(Map.of("role", "system", "content", buildSystemPrompt(user, pageContext, safeExtra)));
+        openAiMessages.add(Map.of("role", "system", "content", buildSystemPrompt(user, pageContext, safeExtra, isEn)));
         for (ChatMessage msg : trimmedHistory) {
             openAiMessages.add(Map.of(
                     "role", msg.role(),
@@ -157,9 +158,20 @@ public class AssistantService {
         }
     }
 
-    private String buildSystemPrompt(AuthUser user, PageContext ctx, List<PageContext> extraContexts) {
+    private String buildSystemPrompt(AuthUser user, PageContext ctx, List<PageContext> extraContexts, boolean isEn) {
         StringBuilder sb = new StringBuilder();
-        sb.append("""
+        sb.append(isEn ? """
+                You are Blue Moon AI — the official virtual assistant for the Blue Moon Apartment Management System.
+                Help users understand features, buttons, workflows, and the live data currently displayed on screen.
+
+                RESPONSE RULES:
+                - Always respond in clear, friendly, concise English using bullet points where helpful.
+                - Only guide features available to the user's current role. Never invent non-existent buttons or pages.
+                - When directing users to another page/tab, include an internal Markdown link with the exact route, e.g. [Invoices](/admin/finance/invoices) or [Requests](/resident/maintenance).
+                - If the user attached multiple tabs via @mention or is viewing a tab, synthesize information across all tracked tabs accurately.
+
+                USER INFO:
+                """ : """
                 Bạn là Blue Moon AI — trợ lý ảo chính thức của hệ thống quản lý chung cư Blue Moon.
                 Nhiệm vụ của bạn là hướng dẫn người dùng sử dụng trang web, giải thích chức năng, từng nút bấm, quy trình nghiệp vụ và thông tin đang hiển thị trên màn hình.
 

@@ -22,6 +22,7 @@ import {
 import { OnboardingTour } from '../components/OnboardingTour'
 import { AssistantWidget } from '../components/AssistantWidget'
 import { BrandLogoIcon } from '../components/BrandIcons'
+import { LanguageToggle } from '../components/LanguageToggle'
 import type { Announcement } from '../types'
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -480,6 +481,7 @@ export function AdminLayout() {
             <div className="bm-breadcrumb-path">Blue Moon / {title}</div>
           </div>
           <div className="bm-header-actions">
+            <LanguageToggle />
             <Dropdown
               open={notificationsOpen}
               onOpenChange={setNotificationsOpen}

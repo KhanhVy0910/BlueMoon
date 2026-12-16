@@ -12,6 +12,7 @@ import {
 import { AiSparkIcon } from './BrandIcons'
 import { useAuth } from '../context/AuthContext'
 import { useAssistant } from '../context/AssistantContext'
+import { useLanguage } from '../lib/i18n'
 import {
   getAccessibleTabs,
   getSuggestedPrompts,
@@ -118,6 +119,7 @@ export function AssistantChatBody({
   showContextBar?: boolean
 }) {
   const { user } = useAuth()
+  const { t, isEn } = useLanguage()
   const navigate = useNavigate()
   const {
     messages,
@@ -234,8 +236,10 @@ export function AssistantChatBody({
   }
 
   const placeholder = showContextBar
-    ? `Hỏi về "${activeContext.pageTitle}" hoặc gõ @ để thêm tab...`
-    : 'Nhắn tin cho Blue Moon AI (gõ @ để đính kèm nhiều tab)...'
+    ? isEn
+      ? `Ask about "${activeContext.pageTitle}" or type @ to add tabs...`
+      : `Hỏi về "${activeContext.pageTitle}" hoặc gõ @ để thêm tab...`
+    : t('Nhắn tin cho Blue Moon AI (gõ @ để đính kèm nhiều tab)...', 'Message Blue Moon AI (type @ to attach tabs)...')
 
   return (
     <div className={`bm-ai-body${compact ? ' is-compact' : ' is-fullpage'}`}>
@@ -270,13 +274,28 @@ export function AssistantChatBody({
                 <AiSparkIcon size={26} />
               </div>
               <div className="bm-ai-empty-title">
-                {compact ? `Xin chào, ${user?.fullName || 'bạn'}!` : 'Tôi có thể giúp gì cho bạn hôm nay?'}
+                {compact
+                  ? isEn
+                    ? `Hello, ${user?.fullName || 'there'}!`
+                    : `Xin chào, ${user?.fullName || 'bạn'}!`
+                  : t('Tôi có thể giúp gì cho bạn hôm nay?', 'How can I help you today?')}
               </div>
               <div className="bm-ai-empty-sub">
                 {showContextBar ? (
+                  isEn ? (
+                    <>
+                      I&apos;m <strong>Blue Moon AI</strong> — tracking the{' '}
+                      <strong>{activeContext.pageTitle}</strong> tab. Type <code>@</code> to attach multiple tabs at once.
+                    </>
+                  ) : (
+                    <>
+                      Mình là <strong>Blue Moon AI</strong> — đang theo dõi tab{' '}
+                      <strong>{activeContext.pageTitle}</strong>. Gõ <code>@</code> để thêm nhiều tab khác cùng lúc.
+                    </>
+                  )
+                ) : isEn ? (
                   <>
-                    Mình là <strong>Blue Moon AI</strong> — đang theo dõi tab{' '}
-                    <strong>{activeContext.pageTitle}</strong>. Gõ <code>@</code> để thêm nhiều tab khác cùng lúc.
+                    Ask anything about the Blue Moon platform. Type <code>@</code> to attach multiple tabs at once.
                   </>
                 ) : (
                   <>

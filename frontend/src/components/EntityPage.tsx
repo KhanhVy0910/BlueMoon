@@ -23,6 +23,7 @@ interface EntityPageProps<T extends { id: number }> {
   deleteUrl?: (id: number) => string
   initialValues?: (record: T) => Record<string, unknown>
   toolbar?: ReactNode
+  filterItem?: (record: T) => boolean
   extraActions?: (record: T, reload: () => void) => ReactNode
   detailTitle?: (record: T) => string
   detailExtra?: (record: T, reload: () => void, close: () => void) => ReactNode
@@ -84,6 +85,7 @@ export function EntityPage<T extends { id: number }>({
   deleteUrl,
   initialValues,
   toolbar,
+  filterItem,
   extraActions,
   detailTitle,
   detailExtra,
@@ -209,7 +211,7 @@ export function EntityPage<T extends { id: number }>({
       <Panel noPadding>
         <DataTable<T>
           columns={mergedColumns}
-          data={data ?? []}
+          data={filterItem ? (data ?? []).filter(filterItem) : (data ?? [])}
           loading={loading}
           pagination={{ pageSize: 10 }}
           onRow={(record) => ({

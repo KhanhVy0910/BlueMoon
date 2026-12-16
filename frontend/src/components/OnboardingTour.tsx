@@ -11,6 +11,7 @@ import {
 } from '@ant-design/icons'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
+import { useLanguage } from '../lib/i18n'
 import {
   findTabTour,
   residentGlobalSteps,
@@ -113,6 +114,7 @@ type TourMode = 'global' | 'tab'
 
 export function OnboardingTour() {
   const { user, setUser } = useAuth()
+  const { t } = useLanguage()
   const { message } = AntApp.useApp()
   const location = useLocation()
 
@@ -526,12 +528,22 @@ export function OnboardingTour() {
         width={520}
       >
         <div className="bm-onboarding-welcome">
-          <p className="bm-onboarding-lead">Đây là lần đầu bạn đăng nhập vào hệ thống quản lý chung cư.</p>
-          <p>Chúng tôi sẽ hướng dẫn tổng quan giao diện, đồng thời khi bạn mở từng tab lần đầu cũng sẽ có hướng dẫn chi tiết từng nút bấm.</p>
+          <p className="bm-onboarding-lead">
+            {t(
+              'Đây là lần đầu bạn đăng nhập vào hệ thống quản lý chung cư.',
+              'This is your first time signing in to the Blue Moon apartment management system.',
+            )}
+          </p>
+          <p>
+            {t(
+              'Chúng tôi sẽ hướng dẫn tổng quan giao diện, đồng thời khi bạn mở từng tab lần đầu cũng sẽ có hướng dẫn chi tiết từng nút bấm.',
+              'We will walk you through the main layout, and each tab will also show a detailed button-by-button guide the first time you open it.',
+            )}
+          </p>
           <ul>
-            <li>Di chuyển giữa các phân hệ bằng menu bên trái.</li>
-            <li>Mỗi tab khi truy cập lần đầu sẽ tự động hiển thị hướng dẫn sử dụng chi tiết.</li>
-            <li>Xem lại hoặc đặt lại hướng dẫn bất cứ lúc nào qua nút dấu hỏi (?) ở góc dưới bên phải.</li>
+            <li>{t('Di chuyển giữa các phân hệ bằng menu bên trái.', 'Navigate between modules using the left sidebar menu.')}</li>
+            <li>{t('Mỗi tab khi truy cập lần đầu sẽ tự động hiển thị hướng dẫn sử dụng chi tiết.', 'Each tab automatically shows a detailed guide on your first visit.')}</li>
+            <li>{t('Xem lại hoặc đặt lại hướng dẫn bất cứ lúc nào qua nút dấu hỏi (?) ở góc dưới bên phải.', 'Replay or reset guides anytime via the (?) help button at the bottom-right.')}</li>
           </ul>
         </div>
       </Modal>
@@ -589,36 +601,36 @@ export function OnboardingTour() {
         </div>
       ) : null}
 
-      <Modal open={docsOpen} title="Tài liệu hướng dẫn" footer={null} onCancel={() => setDocsOpen(false)} width={560}>
+      <Modal open={docsOpen} title={t('Tài liệu hướng dẫn', 'User Guide')} footer={null} onCancel={() => setDocsOpen(false)} width={560}>
         <div className="bm-onboarding-doc">
           {isResident ? (
             <>
-              <div className="bm-onboarding-doc-title">Hóa đơn và thanh toán</div>
+              <div className="bm-onboarding-doc-title">{t('Hóa đơn và thanh toán', 'Invoices & Payments')}</div>
               <ul>
-                <li>Mở mục Hóa đơn để xem chi tiết từng kỳ và bấm Chi tiết để kiểm tra từng khoản phí.</li>
-                <li>Theo dõi công nợ và lịch sử giao dịch tại mục Thanh toán.</li>
+                <li>{t('Mở mục Hóa đơn để xem chi tiết từng kỳ và bấm Chi tiết để kiểm tra từng khoản phí.', 'Open Invoices to view each billing period and click Details for itemized fees.')}</li>
+                <li>{t('Theo dõi công nợ và lịch sử giao dịch tại mục Thanh toán.', 'Track balances and transaction history in Payments.')}</li>
               </ul>
-              <div className="bm-onboarding-doc-title">Dịch vụ cư dân</div>
+              <div className="bm-onboarding-doc-title">{t('Dịch vụ cư dân', 'Resident Services')}</div>
               <ul>
-                <li>Gửi yêu cầu bảo trì tại mục Phản ánh bằng nút Gửi yêu cầu.</li>
-                <li>Đăng ký xe mới tại mục Phương tiện và xin cấp thẻ gửi xe tại mục Thẻ của tôi.</li>
-                <li>Đọc thông báo mới và bấm Đánh dấu đã đọc ngay trong trang Thông báo.</li>
+                <li>{t('Gửi yêu cầu bảo trì tại mục Phản ánh bằng nút Gửi yêu cầu.', 'Submit maintenance requests in Requests using Submit Request.')}</li>
+                <li>{t('Đăng ký xe mới tại mục Phương tiện và xin cấp thẻ gửi xe tại mục Thẻ của tôi.', 'Register vehicles in Vehicles and request parking cards in My Cards.')}</li>
+                <li>{t('Đọc thông báo mới và bấm Đánh dấu đã đọc ngay trong trang Thông báo.', 'Read announcements and click Mark as Read directly in Announcements.')}</li>
               </ul>
             </>
           ) : (
             <>
-              <div className="bm-onboarding-doc-title">Quy trình tài chính</div>
+              <div className="bm-onboarding-doc-title">{t('Quy trình tài chính', 'Finance Workflow')}</div>
               <ul>
-                <li>Thiết lập Danh mục phí, Kỳ thanh toán, Công tơ và duyệt Chỉ số điện nước.</li>
-                <li>Tạo hóa đơn theo kỳ, kiểm tra bản nháp rồi Phát hành.</li>
-                <li>Ghi nhận thanh toán, phân bổ cho một hoặc nhiều hóa đơn và Xác nhận.</li>
-                <li>Theo dõi công nợ, chạy Đối soát và xuất báo cáo CSV tại mục Công nợ / Báo cáo.</li>
+                <li>{t('Thiết lập Danh mục phí, Kỳ thanh toán, Công tơ và duyệt Chỉ số điện nước.', 'Set up Fee Types, Billing Periods, Meters, and approve Meter Readings.')}</li>
+                <li>{t('Tạo hóa đơn theo kỳ, kiểm tra bản nháp rồi Phát hành.', 'Generate periodic invoices, review drafts, then Publish.')}</li>
+                <li>{t('Ghi nhận thanh toán, phân bổ cho một hoặc nhiều hóa đơn và Xác nhận.', 'Record payments, allocate to one or more invoices, and Confirm.')}</li>
+                <li>{t('Theo dõi công nợ, chạy Đối soát và xuất báo cáo CSV tại mục Công nợ / Báo cáo.', 'Track debts, run Reconciliation, and export CSV reports in Debts / Reports.')}</li>
               </ul>
-              <div className="bm-onboarding-doc-title">Mẹo sử dụng</div>
+              <div className="bm-onboarding-doc-title">{t('Mẹo sử dụng', 'Usage Tips')}</div>
               <ul>
-                <li>Dùng bộ lọc tòa nhà, tầng, căn hộ trong từng trang để thu hẹp dữ liệu.</li>
-                <li>Bấm vào mỗi dòng trong bảng để mở ngăn chi tiết và thao tác nhanh.</li>
-                <li>Bấm nút dấu hỏi (?) ở góc dưới bên phải để xem lại hướng dẫn của từng tab bất cứ lúc nào.</li>
+                <li>{t('Dùng bộ lọc tòa nhà, tầng, căn hộ trong từng trang để thu hẹp dữ liệu.', 'Use the building, floor, and apartment filter on each page to narrow data.')}</li>
+                <li>{t('Bấm vào mỗi dòng trong bảng để mở ngăn chi tiết và thao tác nhanh.', 'Click any table row to open the detail drawer for quick actions.')}</li>
+                <li>{t('Bấm nút dấu hỏi (?) ở góc dưới bên phải để xem lại hướng dẫn của từng tab bất cứ lúc nào.', 'Click the (?) help button at the bottom-right to replay any tab guide anytime.')}</li>
               </ul>
             </>
           )}

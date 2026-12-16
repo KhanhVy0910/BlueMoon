@@ -35,6 +35,7 @@ import {
 import { OnboardingTour } from '../components/OnboardingTour'
 import { AssistantWidget } from '../components/AssistantWidget'
 import { BrandLogoIcon } from '../components/BrandIcons'
+import { LanguageToggle } from '../components/LanguageToggle'
 import type { Announcement, ResidentHome, UserNotification } from '../types'
 
 const navSections = [
@@ -546,6 +547,7 @@ export function ResidentLayout() {
             </div>
 
             <div className="bm-header-actions">
+              <LanguageToggle />
               <Tooltip title={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}>
                 <button
                   type="button"
