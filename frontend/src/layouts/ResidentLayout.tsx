@@ -33,6 +33,7 @@ import {
   TRANSITION_EASING,
 } from '../components/ResidentRouteTransition'
 import { OnboardingTour } from '../components/OnboardingTour'
+import { AssistantWidget } from '../components/AssistantWidget'
 import type { Announcement, ResidentHome, UserNotification } from '../types'
 
 const navSections = [
@@ -703,6 +704,7 @@ export function ResidentLayout() {
       </Drawer>
 
       <OnboardingTour />
+      <AssistantWidget />
     </div>
   )
 }

@@ -20,6 +20,7 @@ import {
   SIDEBAR_TRANSITION_MS,
 } from '../components/AdminRouteTransition'
 import { OnboardingTour } from '../components/OnboardingTour'
+import { AssistantWidget } from '../components/AssistantWidget'
 import type { Announcement } from '../types'
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -531,6 +532,7 @@ export function AdminLayout() {
       </Modal>
 
       <OnboardingTour />
+      <AssistantWidget />
     </div>
   )
 }

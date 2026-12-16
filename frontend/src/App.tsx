@@ -15,6 +15,7 @@ import { RegisterPage } from './pages/RegisterPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { AssistantProvider } from './context/AssistantContext'
 import { DashboardPage } from './pages/admin/DashboardPage'
 import { PropertyBuildingsPage } from './pages/admin/PropertyBuildingsPage'
 import { PropertyFloorsPage } from './pages/admin/PropertyFloorsPage'
@@ -118,7 +119,7 @@ export default function App() {
   }, [])
 
   return (
-    <>
+    <AssistantProvider>
       <RouteProgressBar />
       <Routes>
       <Route element={<EntrySceneLayout />}>
@@ -207,6 +208,6 @@ export default function App() {
 
       <Route path="*" element={<NotFound />} />
       </Routes>
-    </>
+    </AssistantProvider>
   )
 }
