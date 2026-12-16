@@ -4,6 +4,7 @@ import { GraphicsSettingsControl } from './GraphicsSettingsControl'
 export function WelcomeOverlay({
     loading,
     lightsOn,
+    overview,
     onToggleLights,
     onGetStarted,
     onAboutUs,
@@ -11,6 +12,7 @@ export function WelcomeOverlay({
 }: {
     loading: boolean
     lightsOn: boolean
+    overview?: { buildingCount: number; apartmentCount: number } | null
     onToggleLights: () => void
     onGetStarted: () => void
     onAboutUs: () => void
@@ -122,11 +124,11 @@ export function WelcomeOverlay({
                     </p>
                     <div className="bm-welcome-stats">
                         <div>
-                            <strong>360</strong>
+                            <strong>{overview ? overview.apartmentCount.toLocaleString('vi-VN') : '—'}</strong>
                             <span>Căn hộ được quản lý</span>
                         </div>
                         <div>
-                            <strong>3</strong>
+                            <strong>{overview ? overview.buildingCount.toLocaleString('vi-VN') : '—'}</strong>
                             <span>Tòa nhà vận hành</span>
                         </div>
                         <div>

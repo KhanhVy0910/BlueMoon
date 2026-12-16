@@ -291,7 +291,7 @@ export function ResidentLayout() {
         style={{
           padding: '12px 14px',
           borderBottom: '1px solid var(--bm-border)',
-          fontWeight: 650,
+          fontWeight: 600,
           fontSize: 12,
         }}
       >
@@ -299,27 +299,27 @@ export function ResidentLayout() {
       </div>
       {personalNotifications?.length ? (
         <>
-          <div style={{ padding: '8px 14px 4px', fontSize: 9.5, fontWeight: 700, color: '#24B47E', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+          <div style={{ padding: '8px 14px 4px', fontSize: 9.5, fontWeight: 700, color: '#35B98B', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
             Thông báo cá nhân
           </div>
           {personalNotifications.slice(0, 5).map((item) => (
             <div
               key={`n-${item.id}`}
               className="bm-notification-item"
-              style={{ padding: '10px 14px', cursor: 'pointer', background: item.readAt ? undefined : 'rgba(79, 42, 232, 0.08)' }}
+              style={{ padding: '10px 14px', cursor: 'pointer', background: item.readAt ? undefined : 'rgba(49, 85, 217, 0.08)' }}
               onClick={() => void markPersonalRead(item)}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                 <div style={{ fontSize: 11.5, fontWeight: item.readAt ? 500 : 700 }}>{item.title}</div>
-                {!item.readAt ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4F2AE8', flexShrink: 0 }} /> : null}
+                {!item.readAt ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#3155D9', flexShrink: 0 }} /> : null}
               </div>
-              <div style={{ fontSize: 10.5, color: '#777B8B', marginTop: 2, lineHeight: 1.45 }}>{item.content}</div>
-              <div style={{ fontSize: 10, color: '#24B47E', marginTop: 2 }}>{dateTime(item.createdAt)}</div>
+              <div style={{ fontSize: 10.5, color: '#526078', marginTop: 2, lineHeight: 1.45 }}>{item.content}</div>
+              <div style={{ fontSize: 10, color: '#35B98B', marginTop: 2 }}>{dateTime(item.createdAt)}</div>
             </div>
           ))}
         </>
       ) : null}
-      <div style={{ padding: '8px 14px 4px', fontSize: 9.5, fontWeight: 700, color: '#24B47E', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+      <div style={{ padding: '8px 14px 4px', fontSize: 9.5, fontWeight: 700, color: '#35B98B', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
         Thông báo ban quản lý
       </div>
       {(announcements ?? []).slice(0, 5).map((item) => (
@@ -333,13 +333,13 @@ export function ResidentLayout() {
           }}
         >
           <div style={{ fontSize: 11.5, fontWeight: 600 }}>{item.title}</div>
-          <div style={{ fontSize: 10, color: '#24B47E', marginTop: 2 }}>
+          <div style={{ fontSize: 10, color: '#35B98B', marginTop: 2 }}>
             {dateTime(item.publishedAt)}
           </div>
         </div>
       ))}
       {!announcements?.length && !personalNotifications?.length ? (
-        <div style={{ padding: 24, textAlign: 'center', color: '#24B47E', fontSize: 11 }}>
+        <div style={{ padding: 24, textAlign: 'center', color: '#35B98B', fontSize: 11 }}>
           Chưa có thông báo
         </div>
       ) : null}
@@ -393,7 +393,7 @@ export function ResidentLayout() {
             ) : null}
             <span className="bm-nav-icon">
               {showUnread && collapsed ? (
-                <Badge dot color="#4F2AE8" offset={[1, 1]}>
+                <Badge dot color="#3155D9" offset={[1, 1]}>
                   {item.icon}
                 </Badge>
               ) : (
@@ -498,7 +498,7 @@ export function ResidentLayout() {
                     alignItems: 'center',
                     gap: 6,
                     fontSize: 12,
-                    fontWeight: 650,
+                    fontWeight: 600,
                   }}
                 >
                   <QuestionCircleOutlined /> Cần hỗ trợ?
@@ -551,7 +551,7 @@ export function ResidentLayout() {
                   onClick={toggleLights}
                   aria-label={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}
                 >
-                  {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#4F2AE8' }} />}
+                  {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#3155D9' }} />}
                 </button>
               </Tooltip>
 
@@ -568,7 +568,7 @@ export function ResidentLayout() {
                   aria-label="Thông báo"
                 >
                   <Badge count={unreadCount} size="small" offset={[-2, 2]}>
-                    <BellOutlined style={{ color: '#4F2AE8' }} />
+                    <BellOutlined style={{ color: '#3155D9' }} />
                   </Badge>
                 </button>
               </Dropdown>
@@ -587,7 +587,7 @@ export function ResidentLayout() {
                   <Avatar
                     size={34}
                     style={{
-                      background: 'linear-gradient(145deg,#4F2AE8,#4F2AE8)',
+                      background: '#3155D9',
                       fontSize: 12,
                       fontWeight: 700,
                     }}
@@ -604,7 +604,7 @@ export function ResidentLayout() {
                           : roleLabels.RESIDENT}
                     </div>
                   </div>
-                  <DownOutlined style={{ fontSize: 9, color: '#24B47E' }} />
+                  <DownOutlined style={{ fontSize: 9, color: '#35B98B' }} />
                 </div>
               </Dropdown>
             </div>

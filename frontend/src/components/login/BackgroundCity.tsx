@@ -137,7 +137,7 @@ function createDistantWindowTexture(
     const pattern = BACKGROUND_WINDOW_PATTERNS[patternIndex % LIGHT_PATTERN_COUNT]
 
     if (ctx) {
-        ctx.fillStyle = '#2B2A3A'
+        ctx.fillStyle = '#0B1426'
         ctx.fillRect(0, 0, 256, 512)
 
         const cols = 12
@@ -158,7 +158,7 @@ function createDistantWindowTexture(
                 } else if (code === 'D') {
                     ctx.fillStyle = 'rgba(91, 74, 158, 0.36)'
                 } else {
-                    ctx.fillStyle = 'rgba(201, 196, 216, 0.42)'
+                    ctx.fillStyle = 'rgba(169, 221, 242, 0.42)'
                 }
 
                 ctx.fillRect(
@@ -179,23 +179,23 @@ function createDistantWindowTexture(
 
 const CURATED_TOWERS: readonly TowerSpec[] = [
     // Left skyline cluster (well clear of Block A, open night-sky gaps)
-    { x: -23.5, z: -17.5, w: 3.1, h: 11.2, d: 2.8, color: '#2B2A3A', hasCrown: true, variant: 0 },
-    { x: -18.0, z: -21.0, w: 2.8, h: 13.4, d: 2.6, color: '#2B2A3A', hasCrown: true, variant: 1 },
-    { x: -14.2, z: -15.0, w: 2.4, h: 8.2, d: 2.2, color: '#2B2A3A', hasCrown: false, variant: 0 },
-    { x: -15.5, z: 3.2, w: 2.4, h: 5.2, d: 2.3, color: '#2B2A3A', hasCrown: false, variant: 1 },
-    { x: -16.8, z: -4.2, w: 2.2, h: 6.4, d: 2.1, color: '#2B2A3A', hasCrown: false, variant: 0 },
+    { x: -23.5, z: -17.5, w: 3.1, h: 11.2, d: 2.8, color: '#0B1426', hasCrown: true, variant: 0 },
+    { x: -18.0, z: -21.0, w: 2.8, h: 13.4, d: 2.6, color: '#0B1426', hasCrown: true, variant: 1 },
+    { x: -14.2, z: -15.0, w: 2.4, h: 8.2, d: 2.2, color: '#0B1426', hasCrown: false, variant: 0 },
+    { x: -15.5, z: 3.2, w: 2.4, h: 5.2, d: 2.3, color: '#0B1426', hasCrown: false, variant: 1 },
+    { x: -16.8, z: -4.2, w: 2.2, h: 6.4, d: 2.1, color: '#0B1426', hasCrown: false, variant: 0 },
 
     // Distant center-back horizon (pushed deep into fog so Blocks A-D stand out cleanly)
-    { x: -9.8, z: -24.0, w: 2.8, h: 10.6, d: 2.5, color: '#2B2A3A', hasCrown: true, variant: 1 },
-    { x: -4.2, z: -28.5, w: 2.6, h: 12.8, d: 2.4, color: '#2B2A3A', hasCrown: true, variant: 0 },
-    { x: 2.0, z: -26.5, w: 2.9, h: 11.5, d: 2.6, color: '#2B2A3A', hasCrown: true, variant: 1 },
-    { x: 8.2, z: -23.5, w: 2.5, h: 9.4, d: 2.3, color: '#2B2A3A', hasCrown: false, variant: 0 },
+    { x: -9.8, z: -24.0, w: 2.8, h: 10.6, d: 2.5, color: '#0B1426', hasCrown: true, variant: 1 },
+    { x: -4.2, z: -28.5, w: 2.6, h: 12.8, d: 2.4, color: '#0B1426', hasCrown: true, variant: 0 },
+    { x: 2.0, z: -26.5, w: 2.9, h: 11.5, d: 2.6, color: '#0B1426', hasCrown: true, variant: 1 },
+    { x: 8.2, z: -23.5, w: 2.5, h: 9.4, d: 2.3, color: '#0B1426', hasCrown: false, variant: 0 },
 
     // Right skyline cluster (framing right side without blocking camera corridor)
-    { x: 14.5, z: -14.5, w: 2.4, h: 7.8, d: 2.2, color: '#2B2A3A', hasCrown: false, variant: 1 },
-    { x: 18.8, z: -19.5, w: 3.0, h: 12.4, d: 2.7, color: '#2B2A3A', hasCrown: true, variant: 0 },
-    { x: 24.5, z: -16.5, w: 2.7, h: 9.8, d: 2.5, color: '#2B2A3A', hasCrown: true, variant: 1 },
-    { x: 15.8, z: -4.5, w: 2.2, h: 5.4, d: 2.1, color: '#2B2A3A', hasCrown: false, variant: 0 },
+    { x: 14.5, z: -14.5, w: 2.4, h: 7.8, d: 2.2, color: '#0B1426', hasCrown: false, variant: 1 },
+    { x: 18.8, z: -19.5, w: 3.0, h: 12.4, d: 2.7, color: '#0B1426', hasCrown: true, variant: 0 },
+    { x: 24.5, z: -16.5, w: 2.7, h: 9.8, d: 2.5, color: '#0B1426', hasCrown: true, variant: 1 },
+    { x: 15.8, z: -4.5, w: 2.2, h: 5.4, d: 2.1, color: '#0B1426', hasCrown: false, variant: 0 },
 ]
 
 export function BackgroundCity({
@@ -203,11 +203,13 @@ export function BackgroundCity({
     interactive = true,
     introStateRef,
     onCycleLights,
+    lightsOn = false,
 }: {
     lightPattern: number
     interactive?: boolean
     introStateRef?: RefObject<IntroVisualState>
     onCycleLights?: () => void
+    lightsOn?: boolean
 }) {
     const groupARef = useRef<THREE.InstancedMesh>(null)
     const groupBRef = useRef<THREE.InstancedMesh>(null)
@@ -222,8 +224,9 @@ export function BackgroundCity({
         const factor = introStateRef.current.backgroundFactor
         if (Math.abs(factor - lastFactorRef.current) < 0.002) return
         lastFactorRef.current = factor
-        if (matARef.current) matARef.current.emissiveIntensity = 0.32 * factor
-        if (matBRef.current) matBRef.current.emissiveIntensity = 0.32 * factor
+        const baseIntensity = lightsOn ? 0.02 : 0.32
+        if (matARef.current) matARef.current.emissiveIntensity = baseIntensity * factor
+        if (matBRef.current) matBRef.current.emissiveIntensity = baseIntensity * factor
     })
 
     const { texturesA, texturesB } = useMemo(() => {
@@ -279,7 +282,7 @@ export function BackgroundCity({
                 dummy.scale.set(t.w, t.h, t.d)
                 dummy.updateMatrix()
                 mesh.setMatrixAt(i, dummy.matrix)
-                color.set(t.color)
+                color.set(lightsOn ? '#FFFFFF' : t.color)
                 mesh.setColorAt(i, color)
             })
             mesh.instanceMatrix.needsUpdate = true
@@ -314,7 +317,7 @@ export function BackgroundCity({
         if (beaconRef.current) {
             beaconRef.current.instanceMatrix.needsUpdate = true
         }
-    }, [towersA, towersB, crownedTowers])
+    }, [towersA, towersB, crownedTowers, lightsOn])
 
     const activeIdx = lightPattern % LIGHT_PATTERN_COUNT
 
@@ -336,11 +339,15 @@ export function BackgroundCity({
                 <boxGeometry args={[1, 1, 1]} />
                 <meshStandardMaterial
                     ref={matARef}
+                    color={lightsOn ? '#AFC9E7' : '#FFFFFF'}
                     roughness={0.8}
                     metalness={0.2}
                     emissive="#FFFFFF"
                     emissiveMap={texturesA[activeIdx]}
-                    emissiveIntensity={introStateRef ? 0.32 * introStateRef.current.backgroundFactor : 0.32}
+                    emissiveIntensity={
+                        (lightsOn ? 0.02 : 0.32) *
+                        (introStateRef ? introStateRef.current.backgroundFactor : 1)
+                    }
                 />
             </instancedMesh>
 
@@ -349,24 +356,28 @@ export function BackgroundCity({
                 <boxGeometry args={[1, 1, 1]} />
                 <meshStandardMaterial
                     ref={matBRef}
+                    color={lightsOn ? '#AFC9E7' : '#FFFFFF'}
                     roughness={0.8}
                     metalness={0.2}
                     emissive="#FFFFFF"
                     emissiveMap={texturesB[activeIdx]}
-                    emissiveIntensity={introStateRef ? 0.32 * introStateRef.current.backgroundFactor : 0.32}
+                    emissiveIntensity={
+                        (lightsOn ? 0.02 : 0.32) *
+                        (introStateRef ? introStateRef.current.backgroundFactor : 1)
+                    }
                 />
             </instancedMesh>
 
             {/* Stepped mechanical crowns on taller background towers */}
             <instancedMesh ref={crownRef} args={[undefined, undefined, crownedTowers.length]}>
                 <boxGeometry args={[1, 1, 1]} />
-                <meshStandardMaterial color="#2B2A3A" roughness={0.68} metalness={0.32} />
+                <meshStandardMaterial color="#0B1426" roughness={0.68} metalness={0.32} />
             </instancedMesh>
 
             {/* Subtle rooftop beacon lights */}
             <instancedMesh ref={beaconRef} args={[undefined, undefined, crownedTowers.length]}>
                 <sphereGeometry args={[0.06, 8, 8]} />
-                <meshBasicMaterial color="#A0A3B1" />
+                <meshBasicMaterial color="#929DB0" />
             </instancedMesh>
         </group>
     )

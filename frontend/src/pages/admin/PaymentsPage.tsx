@@ -342,7 +342,7 @@ export function PaymentsPage() {
               <div className="bm-payment-fee-preview-title">Các khoản phí trong hóa đơn được chọn</div>
               {selectedDetailInvoices.map((invoice) => (
                 <div key={invoice.id} style={{ marginBottom: 8 }}>
-                  <div style={{ fontWeight: 650, marginBottom: 3 }}>
+                  <div style={{ fontWeight: 600, marginBottom: 3 }}>
                     {invoice.invoiceNumber} · Căn {invoice.apartmentCode} · {invoice.periodName}
                   </div>
                   {(invoice.items ?? []).map((item) => (

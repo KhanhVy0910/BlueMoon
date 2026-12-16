@@ -7,19 +7,19 @@ type SegmentTransform = {
     rotationY?: number
 }
 
-function createAsphaltTexture(snowEnabled: boolean): THREE.CanvasTexture {
+function createAsphaltTexture(snowEnabled: boolean, lightsOn = false): THREE.CanvasTexture {
     const canvas = document.createElement('canvas')
     canvas.width = 256
     canvas.height = 256
     const ctx = canvas.getContext('2d')
     if (ctx) {
-        ctx.fillStyle = '#2B2A3A'
+        ctx.fillStyle = lightsOn ? '#8FA5BD' : '#0B1426'
         ctx.fillRect(0, 0, 256, 256)
         for (let i = 0; i < 3200; i++) {
             const x = Math.random() * 256
             const y = Math.random() * 256
-            const v = 14 + Math.floor(Math.random() * 24)
-            ctx.fillStyle = `rgba(${v}, ${v + 12}, ${v + 20}, 0.42)`
+            const v = lightsOn ? 80 + Math.floor(Math.random() * 34) : 14 + Math.floor(Math.random() * 24)
+            ctx.fillStyle = `rgba(${v}, ${v + 12}, ${v + 20}, ${lightsOn ? 0.3 : 0.42})`
             ctx.fillRect(x, y, 1.5, 1.5)
         }
         if (snowEnabled) {
@@ -52,15 +52,19 @@ function createAsphaltTexture(snowEnabled: boolean): THREE.CanvasTexture {
     return texture
 }
 
-function createPaverTexture(snowEnabled: boolean): THREE.CanvasTexture {
+function createPaverTexture(snowEnabled: boolean, lightsOn = false): THREE.CanvasTexture {
     const canvas = document.createElement('canvas')
     canvas.width = 256
     canvas.height = 256
     const ctx = canvas.getContext('2d')
     if (ctx) {
-        ctx.fillStyle = '#2B2A3A'
+        ctx.fillStyle = lightsOn ? '#B4C8DC' : '#0B1426'
         ctx.fillRect(0, 0, 256, 256)
-        ctx.strokeStyle = snowEnabled ? 'rgba(216, 212, 227, 0.24)' : 'rgba(43, 42, 58, 0.55)'
+        ctx.strokeStyle = lightsOn
+            ? 'rgba(80, 105, 138, 0.34)'
+            : snowEnabled
+                ? 'rgba(216, 212, 227, 0.24)'
+                : 'rgba(43, 42, 58, 0.55)'
         ctx.lineWidth = 2
         const step = 32
         for (let x = 0; x <= 256; x += step) {
@@ -167,12 +171,24 @@ function createCurbSnowTexture(): THREE.CanvasTexture {
     return texture
 }
 
-export function RoadSystem({ snowEnabled = true }: { snowEnabled?: boolean }) {
+export function RoadSystem({
+    snowEnabled = true,
+    lightsOn = false,
+}: {
+    snowEnabled?: boolean
+    lightsOn?: boolean
+}) {
     const whiteMarkingsRef = useRef<THREE.InstancedMesh>(null)
     const amberMarkingsRef = useRef<THREE.InstancedMesh>(null)
 
-    const asphaltTexture = useMemo(() => createAsphaltTexture(snowEnabled), [snowEnabled])
-    const paverTexture = useMemo(() => createPaverTexture(snowEnabled), [snowEnabled])
+    const asphaltTexture = useMemo(
+        () => createAsphaltTexture(snowEnabled, lightsOn),
+        [snowEnabled, lightsOn]
+    )
+    const paverTexture = useMemo(
+        () => createPaverTexture(snowEnabled, lightsOn),
+        [snowEnabled, lightsOn]
+    )
     const curbSnowTexture = useMemo(() => (snowEnabled ? createCurbSnowTexture() : null), [snowEnabled])
     const plazaSnowTexture = useMemo(
         () => (snowEnabled ? createPatchySnowTexture(0.85) : null),
@@ -295,7 +311,7 @@ export function RoadSystem({ snowEnabled = true }: { snowEnabled?: boolean }) {
             <mesh position={[0.2, -0.02, -0.4]} receiveShadow>
                 <boxGeometry args={[13.8, 0.04, 5.8]} />
                 <meshStandardMaterial
-                    color="#2B2A3A"
+                    color="#0B1426"
                     map={paverTexture}
                     roughness={0.78}
                     metalness={0.1}
@@ -306,7 +322,7 @@ export function RoadSystem({ snowEnabled = true }: { snowEnabled?: boolean }) {
             <mesh position={[0, -0.04, 4.6]} receiveShadow>
                 <boxGeometry args={[92, 0.02, 2.6]} />
                 <meshStandardMaterial
-                    color="#2B2A3A"
+                    color="#0B1426"
                     map={asphaltTexture}
                     roughness={0.56}
                     metalness={0.14}
@@ -317,7 +333,7 @@ export function RoadSystem({ snowEnabled = true }: { snowEnabled?: boolean }) {
             <mesh position={[0, -0.04, -5.2]} receiveShadow>
                 <boxGeometry args={[92, 0.02, 1.8]} />
                 <meshStandardMaterial
-                    color="#2B2A3A"
+                    color="#0B1426"
                     map={asphaltTexture}
                     roughness={0.62}
                     metalness={0.1}
@@ -330,7 +346,7 @@ export function RoadSystem({ snowEnabled = true }: { snowEnabled?: boolean }) {
                     <mesh position={[cx, -0.04, -24.1]} receiveShadow>
                         <boxGeometry args={[2.0, 0.02, 36.0]} />
                         <meshStandardMaterial
-                            color="#2B2A3A"
+                            color="#0B1426"
                             roughness={0.58}
                             metalness={0.12}
                         />
@@ -338,7 +354,7 @@ export function RoadSystem({ snowEnabled = true }: { snowEnabled?: boolean }) {
                     <mesh position={[cx, -0.04, -0.5]} receiveShadow>
                         <boxGeometry args={[2.0, 0.02, 7.6]} />
                         <meshStandardMaterial
-                            color="#2B2A3A"
+                            color="#0B1426"
                             roughness={0.56}
                             metalness={0.14}
                         />
@@ -346,7 +362,7 @@ export function RoadSystem({ snowEnabled = true }: { snowEnabled?: boolean }) {
                     <mesh position={[cx, -0.04, 18.9]} receiveShadow>
                         <boxGeometry args={[2.0, 0.02, 26.0]} />
                         <meshStandardMaterial
-                            color="#2B2A3A"
+                            color="#0B1426"
                             roughness={0.58}
                             metalness={0.12}
                         />
@@ -357,101 +373,101 @@ export function RoadSystem({ snowEnabled = true }: { snowEnabled?: boolean }) {
             {/* Inner Front Sidewalk (complex side, split around entrance driveway x: [-0.65, 1.35]) */}
             <mesh position={[-4.025, -0.005, 2.9]} receiveShadow>
                 <boxGeometry args={[6.75, 0.05, 0.8]} />
-                <meshStandardMaterial color="#3F3758" map={paverTexture} roughness={0.75} metalness={0.08} />
+                <meshStandardMaterial color="#1B335C" map={paverTexture} roughness={0.75} metalness={0.08} />
             </mesh>
             <mesh position={[4.575, -0.005, 2.9]} receiveShadow>
                 <boxGeometry args={[6.45, 0.05, 0.8]} />
-                <meshStandardMaterial color="#3F3758" map={paverTexture} roughness={0.75} metalness={0.08} />
+                <meshStandardMaterial color="#1B335C" map={paverTexture} roughness={0.75} metalness={0.08} />
             </mesh>
 
             {/* Inner Front Sidewalk Curbs */}
             <mesh position={[-4.025, -0.002, 3.28]} receiveShadow>
                 <boxGeometry args={[6.75, 0.056, 0.08]} />
-                <meshStandardMaterial color="#3F3758" roughness={0.6} />
+                <meshStandardMaterial color="#1B335C" roughness={0.6} />
             </mesh>
             <mesh position={[4.575, -0.002, 3.28]} receiveShadow>
                 <boxGeometry args={[6.45, 0.056, 0.08]} />
-                <meshStandardMaterial color="#3F3758" roughness={0.6} />
+                <meshStandardMaterial color="#1B335C" roughness={0.6} />
             </mesh>
 
             {/* Driveway curb returns at entrance opening */}
             <mesh position={[-0.65, -0.002, 2.9]} receiveShadow>
                 <boxGeometry args={[0.08, 0.056, 0.84]} />
-                <meshStandardMaterial color="#3F3758" roughness={0.6} />
+                <meshStandardMaterial color="#1B335C" roughness={0.6} />
             </mesh>
             <mesh position={[1.35, -0.002, 2.9]} receiveShadow>
                 <boxGeometry args={[0.08, 0.056, 0.84]} />
-                <meshStandardMaterial color="#3F3758" roughness={0.6} />
+                <meshStandardMaterial color="#1B335C" roughness={0.6} />
             </mesh>
 
             {/* Outer Front Sidewalk (across the Main Boulevard, z: [5.9, 6.9]) */}
             <mesh position={[0.2, -0.005, 6.4]} receiveShadow>
                 <boxGeometry args={[15.2, 0.05, 1.0]} />
-                <meshStandardMaterial color="#3F3758" map={paverTexture} roughness={0.76} metalness={0.08} />
+                <meshStandardMaterial color="#1B335C" map={paverTexture} roughness={0.76} metalness={0.08} />
             </mesh>
             <mesh position={[0.2, -0.002, 5.94]} receiveShadow>
                 <boxGeometry args={[15.2, 0.056, 0.08]} />
-                <meshStandardMaterial color="#3F3758" roughness={0.6} />
+                <meshStandardMaterial color="#1B335C" roughness={0.6} />
             </mesh>
 
             {/* Extended outer avenue sidewalks left & right of intersections */}
             <mesh position={[-25.4, -0.005, 2.9]} receiveShadow>
                 <boxGeometry args={[32.0, 0.05, 0.8]} />
-                <meshStandardMaterial color="#2B2A3A" roughness={0.8} />
+                <meshStandardMaterial color="#0B1426" roughness={0.8} />
             </mesh>
             <mesh position={[25.8, -0.005, 2.9]} receiveShadow>
                 <boxGeometry args={[32.0, 0.05, 0.8]} />
-                <meshStandardMaterial color="#2B2A3A" roughness={0.8} />
+                <meshStandardMaterial color="#0B1426" roughness={0.8} />
             </mesh>
             <mesh position={[-25.4, -0.005, 6.4]} receiveShadow>
                 <boxGeometry args={[32.0, 0.05, 1.0]} />
-                <meshStandardMaterial color="#2B2A3A" roughness={0.8} />
+                <meshStandardMaterial color="#0B1426" roughness={0.8} />
             </mesh>
             <mesh position={[25.8, -0.005, 6.4]} receiveShadow>
                 <boxGeometry args={[32.0, 0.05, 1.0]} />
-                <meshStandardMaterial color="#2B2A3A" roughness={0.8} />
+                <meshStandardMaterial color="#0B1426" roughness={0.8} />
             </mesh>
 
             {/* Left, Right & Rear Complex Perimeter Sidewalks & Curbs */}
             <mesh position={[-7.05, -0.005, -0.5]} receiveShadow>
                 <boxGeometry args={[0.7, 0.05, 7.6]} />
-                <meshStandardMaterial color="#3F3758" roughness={0.76} />
+                <meshStandardMaterial color="#1B335C" roughness={0.76} />
             </mesh>
             <mesh position={[-7.36, -0.002, -0.5]} receiveShadow>
                 <boxGeometry args={[0.08, 0.056, 7.6]} />
-                <meshStandardMaterial color="#3F3758" roughness={0.6} />
+                <meshStandardMaterial color="#1B335C" roughness={0.6} />
             </mesh>
 
             <mesh position={[7.45, -0.005, -0.5]} receiveShadow>
                 <boxGeometry args={[0.7, 0.05, 7.6]} />
-                <meshStandardMaterial color="#3F3758" roughness={0.76} />
+                <meshStandardMaterial color="#1B335C" roughness={0.76} />
             </mesh>
             <mesh position={[7.76, -0.002, -0.5]} receiveShadow>
                 <boxGeometry args={[0.08, 0.056, 7.6]} />
-                <meshStandardMaterial color="#3F3758" roughness={0.6} />
+                <meshStandardMaterial color="#1B335C" roughness={0.6} />
             </mesh>
 
             <mesh position={[0.2, -0.005, -3.8]} receiveShadow>
                 <boxGeometry args={[14.2, 0.05, 1.0]} />
-                <meshStandardMaterial color="#3F3758" roughness={0.76} />
+                <meshStandardMaterial color="#1B335C" roughness={0.76} />
             </mesh>
             <mesh position={[0.2, -0.002, -4.26]} receiveShadow>
                 <boxGeometry args={[14.2, 0.056, 0.08]} />
-                <meshStandardMaterial color="#3F3758" roughness={0.6} />
+                <meshStandardMaterial color="#1B335C" roughness={0.6} />
             </mesh>
 
             {/* Surrounding City Block Ground Pads (adds urban block cohesion) */}
             <mesh position={[0.2, -0.025, 13.4]} receiveShadow>
                 <boxGeometry args={[15.2, 0.03, 13.0]} />
-                <meshStandardMaterial color="#2B2A3A" roughness={0.9} />
+                <meshStandardMaterial color="#0B1426" roughness={0.9} />
             </mesh>
             <mesh position={[-21.4, -0.025, 13.4]} receiveShadow>
                 <boxGeometry args={[24.0, 0.03, 13.0]} />
-                <meshStandardMaterial color="#2B2A3A" roughness={0.9} />
+                <meshStandardMaterial color="#0B1426" roughness={0.9} />
             </mesh>
             <mesh position={[21.8, -0.025, 13.4]} receiveShadow>
                 <boxGeometry args={[24.0, 0.03, 13.0]} />
-                <meshStandardMaterial color="#2B2A3A" roughness={0.9} />
+                <meshStandardMaterial color="#0B1426" roughness={0.9} />
             </mesh>
 
             {/* Instanced White Road Markings (edge lines, crosswalks, stop bars) */}
@@ -461,9 +477,9 @@ export function RoadSystem({ snowEnabled = true }: { snowEnabled?: boolean }) {
             >
                 <boxGeometry args={[1, 1, 1]} />
                 <meshStandardMaterial
-                    color="#B8B2C8"
+                    color="#4C8FD9"
                     roughness={0.5}
-                    emissive="#554C6E"
+                    emissive="#234A7C"
                     emissiveIntensity={0.22}
                 />
             </instancedMesh>
@@ -475,9 +491,9 @@ export function RoadSystem({ snowEnabled = true }: { snowEnabled?: boolean }) {
             >
                 <boxGeometry args={[1, 1, 1]} />
                 <meshStandardMaterial
-                    color="#3F3758"
+                    color="#1B335C"
                     roughness={0.45}
-                    emissive="#A0A3B1"
+                    emissive="#929DB0"
                     emissiveIntensity={0.35}
                 />
             </instancedMesh>

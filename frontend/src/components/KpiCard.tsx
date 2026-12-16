@@ -1,14 +1,24 @@
 import type { ReactNode } from 'react'
 import { Sparkline } from './Charts'
 import { SkeletonBar } from './Skeletons'
+import { useLightTheme } from '../lib/lightTheme'
 
-const palette: Record<string, { bg: string; color: string }> = {
-  orange: { bg: 'rgba(241, 164, 92, 0.14)', color: '#F1A45C' },
-  teal: { bg: 'rgba(82, 153, 232, 0.12)', color: '#5299E8' },
-  blue: { bg: 'rgba(79, 42, 232, 0.10)', color: '#4F2AE8' },
-  green: { bg: 'rgba(36, 180, 126, 0.12)', color: '#24B47E' },
-  red: { bg: 'rgba(235, 107, 121, 0.12)', color: '#EB6B79' },
-  amber: { bg: 'rgba(243, 184, 71, 0.14)', color: '#F3B847' },
+const lightPalette: Record<string, { bg: string; color: string }> = {
+  orange: { bg: 'rgba(243, 185, 79, 0.15)', color: '#E3A532' },
+  teal: { bg: 'rgba(37, 197, 217, 0.13)', color: '#25C5D9' },
+  blue: { bg: 'rgba(49, 85, 217, 0.10)', color: '#3155D9' },
+  green: { bg: 'rgba(53, 185, 139, 0.13)', color: '#35B98B' },
+  red: { bg: 'rgba(238, 113, 130, 0.13)', color: '#EE7182' },
+  amber: { bg: 'rgba(243, 185, 79, 0.15)', color: '#F3B94F' },
+}
+
+const darkPalette: Record<string, { bg: string; color: string }> = {
+  orange: { bg: 'rgba(245, 193, 94, 0.16)', color: '#F5C15E' },
+  teal: { bg: 'rgba(37, 197, 217, 0.16)', color: '#25C5D9' },
+  blue: { bg: 'rgba(91, 140, 255, 0.18)', color: '#5B8CFF' },
+  green: { bg: 'rgba(53, 201, 154, 0.16)', color: '#35C99A' },
+  red: { bg: 'rgba(244, 122, 138, 0.16)', color: '#F47A8A' },
+  amber: { bg: 'rgba(245, 193, 94, 0.16)', color: '#F5C15E' },
 }
 
 export function KpiCard({
@@ -26,12 +36,14 @@ export function KpiCard({
   value: ReactNode
   sub?: ReactNode
   icon: ReactNode
-  tone?: keyof typeof palette
+  tone?: keyof typeof lightPalette
   spark?: number[]
   trend?: ReactNode
   loading?: boolean
   onClick?: () => void
 }) {
+  const { lightsOn } = useLightTheme()
+  const palette = lightsOn ? lightPalette : darkPalette
   const colors = palette[tone] ?? palette.orange
   return (
     <div

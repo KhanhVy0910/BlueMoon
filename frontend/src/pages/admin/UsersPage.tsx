@@ -196,7 +196,7 @@ export function UsersPage() {
       }
       return <Tag color="blue">Khớp hồ sơ ({m.residentCode})</Tag>
     }
-    return <span style={{ color: '#24B47E' }}>—</span>
+    return <span style={{ color: '#35B98B' }}>—</span>
   }
 
   return (
@@ -224,7 +224,7 @@ export function UsersPage() {
                 label: (
                   <Space size={6}>
                     <span>Chờ duyệt</span>
-                    <Badge count={pendingCount} size="small" color={pendingCount > 0 ? '#4F2AE8' : '#A0A3B1'} />
+                    <Badge count={pendingCount} size="small" color={pendingCount > 0 ? '#3155D9' : '#929DB0'} />
                   </Space>
                 ),
               },
@@ -244,7 +244,7 @@ export function UsersPage() {
                 <div>
                   <div>{record.fullName}</div>
                   {record.approvalStatus === 'PENDING' && (record.requestedApartmentCode || record.requestedIdNumber) ? (
-                    <div style={{ fontSize: 12, color: '#777B8B' }}>
+                    <div style={{ fontSize: 12, color: '#526078' }}>
                       {[
                         record.requestedApartmentCode ? `Căn hộ: ${record.requestedApartmentCode}` : null,
                         record.requestedIdNumber ? `CCCD: ${record.requestedIdNumber}` : null,
@@ -348,7 +348,7 @@ export function UsersPage() {
                       CCCD: {approveTarget.matchedResident.idNumber || '—'} · SĐT: {approveTarget.matchedResident.phone || '—'} · Email: {approveTarget.matchedResident.email || '—'}
                     </div>
                     {approveTarget.matchedResident.warnings.length > 0 ? (
-                      <ul style={{ margin: '6px 0 0 18px', padding: 0, color: '#4F2AE8' }}>
+                      <ul style={{ margin: '6px 0 0 18px', padding: 0, color: '#3155D9' }}>
                         {approveTarget.matchedResident.warnings.map((w, idx) => (
                           <li key={idx}>{w}</li>
                         ))}

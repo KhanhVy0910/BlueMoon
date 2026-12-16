@@ -41,12 +41,12 @@ interface ReportResponse {
 }
 
 const statusColors: Record<string, string> = {
-  DRAFT: '#A0A3B1',
-  ISSUED: '#5299E8',
-  PARTIALLY_PAID: '#F3B847',
-  PAID: '#24B47E',
-  CANCELLED: '#777B8B',
-  OVERDUE: '#EB6B79',
+  DRAFT: '#929DB0',
+  ISSUED: '#4385E8',
+  PARTIALLY_PAID: '#F3B94F',
+  PAID: '#35B98B',
+  CANCELLED: '#526078',
+  OVERDUE: '#EE7182',
 }
 
 export function FinanceOverviewPage() {
@@ -244,8 +244,8 @@ export function FinanceOverviewPage() {
 
       <Panel title="Tiến độ thu" subtitle="Tỷ lệ đã thu trên tổng phát hành và mức độ quá hạn">
         <div className="bm-progress-list">
-          <ProgressBar label="Tỷ lệ thu trên tổng phát hành" percent={collectionRate} color="#24B47E" />
-          <ProgressBar label="Tỷ lệ hóa đơn quá hạn" percent={overdueRate} color="#EB6B79" />
+          <ProgressBar label="Tỷ lệ thu trên tổng phát hành" percent={collectionRate} color="#35B98B" />
+          <ProgressBar label="Tỷ lệ hóa đơn quá hạn" percent={overdueRate} color="#EE7182" />
         </div>
       </Panel>
 

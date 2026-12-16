@@ -21,7 +21,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 4.2,
         initialOffset: -13.5,
         range: 34,
-        bodyColor: '#3F3758',
+        bodyColor: '#1B335C',
     },
     // Second Eastbound vehicle further along avenue
     {
@@ -31,7 +31,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 3.8,
         initialOffset: 11.0,
         range: 34,
-        bodyColor: '#3F3758',
+        bodyColor: '#1B335C',
     },
     // Westbound vehicles on inner avenue lane
     {
@@ -41,7 +41,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 4.0,
         initialOffset: 8.5,
         range: 34,
-        bodyColor: '#2B2A3A',
+        bodyColor: '#0B1426',
     },
     {
         axis: 'x',
@@ -50,7 +50,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 3.6,
         initialOffset: -18.0,
         range: 34,
-        bodyColor: '#3F3758',
+        bodyColor: '#1B335C',
     },
     // Cross street vehicles adding depth on left and right roads
     {
@@ -60,7 +60,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 3.1,
         initialOffset: -14.0,
         range: 26,
-        bodyColor: '#3F3758',
+        bodyColor: '#1B335C',
     },
     {
         axis: 'z',
@@ -69,7 +69,7 @@ const VEHICLES: readonly VehicleSpec[] = [
         speed: 3.3,
         initialOffset: 10.0,
         range: 26,
-        bodyColor: '#3F3758',
+        bodyColor: '#1B335C',
     },
 ]
 
@@ -160,7 +160,7 @@ export function CityTraffic({ reducedMotion = false }: { reducedMotion?: boolean
                         <mesh position={[0, 0.175, -0.04]}>
                             <boxGeometry args={[0.24, 0.085, 0.34]} />
                             <meshPhysicalMaterial
-                                color="#554C6E"
+                                color="#234A7C"
                                 roughness={0.12}
                                 metalness={0.4}
                                 transparent
@@ -171,11 +171,11 @@ export function CityTraffic({ reducedMotion = false }: { reducedMotion?: boolean
                         {/* Warm Headlights */}
                         <mesh position={[-0.09, 0.095, 0.315]}>
                             <boxGeometry args={[0.055, 0.028, 0.014]} />
-                            <meshBasicMaterial color="#3F3758" />
+                            <meshBasicMaterial color="#1B335C" />
                         </mesh>
                         <mesh position={[0.09, 0.095, 0.315]}>
                             <boxGeometry args={[0.055, 0.028, 0.014]} />
-                            <meshBasicMaterial color="#3F3758" />
+                            <meshBasicMaterial color="#1B335C" />
                         </mesh>
 
                         {/* Headlight road projection pool */}
@@ -196,11 +196,11 @@ export function CityTraffic({ reducedMotion = false }: { reducedMotion?: boolean
                         {/* Crimson Taillights */}
                         <mesh position={[-0.09, 0.095, -0.315]}>
                             <boxGeometry args={[0.055, 0.024, 0.014]} />
-                            <meshBasicMaterial color="#A0A3B1" />
+                            <meshBasicMaterial color="#929DB0" />
                         </mesh>
                         <mesh position={[0.09, 0.095, -0.315]}>
                             <boxGeometry args={[0.055, 0.024, 0.014]} />
-                            <meshBasicMaterial color="#A0A3B1" />
+                            <meshBasicMaterial color="#929DB0" />
                         </mesh>
                     </group>
                 )

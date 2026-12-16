@@ -301,8 +301,8 @@ function BlockBContent({
                 depth={depth + 0.1}
                 podiumHeight={podiumH}
                 stoneColor="#3F5D4D"
-                canopyColor="#3F3758"
-                accentColor="#3F3758"
+                canopyColor="#1B335C"
+                accentColor="#1B335C"
                 highlighted={highlighted}
                 canopyDepth={0.44}
                 canopyWidthRatio={0.68}
@@ -317,10 +317,10 @@ function BlockBContent({
             >
                 <boxGeometry args={[geometryData.coreW, height - shaftStart, geometryData.coreD]} />
                 <meshStandardMaterial
-                    color={highlighted ? '#3F3758' : color}
+                    color={highlighted ? '#1B335C' : color}
                     roughness={0.42}
                     metalness={0.32}
-                    emissive="#3F3758"
+                    emissive="#1B335C"
                     emissiveIntensity={highlighted ? 0.55 : 0.14}
                 />
             </mesh>
@@ -328,7 +328,7 @@ function BlockBContent({
             {/* Horizontal Slab Bands */}
             <InstancedBoxes
                 items={geometryData.slabs}
-                color={highlighted ? '#9D96B3' : '#9D96B3'}
+                color={highlighted ? '#2D5C9E' : '#2D5C9E'}
                 roughness={0.45}
                 metalness={0.35}
                 castShadow
@@ -338,7 +338,7 @@ function BlockBContent({
             {/* Vertical Architectural Metallic Fins */}
             <InstancedBoxes
                 items={geometryData.metallicFins}
-                color={highlighted ? '#B8B2C8' : '#9D96B3'}
+                color={highlighted ? '#4C8FD9' : '#2D5C9E'}
                 roughness={0.32}
                 metalness={0.62}
                 castShadow
@@ -347,7 +347,7 @@ function BlockBContent({
             {/* Curtain Wall Mullions */}
             <InstancedBoxes
                 items={geometryData.mullions}
-                color="#2B2A3A"
+                color="#0B1426"
                 roughness={0.28}
                 metalness={0.8}
             />
@@ -365,7 +365,7 @@ function BlockBContent({
             {/* Blue-Green Reflective Curtain Glass */}
             <InstancedBoxes
                 items={geometryData.glassPanes}
-                color="#9D96B3"
+                color="#2D5C9E"
                 glass
                 opacity={0.48}
                 roughness={0.08}
@@ -383,7 +383,7 @@ function BlockBContent({
             />
             <InstancedBoxes
                 items={geometryData.balconyGlass}
-                color="#9D96B3"
+                color="#2D5C9E"
                 glass
                 opacity={0.44}
                 roughness={0.08}
@@ -391,34 +391,34 @@ function BlockBContent({
             />
             <InstancedBoxes
                 items={geometryData.handrails}
-                color="#2B2A3A"
+                color="#0B1426"
                 roughness={0.28}
                 metalness={0.82}
             />
 
             {/* Sky Terrace Greenery */}
-            <InstancedFoliage items={geometryData.skyFoliage} color="#3F3758" />
+            <InstancedFoliage items={geometryData.skyFoliage} color="#1B335C" />
 
             {/* Restrained Warm Orange Architectural Accent Strips */}
-            <InstancedBoxes items={geometryData.accentStrips} color="#3F3758" unlit />
+            <InstancedBoxes items={geometryData.accentStrips} color="#1B335C" unlit />
 
             {/* Signature Stepped Rooftop Crown */}
             <group position={[0, height, 0]}>
                 {/* Lower Crown Parapet Deck */}
                 <mesh position={[0, 0.06, 0]} castShadow receiveShadow>
                     <boxGeometry args={[width + 0.2, 0.12, depth + 0.2]} />
-                    <meshStandardMaterial color="#3F3758" roughness={0.4} metalness={0.45} />
+                    <meshStandardMaterial color="#1B335C" roughness={0.4} metalness={0.45} />
                 </mesh>
 
                 {/* Glazed Rooftop Sky-Lounge Pavilion */}
                 <mesh position={[0, 0.34, 0]}>
                     <boxGeometry args={[width * 0.66, 0.44, depth * 0.66]} />
-                    <meshBasicMaterial color="#3F3758" transparent opacity={0.62} />
+                    <meshBasicMaterial color="#1B335C" transparent opacity={0.62} />
                 </mesh>
                 <mesh position={[0, 0.34, 0]}>
                     <boxGeometry args={[width * 0.7, 0.46, depth * 0.7]} />
                     <meshPhysicalMaterial
-                        color="#9D96B3"
+                        color="#2D5C9E"
                         transparent
                         opacity={0.45}
                         roughness={0.1}
@@ -429,27 +429,27 @@ function BlockBContent({
                 {/* Cantilevered Floating Crown Halo Blades */}
                 <mesh position={[0, 0.6, 0]} castShadow>
                     <boxGeometry args={[width * 1.04, 0.08, depth * 0.92]} />
-                    <meshStandardMaterial color="#3F3758" roughness={0.35} metalness={0.55} />
+                    <meshStandardMaterial color="#1B335C" roughness={0.35} metalness={0.55} />
                 </mesh>
                 <mesh position={[0, 0.56, depth * 0.46 + 0.01]}>
                     <boxGeometry args={[width * 0.96, 0.02, 0.02]} />
-                    <meshBasicMaterial color="#3F3758" />
+                    <meshBasicMaterial color="#1B335C" />
                 </mesh>
 
                 {/* Signature Vertical Orange Spire Accent */}
                 <mesh position={[0, 0.42, depth / 2 + 0.08]}>
                     <boxGeometry args={[0.045, 0.76, 0.045]} />
-                    <meshBasicMaterial color="#3F3758" />
+                    <meshBasicMaterial color="#1B335C" />
                 </mesh>
 
                 {/* Mechanical Core & Beacon */}
                 <mesh position={[0, 0.74, -0.08]} castShadow>
                     <boxGeometry args={[width * 0.36, 0.22, depth * 0.36]} />
-                    <meshStandardMaterial color="#2B2A3A" metalness={0.5} />
+                    <meshStandardMaterial color="#0B1426" metalness={0.5} />
                 </mesh>
                 <mesh position={[0, 0.92, -0.08]}>
                     <sphereGeometry args={[0.07, 14, 14]} />
-                    <meshBasicMaterial color="#3F3758" />
+                    <meshBasicMaterial color="#1B335C" />
                 </mesh>
             </group>
         </>

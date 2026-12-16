@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { HOME_BY_ROLE } from '../lib/access'
 import { consumeBypassIntroOnce } from '../lib/introFlow'
+import { api } from '../lib/api'
 import { useLightTheme } from '../lib/lightTheme'
 import { useGraphicsSettings } from '../lib/graphicsSettings'
 import type { CitySceneMode } from '../components/login/CityScene'
@@ -12,6 +13,16 @@ import { WelcomeOverlay } from '../components/login/WelcomeOverlay'
 import { LoginModalCard } from '../components/login/LoginModalCard'
 
 type ExperienceStage = 'intro' | 'slides' | 'welcome' | 'login'
+
+export type PublicOverview = {
+  buildingCount: number
+  floorCount: number
+  apartmentCount: number
+  occupiedApartmentCount: number
+  vacantApartmentCount: number
+  maintenanceApartmentCount: number
+  residentCount: number
+}
 
 export function LoginPage({ initialStage }: { initialStage?: 'intro' | 'login' }) {
   const { user, loading: authLoading } = useAuth()
@@ -41,6 +52,18 @@ export function LoginPage({ initialStage }: { initialStage?: 'intro' | 'login' }
   }, [graphicsConfig.skipIntro, stage])
 
   const [pendingAuthCheck, setPendingAuthCheck] = useState(false)
+  const [overview, setOverview] = useState<PublicOverview | null>(null)
+
+  const loadOverview = useCallback(() => {
+    api
+      .get<PublicOverview>('/public/overview')
+      .then((response) => setOverview(response.data))
+      .catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
+    loadOverview()
+  }, [loadOverview, stage])
 
   // If navigated in-app directly to login while already authenticated (not expired), redirect to dashboard
   useEffect(() => {
@@ -89,8 +112,9 @@ export function LoginPage({ initialStage }: { initialStage?: 'intro' | 'login' }
   }, [])
 
   const handleOpenAboutUs = useCallback(() => {
+    loadOverview()
     setStage('slides')
-  }, [])
+  }, [loadOverview])
 
   const handleReplayIntro = useCallback(() => {
     setStage(graphicsConfig.skipIntro ? 'slides' : 'intro')
@@ -119,12 +143,13 @@ export function LoginPage({ initialStage }: { initialStage?: 'intro' | 'login' }
 
   return (
     <>
-      {stage === 'slides' ? <IntroSlides onComplete={handleSlidesComplete} /> : null}
+      {stage === 'slides' ? <IntroSlides onComplete={handleSlidesComplete} overview={overview} /> : null}
 
       {stage === 'welcome' ? (
         <WelcomeOverlay
           loading={pendingAuthCheck}
           lightsOn={lightsOn}
+          overview={overview}
           onToggleLights={toggleLights}
           onGetStarted={handleGetStarted}
           onAboutUs={handleOpenAboutUs}

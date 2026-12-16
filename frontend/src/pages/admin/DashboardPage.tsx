@@ -29,11 +29,11 @@ interface ReportResponse {
 }
 
 const invoiceStatusColors: Record<string, string> = {
-  DRAFT: '#A0A3B1',
-  ISSUED: '#5299E8',
-  PARTIALLY_PAID: '#F3B847',
-  PAID: '#24B47E',
-  CANCELLED: '#777B8B',
+  DRAFT: '#929DB0',
+  ISSUED: '#4385E8',
+  PARTIALLY_PAID: '#F3B94F',
+  PAID: '#35B98B',
+  CANCELLED: '#526078',
 }
 
 export function DashboardPage() {
@@ -116,8 +116,8 @@ export function DashboardPage() {
         <Panel title="Tiến độ vận hành" subtitle="Tỷ lệ lấp đầy và thu hóa đơn">
           <div className="bm-progress-list">
             <ProgressBar label="Tỷ lệ lấp đầy căn hộ" percent={occupancyRate} />
-            <ProgressBar label="Tỷ lệ thu hóa đơn" percent={collectionRate} color="#24B47E" />
-            <ProgressBar label="Tỷ lệ hóa đơn quá hạn" percent={overdueRate} color="#EB6B79" />
+            <ProgressBar label="Tỷ lệ thu hóa đơn" percent={collectionRate} color="#35B98B" />
+            <ProgressBar label="Tỷ lệ hóa đơn quá hạn" percent={overdueRate} color="#EE7182" />
           </div>
         </Panel>
         <Panel title="Hóa đơn gần đây" noPadding>

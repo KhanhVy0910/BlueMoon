@@ -64,10 +64,10 @@ export function OperationsOverviewPage() {
   const maintenanceStatusData = useMemo(
     () =>
       [
-        { name: 'Chờ xử lý', value: maintenanceStatsFull.pending, color: '#F1A45C' },
-        { name: 'Đang xử lý', value: maintenanceStatsFull.inProgress, color: '#5299E8' },
-        { name: 'Hoàn thành', value: maintenanceStatsFull.completed, color: '#24B47E' },
-        { name: 'Đã hủy', value: maintenanceStatsFull.cancelled, color: '#A0A3B1' },
+        { name: 'Chờ xử lý', value: maintenanceStatsFull.pending, color: '#F3B94F' },
+        { name: 'Đang xử lý', value: maintenanceStatsFull.inProgress, color: '#4385E8' },
+        { name: 'Hoàn thành', value: maintenanceStatsFull.completed, color: '#35B98B' },
+        { name: 'Đã hủy', value: maintenanceStatsFull.cancelled, color: '#929DB0' },
       ].filter((item) => item.value > 0),
     [maintenanceStatsFull],
   )
@@ -178,8 +178,8 @@ export function OperationsOverviewPage() {
 
       <Panel title="Tiến độ vận hành" subtitle="Tỷ lệ hoàn thành bảo trì và cấp thẻ gửi xe">
         <div className="bm-progress-list">
-          <ProgressBar label="Hoàn thành bảo trì" percent={maintenanceCompletionRate} color="#24B47E" />
-          <ProgressBar label="Xe đã có thẻ gửi xe" percent={vehicleCardRate} color="#4F2AE8" />
+          <ProgressBar label="Hoàn thành bảo trì" percent={maintenanceCompletionRate} color="#35B98B" />
+          <ProgressBar label="Xe đã có thẻ gửi xe" percent={vehicleCardRate} color="#3155D9" />
         </div>
       </Panel>
 

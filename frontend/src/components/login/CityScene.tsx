@@ -32,10 +32,10 @@ export type CitySceneMode = 'intro' | 'ambient' | 'interactive' | 'background'
 type ControlsRef = RefObject<ComponentRef<typeof OrbitControls> | null>
 
 const BUILDINGS = [
-    { name: 'Block A', position: [-4, 0, 0] as [number, number, number], width: 2.1, height: 5.5, depth: 1.8, color: '#3F3758' },
-    { name: 'Block B', position: [-1.2, 0, -0.8] as [number, number, number], width: 2.3, height: 7.5, depth: 1.8, color: '#3F3758' },
-    { name: 'Block C', position: [2, 0, 0] as [number, number, number], width: 2.1, height: 6, depth: 1.8, color: '#3F3758' },
-    { name: 'Block D', position: [4.8, 0, -1] as [number, number, number], width: 1.8, height: 4.5, depth: 1.7, color: '#3F3758' },
+    { name: 'Block A', position: [-4, 0, 0] as [number, number, number], width: 2.1, height: 5.5, depth: 1.8, color: '#1B335C' },
+    { name: 'Block B', position: [-1.2, 0, -0.8] as [number, number, number], width: 2.3, height: 7.5, depth: 1.8, color: '#1B335C' },
+    { name: 'Block C', position: [2, 0, 0] as [number, number, number], width: 2.1, height: 6, depth: 1.8, color: '#1B335C' },
+    { name: 'Block D', position: [4.8, 0, -1] as [number, number, number], width: 1.8, height: 4.5, depth: 1.7, color: '#1B335C' },
 ]
 
 const ROOF_SNOW_CAPS: readonly { position: [number, number, number]; size: [number, number, number] }[] = [
@@ -352,6 +352,61 @@ function IntroDirector({
     return null
 }
 
+const DAYLIGHT_COLOR_MAP: Record<string, string> = {
+    '0b1426': '#d6e5f6',
+    '0e1b2f': '#dce9f7',
+    '132744': '#c9ddf2',
+    '172c4d': '#bfd8f1',
+    '1b335c': '#b7d1ee',
+    '234a7c': '#9dc2ea',
+    '2d5c9e': '#7fb2e5',
+    '3155d9': '#4385e8',
+    '3f5d4d': '#6f9b79',
+    '4c8fd9': '#5b9ae8',
+    '8a6a3a': '#b8925a',
+    '929db0': '#a9b8cc',
+}
+
+function DaylightMaterialTint({ lightsOn }: { lightsOn: boolean }) {
+    const scene = useThree((state) => state.scene)
+
+    useEffect(() => {
+        scene.traverse((object) => {
+            const mesh = object as THREE.Mesh
+            if (!('material' in mesh) || !mesh.material) return
+
+            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+            materials.forEach((material) => {
+                const mat = material as THREE.MeshStandardMaterial
+                if (!mat.color) return
+
+                if (mat.userData.__bmOriginalColor === undefined) {
+                    mat.userData.__bmOriginalColor = mat.color.getHexString()
+                }
+                const original = mat.userData.__bmOriginalColor as string
+                const dayColor = DAYLIGHT_COLOR_MAP[original]
+                if (!dayColor) return
+
+                mat.color.set(lightsOn ? dayColor : `#${original}`)
+
+                if (mat.emissive) {
+                    if (mat.userData.__bmOriginalEmissive === undefined) {
+                        mat.userData.__bmOriginalEmissive = mat.emissive.getHexString()
+                    }
+                    const originalEmissive = mat.userData.__bmOriginalEmissive as string
+                    if (DAYLIGHT_COLOR_MAP[originalEmissive]) {
+                        mat.emissive.set(lightsOn ? '#000000' : `#${originalEmissive}`)
+                    }
+                }
+
+                mat.needsUpdate = true
+            })
+        })
+    }, [lightsOn, scene])
+
+    return null
+}
+
 function City({
     controlsRef,
     accelerateRef,
@@ -407,14 +462,14 @@ function City({
     })
 
     useEffect(() => {
-        // Daytime (lightsOn = true) dims artificial window/street lamps in favor of bright sunlight
+        // Light UI uses a daylight city; dark UI keeps the illuminated night scene.
         introStateRef.current.ambientFactor = 1
-        introStateRef.current.windowFactor = lightsOn ? 0.25 : 1
-        introStateRef.current.streetFactor = lightsOn ? 0.14 : 1
-        introStateRef.current.entranceFactor = lightsOn ? 0.32 : 1
-        introStateRef.current.backgroundFactor = lightsOn ? 0.2 : 1
+        introStateRef.current.windowFactor = lightsOn ? 0.2 : 1
+        introStateRef.current.streetFactor = lightsOn ? 0.08 : 1
+        introStateRef.current.entranceFactor = lightsOn ? 0.2 : 1
+        introStateRef.current.backgroundFactor = lightsOn ? 0.08 : 1
         invalidate()
-    }, [lightsOn, graphicsMode, mode, invalidate])
+    }, [graphicsMode, lightsOn, mode, invalidate])
 
     useEffect(() => {
         if (!interactive) {
@@ -431,8 +486,7 @@ function City({
     const handleSelect = useCallback(
         (name: string) => {
             if (!interactive) return
-            setSelected(name)
-            setLightPattern((prev) => (prev + 1) % LIGHT_PATTERN_COUNT)
+            setSelected((prev) => (prev === name ? null : name))
         },
         [interactive]
     )
@@ -517,19 +571,19 @@ function City({
             />
 
             {/* Ambient & Atmospheric Lighting (Daytime vs Nighttime) */}
-            <ambientLight intensity={lightsOn ? 0.88 : 0.55} color={lightsOn ? '#CFC9DE' : '#9D96B3'} />
+            <ambientLight intensity={lightsOn ? 0.95 : 0.55} color={lightsOn ? '#FFFFFF' : '#2D5C9E'} />
             <hemisphereLight
                 args={[
-                    lightsOn ? '#CFC9DE' : '#3F3758',
-                    lightsOn ? '#6B5E9F' : '#2B2A3A',
-                    lightsOn ? 0.85 : 0.45,
+                    lightsOn ? '#EAF4FF' : '#1B335C',
+                    lightsOn ? '#BFD8F1' : '#0B1426',
+                    lightsOn ? 0.9 : 0.45,
                 ]}
             />
 
             <directionalLight
                 position={lightsOn ? [14, 22, 16] : [8, 13, 8]}
-                intensity={lightsOn ? 1.6 : 1.45}
-                color={lightsOn ? '#CFC9DE' : '#B8B2C8'}
+                intensity={lightsOn ? 1.8 : 1.45}
+                color={lightsOn ? '#FFFFFF' : '#4C8FD9'}
                 castShadow
                 shadow-mapSize={[2048, 2048]}
                 shadow-camera-left={-15}
@@ -545,7 +599,7 @@ function City({
                 <>
                     <pointLight
                         position={[-4, 7, 3]}
-                        color="#3F3758"
+                        color="#1B335C"
                         intensity={10}
                         distance={20}
                     />
@@ -568,7 +622,7 @@ function City({
                 receiveShadow
             >
                 <planeGeometry args={[200, 200]} />
-                <meshStandardMaterial color={lightsOn ? '#4A407E' : '#2B2A3A'} roughness={0.9} />
+                <meshStandardMaterial color={lightsOn ? '#C9DDF2' : '#0B1426'} roughness={0.9} />
             </mesh>
 
             {/* Invisible Sky Click Dome for Fireworks */}
@@ -587,13 +641,13 @@ function City({
             <SkyFireworks fireworks={fireworks} onComplete={handleFireworkComplete} />
 
             {/* Urban Environment & Living City Systems */}
-            <RoadSystem snowEnabled={snowEnabled} />
+            <RoadSystem snowEnabled={snowEnabled} lightsOn={lightsOn} />
             <StreetLights introStateRef={introStateRef} />
             <Landscaping
                 reducedMotion={pauseAmbient || !graphics.enableLandscapingAnimation}
                 snowEnabled={snowEnabled}
             />
-            <ApartmentEntrance introStateRef={introStateRef} snowEnabled={snowEnabled} />
+            <ApartmentEntrance introStateRef={introStateRef} snowEnabled={snowEnabled} lightsOn={lightsOn} />
             <CityTraffic reducedMotion={pauseAmbient || !graphics.enableTraffic} />
             {graphics.enableAtmosphericParticles ? (
                 <AtmosphericParticles
@@ -606,6 +660,7 @@ function City({
                 interactive={interactive}
                 introStateRef={introStateRef}
                 onCycleLights={handleCycleLights}
+                lightsOn={lightsOn}
             />
 
             {/* Four Main Apartment Buildings */}
@@ -629,7 +684,7 @@ function City({
                         <mesh key={idx} position={cap.position}>
                             <boxGeometry args={cap.size} />
                             <meshStandardMaterial
-                                color="#B8B2C8"
+                                color="#4C8FD9"
                                 roughness={0.95}
                                 transparent
                                 opacity={0.38}
@@ -738,8 +793,8 @@ export function CityScene({
                 camera={{ position: HOME_CAMERA_POSITION, fov: 48 }}
                 onCreated={handleCanvasCreated}
             >
-                <color attach="background" args={[lightsOn ? '#A8A2BF' : '#2B2A3A']} />
-                <fog attach="fog" args={[lightsOn ? '#BAB4CC' : '#2B2A3A', lightsOn ? 36 : 30, lightsOn ? 94 : 84]} />
+                <color attach="background" args={[lightsOn ? '#DCEEFF' : '#0B1426']} />
+                <fog attach="fog" args={[lightsOn ? '#DCEEFF' : '#0B1426', lightsOn ? 42 : 30, lightsOn ? 110 : 84]} />
 
                 <City
                     controlsRef={controlsRef}
@@ -755,6 +810,7 @@ export function CityScene({
                     reducedMotion={reducedMotion}
                     onIntroComplete={onIntroComplete ?? noop}
                 />
+                <DaylightMaterialTint lightsOn={lightsOn} />
             </Canvas>
 
             <BlueMoonLoader

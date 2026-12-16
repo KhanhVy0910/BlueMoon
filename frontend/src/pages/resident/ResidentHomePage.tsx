@@ -31,10 +31,10 @@ export function ResidentHomePage() {
       else groups.unpaid++
     }
     const statusData = [
-      { name: 'Đã thanh toán', value: groups.paid, color: '#24B47E' },
-      { name: 'Thanh toán một phần', value: groups.partial, color: '#F3B847' },
-      { name: 'Chưa thanh toán', value: groups.unpaid, color: '#5299E8' },
-      { name: 'Quá hạn', value: groups.overdue, color: '#EB6B79' },
+      { name: 'Đã thanh toán', value: groups.paid, color: '#35B98B' },
+      { name: 'Thanh toán một phần', value: groups.partial, color: '#F3B94F' },
+      { name: 'Chưa thanh toán', value: groups.unpaid, color: '#4385E8' },
+      { name: 'Quá hạn', value: groups.overdue, color: '#EE7182' },
     ].filter((item) => item.value > 0)
 
     const byPeriod = new Map<string, number>()
@@ -88,7 +88,7 @@ export function ResidentHomePage() {
           <ProgressBar
             label="Đã thanh toán"
             percent={invoiceCharts.collectionRate}
-            color="#24B47E"
+            color="#35B98B"
           />
         </div>
       </Panel>

@@ -279,14 +279,14 @@ export function AdminLayout() {
 
   const notificationMenu = (
     <div style={{ width: 330, maxHeight: 360, overflowY: 'auto' }} className="bm-panel" onClick={(e) => e.stopPropagation()}>
-      <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--bm-border)', fontWeight: 650, fontSize: 12 }}>Thông báo mới nhất</div>
+      <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--bm-border)', fontWeight: 600, fontSize: 12 }}>Thông báo mới nhất</div>
       {(announcements ?? []).slice(0, 5).map((item) => (
         <div key={item.id} className="bm-notification-item" style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => { setNotificationsOpen(false); navigate('/admin/announcements') }}>
           <div style={{ fontSize: 11.5, fontWeight: 600 }}>{item.title}</div>
-          <div style={{ fontSize: 10, color: '#24B47E', marginTop: 2 }}>{dateTime(item.publishedAt)}</div>
+          <div style={{ fontSize: 10, color: '#35B98B', marginTop: 2 }}>{dateTime(item.publishedAt)}</div>
         </div>
       ))}
-      {!announcements?.length ? <div style={{ padding: 24, textAlign: 'center', color: '#24B47E', fontSize: 11 }}>Chưa có thông báo</div> : null}
+      {!announcements?.length ? <div style={{ padding: 24, textAlign: 'center', color: '#35B98B', fontSize: 11 }}>Chưa có thông báo</div> : null}
       <div style={{ padding: '8px 14px', textAlign: 'center', borderTop: '1px solid var(--bm-border)' }}>
         <Button type="link" size="small" onClick={() => { setNotificationsOpen(false); navigate('/admin/announcements') }}>
           Xem tất cả thông báo
@@ -442,7 +442,7 @@ export function AdminLayout() {
           </Tooltip>
         ) : (
           <div className="bm-sidebar-card">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 650 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600 }}>
               <QuestionCircleOutlined /> Cần hỗ trợ?
             </div>
             <p>Hotline 1900 6868 · support@bluemoon.vn</p>
@@ -457,7 +457,7 @@ export function AdminLayout() {
       {renderSidebar()}
       {isMobile && mobileOpen ? (
         <div
-          style={{ position: 'fixed', inset: 0, background: 'rgba(32, 33, 43,.35)', zIndex: 90 }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(23, 32, 51,.35)', zIndex: 90 }}
           onClick={() => setMobileOpen(false)}
         />
       ) : null}
@@ -485,8 +485,8 @@ export function AdminLayout() {
               popupRender={() => notificationMenu}
             >
               <button type="button" className="bm-icon-btn" id="tour-notifications" aria-label="Thông báo">
-                <Badge dot color="#4F2AE8" offset={[-2, 2]}>
-                  <BellOutlined style={{ color: '#4F2AE8' }} />
+                <Badge dot color="#3155D9" offset={[-2, 2]}>
+                  <BellOutlined style={{ color: '#3155D9' }} />
                 </Badge>
               </button>
             </Dropdown>
@@ -497,7 +497,7 @@ export function AdminLayout() {
                 onClick={toggleLights}
                 aria-label={lightsOn ? 'Tắt đèn (Chế độ tối)' : 'Bật đèn (Chế độ sáng)'}
               >
-                {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#4F2AE8' }} />}
+                {lightsOn ? <BulbFilled /> : <BulbOutlined style={{ color: '#3155D9' }} />}
               </button>
             </Tooltip>
             <Dropdown menu={{ items: userMenu, onClick: ({ key }) => {
@@ -506,12 +506,12 @@ export function AdminLayout() {
               if (key === 'logout') handleLogout()
             } }} trigger={['click']}>
               <div className="bm-header-user" id="tour-profile">
-                <Avatar size={34} style={{ background: 'linear-gradient(145deg,#4F2AE8,#4F2AE8)', fontSize: 12, fontWeight: 700 }}>{fullNameInitials(user?.fullName)}</Avatar>
+                <Avatar size={34} style={{ background: '#3155D9', fontSize: 12, fontWeight: 700 }}>{fullNameInitials(user?.fullName)}</Avatar>
                 <div style={{ minWidth: 0 }}>
                   <div className="bm-header-user-name">{user?.fullName}</div>
                   <div className="bm-header-user-role">{roleLabels[user?.role ?? ''] ?? user?.role}</div>
                 </div>
-                <DownOutlined style={{ fontSize: 9, color: '#24B47E' }} />
+                <DownOutlined style={{ fontSize: 9, color: '#35B98B' }} />
               </div>
             </Dropdown>
           </div>

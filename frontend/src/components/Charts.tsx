@@ -18,49 +18,59 @@ import {
 import { compactNumber, money } from '../lib/format'
 import { useLightTheme } from '../lib/lightTheme'
 
-export const CHART_COLORS = ['#4F2AE8', '#8873ED', '#5299E8', '#24B47E', '#F3B847', '#EB6B79', '#F1A45C', '#A0A3B1']
+const LIGHT_CHART_COLORS = ['#3155D9', '#4385E8', '#25C5D9', '#70C9ED', '#A9DDF2', '#172554', '#35B98B', '#F3B94F', '#EE7182']
+const DARK_CHART_COLORS = ['#5B8CFF', '#70C9ED', '#25C5D9', '#4385E8', '#A9DDF2', '#8FB4FF', '#35C99A', '#F5C15E', '#F47A8A']
+const DARK_BAR_COLORS = ['#4385E8', '#25C5D9', '#70C9ED', '#5B8CFF', '#A9DDF2', '#35C99A', '#F5C15E', '#F47A8A']
+
+export const CHART_COLORS = LIGHT_CHART_COLORS
 
 const SEMANTIC = {
-  primary: '#4F2AE8',
-  secondary: '#8873ED',
-  success: '#24B47E',
-  warning: '#F3B847',
-  danger: '#EB6B79',
-  info: '#5299E8',
-  pending: '#F1A45C',
-  muted: '#A0A3B1',
+  primary: '#3155D9',
+  secondary: '#4385E8',
+  success: '#35B98B',
+  warning: '#F3B94F',
+  danger: '#EE7182',
+  info: '#4385E8',
+  pending: '#F3B94F',
+  muted: '#929DB0',
+}
+
+function chartColors(lightsOn: boolean) {
+  return lightsOn ? LIGHT_CHART_COLORS : DARK_CHART_COLORS
 }
 
 function getChartTheme(lightsOn: boolean) {
   return {
-    gridStroke: lightsOn ? '#ECEEF4' : '#272A3A',
-    tickFill: lightsOn ? '#777B8B' : '#A9ADC0',
-    legendColor: lightsOn ? '#777B8B' : '#A9ADC0',
-    barCursor: { fill: lightsOn ? 'rgba(79, 42, 232, 0.05)' : 'rgba(255, 255, 255, 0.05)' },
-    lineCursor: { stroke: lightsOn ? '#ECEEF4' : '#2A2D3D', strokeWidth: 1 },
+    gridStroke: lightsOn ? '#E6EBF3' : '#243A5E',
+    tickFill: lightsOn ? '#526078' : '#A7BBD9',
+    legendColor: lightsOn ? '#526078' : '#A7BBD9',
+    barCursor: { fill: lightsOn ? 'rgba(49, 85, 217, 0.05)' : 'rgba(91, 140, 255, 0.08)' },
+    lineCursor: { stroke: lightsOn ? '#E6EBF3' : '#243A5E', strokeWidth: 1 },
     tooltipStyle: lightsOn
       ? {
-          borderRadius: 10,
+          borderRadius: 8,
           backgroundColor: '#FFFFFF',
-          borderColor: '#ECEEF4',
-          color: '#20212B',
+          borderColor: '#E6EBF3',
+          color: '#172033',
           fontSize: 12,
-          boxShadow: '0 8px 24px rgba(32, 33, 43, 0.08)',
+          boxShadow: '0 8px 24px rgba(23, 32, 51, 0.08)',
         }
       : {
-          borderRadius: 10,
-          backgroundColor: '#171925',
-          borderColor: '#272A3A',
-          color: '#F4F5FA',
+          borderRadius: 8,
+          backgroundColor: '#172A47',
+          borderColor: '#243A5E',
+          color: '#EAF2FF',
           fontSize: 12,
-          boxShadow: '0 12px 28px rgba(0, 0, 0, 0.45)',
+          boxShadow: '0 10px 24px rgba(3, 10, 24, 0.4)',
         },
-    tooltipItemStyle: lightsOn ? undefined : { color: '#F4F5FA' },
-    tooltipLabelStyle: lightsOn ? undefined : { color: '#A9ADC0', fontWeight: 600 },
+    tooltipItemStyle: lightsOn ? undefined : { color: '#EAF2FF' },
+    tooltipLabelStyle: lightsOn ? undefined : { color: '#A7BBD9', fontWeight: 600 },
   }
 }
 
-export function Sparkline({ data, color = '#4F2AE8' }: { data: number[]; color?: string }) {
+export function Sparkline({ data, color }: { data: number[]; color?: string }) {
+  const { lightsOn } = useLightTheme()
+  const resolvedColor = color ?? (lightsOn ? '#3155D9' : '#5B8CFF')
   const points = data.map((value) => ({ value }))
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -68,10 +78,10 @@ export function Sparkline({ data, color = '#4F2AE8' }: { data: number[]; color?:
         <Area
           type="monotone"
           dataKey="value"
-          stroke={color}
+          stroke={resolvedColor}
           strokeWidth={1.8}
-          fill={color}
-          fillOpacity={0.1}
+          fill={resolvedColor}
+          fillOpacity={lightsOn ? 0.1 : 0.16}
           isAnimationActive={false}
           dot={false}
         />
@@ -85,7 +95,7 @@ export function ProgressBar({
   value,
   max = 100,
   percent,
-  color = SEMANTIC.primary,
+  color,
   suffix,
 }: {
   label: string
@@ -95,6 +105,8 @@ export function ProgressBar({
   color?: string
   suffix?: string
 }) {
+  const { lightsOn } = useLightTheme()
+  const resolvedColor = color ?? (lightsOn ? SEMANTIC.primary : '#5B8CFF')
   const computed = percent !== undefined
     ? percent
     : max > 0
@@ -110,7 +122,7 @@ export function ProgressBar({
         </strong>
       </div>
       <div className="bm-progress-track">
-        <div className="bm-progress-fill" style={{ width: `${clamped}%`, background: color }} />
+        <div className="bm-progress-fill" style={{ width: `${clamped}%`, background: resolvedColor }} />
       </div>
     </div>
   )
@@ -147,8 +159,20 @@ export function RevenueCostChart({
           labelStyle={ct.tooltipLabelStyle}
         />
         <Legend wrapperStyle={{ fontSize: 11, color: ct.legendColor }} iconType="circle" iconSize={7} />
-        <Bar dataKey="revenue" name="Doanh thu" fill="#4F2AE8" radius={[4, 4, 0, 0]} maxBarSize={30} />
-        <Bar dataKey="cost" name="Chi phí" fill="#8873ED" radius={[4, 4, 0, 0]} maxBarSize={30} />
+        <Bar
+          dataKey="revenue"
+          name="Doanh thu"
+          fill={lightsOn ? '#3155D9' : '#5B8CFF'}
+          radius={[4, 4, 0, 0]}
+          maxBarSize={30}
+        />
+        <Bar
+          dataKey="cost"
+          name="Chi phí"
+          fill={lightsOn ? '#25C5D9' : '#25C5D9'}
+          radius={[4, 4, 0, 0]}
+          maxBarSize={30}
+        />
       </BarChart>
     </ResponsiveContainer>
   )
@@ -185,7 +209,7 @@ export function DonutChart({
             stroke="none"
           >
             {data.map((entry, index) => (
-              <Cell key={entry.name} fill={entry.color ?? CHART_COLORS[index % CHART_COLORS.length]} />
+              <Cell key={entry.name} fill={entry.color ?? chartColors(lightsOn)[index % chartColors(lightsOn).length]} />
             ))}
           </Pie>
           <Tooltip
@@ -261,7 +285,7 @@ export function ReportChart({
               key={item.name}
               type="monotone"
               dataKey={item.name}
-              stroke={CHART_COLORS[index % CHART_COLORS.length]}
+              stroke={chartColors(lightsOn)[index % chartColors(lightsOn).length]}
               strokeWidth={2.2}
               dot={{ r: 2.5 }}
             />
@@ -294,7 +318,7 @@ export function ReportChart({
           <Bar
             key={item.name}
             dataKey={item.name}
-            fill={CHART_COLORS[index % CHART_COLORS.length]}
+            fill={(lightsOn ? LIGHT_CHART_COLORS : DARK_BAR_COLORS)[index % (lightsOn ? LIGHT_CHART_COLORS : DARK_BAR_COLORS).length]}
             radius={[4, 4, 0, 0]}
             maxBarSize={36}
           />
@@ -308,7 +332,7 @@ export function MiniBarChart({
   labels,
   values,
   height = 220,
-  color = '#4F2AE8',
+  color,
   moneyFormat = false,
 }: {
   labels: string[]
@@ -319,6 +343,7 @@ export function MiniBarChart({
 }) {
   const { lightsOn } = useLightTheme()
   const ct = getChartTheme(lightsOn)
+  const resolvedColor = color ?? (lightsOn ? '#3155D9' : '#5B8CFF')
   const data = labels.map((label, index) => ({ label, value: values[index] ?? 0 }))
 
   return (
@@ -334,7 +359,7 @@ export function MiniBarChart({
           itemStyle={ct.tooltipItemStyle}
           labelStyle={ct.tooltipLabelStyle}
         />
-        <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} maxBarSize={34} />
+        <Bar dataKey="value" fill={resolvedColor} radius={[4, 4, 0, 0]} maxBarSize={34} />
       </BarChart>
     </ResponsiveContainer>
   )

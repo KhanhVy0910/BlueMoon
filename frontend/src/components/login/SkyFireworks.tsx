@@ -9,9 +9,9 @@ export type FireworkSpec = {
 }
 
 const PALETTES: readonly [string, string, string][] = [
-    ['#3F3758', '#3F3758', '#3F3758'], // Champagne gold & BlueMoon coral
-    ['#B8B2C8', '#9D96B3', '#554C6E'], // Ice cyan & teal
-    ['#3F3758', '#A0A3B1', '#A0A3B1'], // Warm gold & rose ember
+    ['#1B335C', '#1B335C', '#1B335C'], // Champagne gold & BlueMoon coral
+    ['#4C8FD9', '#2D5C9E', '#234A7C'], // Ice cyan & teal
+    ['#1B335C', '#929DB0', '#929DB0'], // Warm gold & rose ember
 ]
 
 function FireworkBurst({
